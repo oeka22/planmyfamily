@@ -249,6 +249,7 @@ label.l{font-size:13px;font-weight:800;color:var(--mute);display:flex;flex-direc
 .postit .pact{display:flex;gap:6px;margin-top:10px}.postit .pact .btn{background:rgba(255,255,255,.55);color:#2b2420;min-height:38px;padding:6px 12px}
 #amb .postit{min-height:0;padding:22px 16px 12px;margin:10px 4px 16px}#amb .postit .ptx{font-size:clamp(22px,7cqi,44px)}#amb .postit .pby{color:#2b2420}
 @media (prefers-reduced-motion:reduce){.postit{transform:none}}
+input.listening,textarea.listening{outline:3px solid var(--acc,#ff6b4a);outline-offset:1px;animation:lpulse 1.4s ease-in-out infinite}@keyframes lpulse{50%{outline-color:rgba(255,107,74,.35)}}@media (prefers-reduced-motion:reduce){input.listening,textarea.listening{animation:none}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:12px 20px;border-radius:999px;z-index:90;font-weight:700;opacity:0;transition:.3s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
@@ -518,6 +519,7 @@ const OPTS=[
   ['vFollow','Bei Rückfragen weiter zuhören','bool',true,null,'fam'],
   ['vConfirm','Vor dem Eintragen nachfragen','sel','events',{events:'bei Terminen',all:'bei allem',none:'nie'},'fam','Antwort „Ja“ oder „Nein“ per Sprache oder Knopf'],
   ['vWait','Auf Antwort warten bis','sel',20,{10:'10 Sekunden',20:'20 Sekunden',40:'40 Sekunden'},'fam'],
+  ['vStartWait','Wartezeit, bis du anfängst zu sprechen','sel',10000,{5000:'5 Sekunden',10000:'10 Sekunden',15000:'15 Sekunden',20000:'20 Sekunden'},'dev','So lange bleibt das Mikrofon an, auch wenn noch niemand spricht'],
   ['vAutoStop','Zuhören endet nach Pause von','sel',2500,{1500:'1,5 Sekunden',2500:'2,5 Sekunden',3500:'3,5 Sekunden',5000:'5 Sekunden'},'dev'],
  ]],
  ['time','Timer & Wecker',[
@@ -1567,7 +1569,14 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 window.__pmfVoice={partial:t=>cur?.partial?.(t),final:t=>cur?.final?.(t),listening:()=>cur?.listening?.(),end:r=>{const c=cur;cur=null;c?.end?.(r);if(r==='no_permission')toast('Bitte Mikrofon erlauben und noch einmal tippen')}};
 const Voice={
   avail(){return !!DICT||!!NATIVE||(!isArtifact&&!!SR)},
-  start(h){this.stopNow();cur=h;
+  gen:0,until:0,userStop:false,
+  /* Hülle: hört bis zur Wartezeit weiter, auch wenn die Erkennung (z. B. Android nach ~5 s Stille) vorher von selbst aufgibt */
+  start(h,opt){this.stopNow();const gen=++this.gen;this.userStop=false;this.until=Date.now()+(+(opt?.wait)||+O('vStartWait')||10000);let heard=false;
+    const w={partial:x=>{if(x)heard=true;h.partial?.(x)},final:x=>{if(x&&String(x).trim())heard=true;h.final?.(x)},listening:()=>h.listening?.(),
+      end:r=>{if(!heard&&!this.userStop&&gen===this.gen&&Date.now()<this.until-600&&!/permission|not_allowed|not-allowed|not_granted|unavailable|error_9/.test(String(r||''))){setTimeout(()=>{if(gen===this.gen&&!this.userStop&&!cur){cur=w;this._go(w)}},250);return}h.end?.(r)}};
+    cur=w;this._go(w)},
+  heardWait(){return Math.max(400,this.until-Date.now())},
+  _go(h){
     if(NATIVE){try{NATIVE.startListening(O('vLang'))}catch(e){cur=null;h.end?.('error')}return}
     if(DICT){DICT.start().catch(e=>{const c=cur;cur=null;c?.end?.(e?.code||e?.message||'error');if(e?.code==='not_granted')toast('Mikrofon nicht erlaubt')});return}
     if(!SR){cur=null;h.end?.('unavailable');return}
@@ -1576,13 +1585,13 @@ const Voice={
     r.onerror=e=>{if(e.error==='not-allowed')toast('Mikrofon nicht erlaubt')};
     r.onend=()=>{const c=cur;cur=null;this.rec=null;c?.end?.('stopped')};
     try{r.start();h.listening?.()}catch(e){cur=null;h.end?.('error')}},
-  async stop(){if(NATIVE){try{NATIVE.stopListening()}catch{}return}if(DICT){try{await DICT.stop()}catch{}}else if(this.rec)try{this.rec.stop()}catch{}},
+  async stop(){this.userStop=true;if(NATIVE){try{NATIVE.stopListening()}catch{}return}if(DICT){try{await DICT.stop()}catch{}}else if(this.rec)try{this.rec.stop()}catch{}},
   stopNow(){if(this.rec)try{this.rec.abort()}catch{}}
 };
 function dictateInto(inp,btn){if(btn.classList.contains('live')){Voice.stop();return}
-  const base=inp.value?inp.value.replace(/\s*$/,' '):'';let fin='';btn.classList.add('live');let t=0;
-  const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),+O('vAutoStop')+800)};
-  Voice.start({partial:x=>{inp.value=base+fin+x;arm()},final:x=>{fin+=x.trim()+' ';inp.value=(base+fin).trim();arm()},end:()=>{clearTimeout(t);btn.classList.remove('live');inp.value=(base+fin).trim();inp.dispatchEvent(new Event('change'))},listening:arm})}
+  const base=inp.value?inp.value.replace(/\s*$/,' '):'';let fin='',heard=false;btn.classList.add('live');let t=0;const ph=inp.placeholder;inp.placeholder='🎙 Ich höre zu … sprich jetzt';inp.classList.add('listening');
+  const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),heard?+O('vAutoStop')+800:Voice.heardWait())};
+  Voice.start({partial:x=>{if(x)heard=true;inp.value=base+fin+x;arm()},final:x=>{if(x&&x.trim())heard=true;fin+=x.trim()?x.trim()+' ':'';inp.value=(base+fin).trim();arm()},end:()=>{clearTimeout(t);btn.classList.remove('live');inp.placeholder=ph;inp.classList.remove('listening');inp.value=(base+fin).trim();inp.dispatchEvent(new Event('change'))},listening:arm})}
 
 /* Sprachassistent */
 const ag=$('#agent');let agText='',agBusy=false,lastUndo=null;
@@ -1599,10 +1608,10 @@ function openAgent(listen){$('#agScan').innerHTML=scanBtn()?scanBtn().replace('�
 function agListen(){if(!Voice.avail()){$('#agTx').textContent='Spracheingabe ist auf diesem Gerät nicht verfügbar – bitte eintippen.';$('#agIn').focus();return}
   unlockAudio();try{speechSynthesis.cancel()}catch{}
   if($('#agMic').classList.contains('live')){Voice.stop();return}
-  agText='';let t=0;const wait=agFollow?+O('vWait')*1000:12000;const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),agText?+O('vAutoStop'):wait)};
+  agText='';let t=0;const wait=agFollow?+O('vWait')*1000:12000;const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),agText?+O('vAutoStop'):Voice.heardWait())};
   $('#agMic').classList.add('live');$('#micFab').classList.add('live');$('#agTx').classList.remove('ph');$('#agTx').textContent=agFollow?'Ich warte auf deine Antwort …':'Ich höre zu …';
-  Voice.start({listening:arm,partial:x=>{$('#agTx').classList.remove('ph');$('#agTx').textContent=(agText+' '+x).trim();arm()},final:x=>{agText=(agText+' '+x).trim();$('#agTx').classList.remove('ph');$('#agTx').textContent=agText;arm()},
-    end:(reason)=>{clearTimeout(t);$('#agMic').classList.remove('live');$('#micFab').classList.remove('live');if(agText)agRun(agText);else if(agFollow&&/not_allowed|gesture|activation|error|dismissed/i.test(String(reason||''))){$('#agTx').textContent='Tippe auf das Mikrofon, um zu antworten.';$('#agMic').classList.add('live');notify('Antwort per Mikrofon','Tippe auf das Mikrofon','info',{ms:6000,small:true})}else{$('#agTx').textContent=agFollow?'Keine Antwort gehört – tippe auf das Mikrofon, wenn du weitermachen willst.':'Nichts verstanden – nochmal auf das Mikrofon tippen.';$('#agTx').classList.add('ph');agFollow=false}}})}
+  Voice.start({listening:arm,partial:x=>{if(!x)return;$('#agTx').classList.remove('ph');$('#agTx').textContent=(agText+' '+x).trim();arm()},final:x=>{if(!x||!x.trim())return;agText=(agText+' '+x).trim();$('#agTx').classList.remove('ph');$('#agTx').textContent=agText;arm()},
+    end:(reason)=>{clearTimeout(t);$('#agMic').classList.remove('live');$('#micFab').classList.remove('live');if(agText)agRun(agText);else if(agFollow&&/not_allowed|gesture|activation|error|dismissed/i.test(String(reason||''))){$('#agTx').textContent='Tippe auf das Mikrofon, um zu antworten.';$('#agMic').classList.add('live');notify('Antwort per Mikrofon','Tippe auf das Mikrofon','info',{ms:6000,small:true})}else{$('#agTx').textContent=agFollow?'Keine Antwort gehört – tippe auf das Mikrofon, wenn du weitermachen willst.':'Nichts verstanden – nochmal auf das Mikrofon tippen.';$('#agTx').classList.add('ph');agFollow=false}}},{wait:Math.max(wait,+O('vStartWait')||10000)})}
 $('#micFab').addEventListener('click',e=>{e.stopPropagation();openAgent(true)});
 $('#agMic').onclick=()=>agListen();
 $('#agClose').onclick=()=>{Voice.stop();try{NATIVE?.stopSpeaking();TTS?.stop();speechSynthesis.cancel()}catch{}agHist=[];agFollow=false;ag.classList.add('hide')};
