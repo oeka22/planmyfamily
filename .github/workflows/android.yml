@@ -34,10 +34,12 @@ jobs:
 
       - name: APK bauen
         working-directory: android
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleStandardRelease assembleOrtungRelease --no-daemon --stacktrace
 
       - name: APK bereitstellen
-        run: cp android/app/build/outputs/apk/release/app-release.apk PlanMyFamily.apk
+        run: |
+          cp android/app/build/outputs/apk/standard/release/app-standard-release.apk PlanMyFamily.apk
+          cp android/app/build/outputs/apk/ortung/release/app-ortung-release.apk PlanMyFamily-Ortung.apk
 
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
@@ -46,6 +48,10 @@ jobs:
           name: PlanMyFamily 1.10.${{ github.run_number }}
           body: |
             Neue Version der PlanMyFamily-App für Android-Tablets.
-            Installation: PlanMyFamily.apk auf dem Tablet herunterladen und öffnen (Updates werden einfach drüberinstalliert).
-          files: PlanMyFamily.apk
+            PlanMyFamily.apk = normale App (installiert sich über den Browser).
+            PlanMyFamily-Ortung.apk = zusätzlich Findmykids-Meldungen lesen (Play Protect blockiert die Installation über den Browser – siehe Anleitung).
+            Updates werden einfach drüberinstalliert.
+          files: |
+            PlanMyFamily.apk
+            PlanMyFamily-Ortung.apk
           make_latest: true
