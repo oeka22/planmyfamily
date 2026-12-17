@@ -49,6 +49,7 @@ Updates immer über die installierte App drüberinstallieren. Diese Datei **nie 
 2. Benachrichtigung „Download abgeschlossen“ antippen bzw. in „Dateien → Downloads“ **PlanMyFamily.apk** öffnen.
 3. Android fragt „Aus dieser Quelle installieren?“ → **Einstellungen** → **Dieser Quelle vertrauen** einschalten → zurück → **Installieren**.
 4. Meldet Google Play Protect „Unbekannte App“: **Details** → **Trotzdem installieren** (normal bei Apps außerhalb des Play Store).
+   Die normale App `PlanMyFamily.apk` enthält keine der von Google gesperrten Berechtigungen und lässt sich so installieren.
 5. App öffnen → Mikrofon und Benachrichtigungen erlauben → weiter mit `INSTALLATION-ANDROID.md` (Kalender, Findmykids, Kiosk).
 
 ## Schritt 8 – Updates
@@ -56,7 +57,22 @@ Updates immer über die installierte App drüberinstallieren. Diese Datei **nie 
 - GitHub baut automatisch eine neue APK (neue Versionsnummer 1.10.2, 1.10.3 …).
 - Am Tablet denselben Download-Link öffnen und installieren → die App wird überschrieben, alle Daten bleiben.
 
+## Variante mit Ortung (Findmykids direkt auf dem Tablet)
+Jeder Bau erzeugt zwei Dateien:
+- **PlanMyFamily.apk** – die normale App (empfohlen, installiert sich über den Browser).
+- **PlanMyFamily-Ortung.apk** – zusätzlich mit Benachrichtigungszugriff, um Findmykids-Meldungen auf dem Tablet zu lesen.
+
+Google Play Protect blockiert Apps mit Benachrichtigungszugriff automatisch („App wurde zum Schutz deines Geräts blockiert“),
+wenn sie über Browser, Messenger oder Dateimanager installiert werden. Über ein USB-Kabel vom PC (ADB) gilt diese Sperre nicht:
+1. Am Tablet: Einstellungen → Über das Tablet → 7× auf „Build-Nummer“ tippen → Entwickleroptionen → **USB-Debugging** an.
+2. Am PC die „Android SDK Platform-Tools“ von developer.android.com laden und entpacken.
+3. Tablet per USB verbinden, am Tablet „USB-Debugging zulassen“ bestätigen.
+4. Im Platform-Tools-Ordner eine Eingabeaufforderung öffnen: `adb install -r PlanMyFamily-Ortung.apk`
+5. Danach USB-Debugging wieder ausschalten. Updates der Ortungs-Variante ebenso per `adb install -r`.
+Beide Varianten haben dieselbe App-ID: Die Ortungs-Variante wird über die normale App installiert, Daten bleiben.
+
 ## Häufige Fragen
 - **„App nicht installiert“ beim Update:** Die alte Version wurde mit einem anderen Schlüssel gebaut (z. B. eine Test-APK). Einmal deinstallieren, dann neu installieren.
+- **„App wurde zum Schutz deines Geräts blockiert“:** Du hast die Ortungs-Variante über den Browser installiert. Nimm `PlanMyFamily.apk` oder installiere die Ortungs-Variante per PC (Abschnitt oben).
 - **Workflow startet nicht:** Liegt `.github/workflows/android.yml` genau so im Repository? (Schritt 3.4)
 - **Andere Familien sollen die App auch nutzen?** Der Download-Link funktioniert für jedes Android-Gerät; die Daten jeder Familie bleiben getrennt (eigenes Gerät bzw. eigenes Supabase-Konto).

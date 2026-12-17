@@ -8,7 +8,7 @@ Funktionen des Tablets, die im Browser fehlen:
 | Spracheingabe | Spracherkennung des Tablets (Google), Deutsch/Türkisch/Englisch |
 | Sprachausgabe | Stimmen des Tablets (Google-Sprachausgabe, „Natural“-Stimmen in den Android-Einstellungen laden) |
 | Google Kalender | direkt über die Google-Konten des Tablets – keine Client-ID, keine Anmeldung nötig |
-| Findmykids | Findmykids-Eltern-App auf dem Tablet + „Benachrichtigungszugriff“ für PlanMyFamily erlauben |
+| Findmykids | nur Variante **PlanMyFamily-Ortung** (Installation per PC, siehe Anleitung): Findmykids-Eltern-App auf dem Tablet + „Benachrichtigungszugriff“ erlauben |
 | Kiosk | Vollbild, Bildschirm bleibt an, Ausrichtung sperrbar, optional als Startbildschirm, Start nach dem Einschalten |
 | Fotos | Kamera oder Galerie für Profilbilder, Stundenpläne, Zettel |
 | Mawaqit, Wetter | Abruf direkt über die App (keine Browser-Sperren) |

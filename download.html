@@ -5,12 +5,12 @@
 main{max-width:560px;text-align:center}h1{font-size:40px;margin:0 0 8px}a.b{display:inline-block;background:#ff6b4a;color:#fff;text-decoration:none;font-weight:800;font-size:22px;padding:16px 30px;border-radius:999px;margin:18px 0}
 #qr{background:#fff;padding:14px;border-radius:16px;display:inline-block;margin-top:10px}ol{text-align:left;opacity:.9}small{opacity:.7}</style></head>
 <body><main><h1>PlanMyFamily</h1><p>Der Familienplaner fürs Android-Tablet</p>
-<a class="b" id="dl" href="#">⬇ App herunterladen</a>
+<a class="b" id="dl" href="#">⬇ App herunterladen</a><p><small>Mit Findmykids-Anbindung: <a id="dl2" href="#" style="color:#ffb39f">PlanMyFamily-Ortung.apk</a> – Installation nur über PC (siehe Anleitung), da Google Play Protect sie über den Browser blockiert.</small></p>
 <div><div id="qr"></div><p><small>QR-Code mit dem Tablet scannen</small></p></div>
 <ol><li>Auf dem Tablet „App herunterladen“ antippen.</li><li>Die Datei <b>PlanMyFamily.apk</b> öffnen.</li><li>„Installation aus dieser Quelle erlauben“ bestätigen → Installieren.</li><li>Updates: genauso – die App wird einfach überschrieben, Daten bleiben.</li></ol>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>{const m=location.hostname.match(/^([^.]+)\.github\.io$/),repo=location.pathname.split('/').filter(Boolean)[0]||'planmyfamily';
-const url=m?`https://github.com/${m[1]}/${repo}/releases/latest/download/PlanMyFamily.apk`:'https://github.com/';document.getElementById('dl').href=url;
+const url=m?`https://github.com/${m[1]}/${repo}/releases/latest/download/PlanMyFamily.apk`:'https://github.com/';document.getElementById('dl').href=url;document.getElementById('dl2').href=url.replace('PlanMyFamily.apk','PlanMyFamily-Ortung.apk');
 try{new QRCode(document.getElementById('qr'),{text:url,width:220,height:220})}catch(e){document.getElementById('qr').textContent=url}}</script>
 </body></html>
