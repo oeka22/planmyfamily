@@ -1,0 +1,45 @@
+# PlanMyFamily als Android-App aufs Tablet
+
+Die App enthält PlanMyFamily komplett (läuft auch ohne Internet, Sync über Supabase, wenn eingerichtet) und nutzt
+Funktionen des Tablets, die im Browser fehlen:
+
+| Funktion | Wie |
+|---|---|
+| Spracheingabe | Spracherkennung des Tablets (Google), Deutsch/Türkisch/Englisch |
+| Sprachausgabe | Stimmen des Tablets (Google-Sprachausgabe, „Natural“-Stimmen in den Android-Einstellungen laden) |
+| Google Kalender | direkt über die Google-Konten des Tablets – keine Client-ID, keine Anmeldung nötig |
+| Findmykids | Findmykids-Eltern-App auf dem Tablet + „Benachrichtigungszugriff“ für PlanMyFamily erlauben |
+| Kiosk | Vollbild, Bildschirm bleibt an, Ausrichtung sperrbar, optional als Startbildschirm, Start nach dem Einschalten |
+| Fotos | Kamera oder Galerie für Profilbilder, Stundenpläne, Zettel |
+| Mawaqit, Wetter | Abruf direkt über die App (keine Browser-Sperren) |
+
+## 1. APK bauen lassen
+Die ausführliche Schritt-für-Schritt-Anleitung steht in **ANLEITUNG-GITHUB-ANDROID.md**. Kurzfassung:
+1. Auf github.com ein Repository **`planmyfamily`** (Public) anlegen.
+2. Den **kompletten Inhalt** dieses Ordners hochladen – wichtig: auch die Ordner `android/` und `.github/`.
+   (Im GitHub-Upload den Ordner `.github` ggf. einzeln hineinziehen; versteckte Ordner werden sonst übersehen.)
+3. Reiter **Actions** → „Android-App bauen“ → **Run workflow**. Nach ca. 5 Minuten ist die App fertig.
+4. Reiter **Releases** → „PlanMyFamily (neueste Version)“ → `PlanMyFamily.apk`.
+
+Bei jeder neuen Version reicht es, `index.html` (bzw. geänderte Dateien) hochzuladen – die APK wird automatisch neu gebaut.
+
+## 2. Auf dem Tablet installieren
+1. Auf dem Tablet `https://DEINNAME.github.io/planmyfamily/download.html` öffnen (oder QR-Code scannen) → App herunterladen.
+2. Öffnen → Installation aus dieser Quelle erlauben → Installieren. Updates genauso (die alte Version wird überschrieben, Daten bleiben).
+3. Beim ersten Start Mikrofon und Benachrichtigungen erlauben.
+
+## 3. Einrichten in der App
+- **Gerät zuordnen:** oben auf das Personen-Symbol → „Alle (gemeinsames Gerät)“.
+- **Google Kalender:** Familie → Google Kalender → „Zugriff auf Kalender erlauben“ → Kalender einschalten, Personen zuordnen, Zielkalender wählen.
+- **Findmykids:** Findmykids-Eltern-App auf dem Tablet installieren und mit deinem Konto anmelden. Dann Familie → Ortung → „Ortung verwenden“ → „Zugriff erlauben“ → PlanMyFamily einschalten.
+- **Sync mit den Handys:** Familie → Synchronisation → Supabase (siehe EINRICHTUNG.md, Abschnitt 2). Ohne Supabase bleiben die Daten nur auf dem Tablet.
+- **Ausrichtung:** ⚙ Anpassen → Allgemein → Ausrichtung (Quer-/Hochformat wird gesperrt).
+- **Kiosk:** Home-Taste drücken → „PlanMyFamily“ → „Immer“. Dann startet PlanMyFamily statt des normalen Startbildschirms,
+  auch nach dem Einschalten. Zurück zum normalen Startbildschirm: Android-Einstellungen → Apps → Standard-Apps → Startbildschirm.
+- **Stimme:** Android-Einstellungen → Bedienungshilfen bzw. System → Sprachausgabe → „Google Sprachausgabe“ → Stimmdaten installieren; in PlanMyFamily unter Anpassen → Sprache die Gerätestimme wählen.
+
+## Grenzen dieser Version
+- Der KI-Assistent für freie Sätze, „Woche planen“, Foto-Scan von Zetteln/Stundenplänen und der Mawaqit-Abgleich per Websuche
+  brauchen Claude. In der App funktionieren einfache Sprachbefehle; die freien Sätze folgen mit der Server-Funktion (V2).
+- Wecker klingeln, solange die App läuft (Kiosk: immer). Bei ausgeschaltetem Bildschirm kommt eine Benachrichtigung.
+- Der Signaturschlüssel liegt in `android/app/planmyfamily.keystore` (wie bei Miqat) – nicht löschen; Updates nur über deinen eigenen Download-Link installieren.
