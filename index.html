@@ -51,11 +51,12 @@ input,select,textarea{font-size:16px;padding:10px 12px;border:1.5px solid var(--
 #amb .timers .t{font-family:Fredoka;font-size:clamp(22px,2.6vw,36px)}
 .wx .now{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-family:Fredoka;font-size:clamp(34px,4vw,56px);font-weight:500}
 .wx .now small{font-family:"Nunito Sans";font-size:15px;opacity:.8;font-weight:400}
-.wx .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;margin-top:10px;text-align:center}
+.wx .days{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:clamp(2px,1cqi,6px);margin-top:10px;text-align:center}
 .wx .d svg{width:min(34px,70%);height:auto}
-@container (max-width:340px){.wx .now{font-size:34px}.wx .now svg{width:46px;height:46px}.wx .days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:340px){.wx .now{font-size:34px}.wx .now svg{width:46px;height:46px}}
 @container (max-width:380px){#amb .ev{font-size:15px}#amb .chip{font-size:14px}}
-.wx .d{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 2px;font-size:clamp(12px,1.15vw,16px);line-height:1.3}
+.wx .d{background:rgba(255,255,255,.08);border-radius:clamp(8px,2cqi,14px);padding:8px 1px;font-size:clamp(10px,2.4cqi,16px);line-height:1.3;overflow:hidden;white-space:nowrap}
+.wx .d b{overflow:hidden;text-overflow:clip}
 .wx .d b{display:block;font-family:Fredoka;font-weight:500;font-size:1.05em}
 .wx .d .mx{font-weight:800;font-size:1.15em}
 .wx .d .mn{opacity:.75}
@@ -540,7 +541,8 @@ function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=OPTS.filter(([i
   ()=>{bindOpts(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgTest')&&($('#cfgTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)});$('#cfgW')&&($('#cfgW').onclick=editWidgets);$('#cfgP')&&($('#cfgP').onclick=()=>{dlg.close();view='set';openSecs.add('photos');render();setTimeout(()=>$('#photoSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgG')&&($('#cfgG').onclick=()=>{dlg.close();view='set';render();setTimeout(()=>$('#gSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgWx')&&($('#cfgWx').onclick=()=>wxUpdate(true));$('#cfgV')&&($('#cfgV').onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true));$('#cfgN')&&($('#cfgN').onclick=()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})})})}
 $('#hCfg').addEventListener('click',()=>openCfg(SEC_OF[view]||'general'));$('#hMe').addEventListener('click',()=>pickMe());
 const BGS={plum:'radial-gradient(120% 90% at 15% 10%,#46306a 0%,#2a1f3d 45%,#140f1f 100%)',night:'radial-gradient(120% 90% at 15% 10%,#24365e 0%,#111a33 50%,#070b17 100%)',ocean:'radial-gradient(120% 90% at 15% 10%,#0f6e7a 0%,#0b3d4f 50%,#04161f 100%)',sunset:'radial-gradient(120% 90% at 15% 10%,#c2410c 0%,#7c2d4f 50%,#2a1030 100%)',forest:'radial-gradient(120% 90% at 15% 10%,#2f6b3f 0%,#173825 50%,#08150d 100%)',black:'#000'};
-const isPortrait=()=>{const o=O('orient');return o==='auto'?innerHeight>innerWidth:o==='portrait'};
+const scrPortrait=()=>{const t=screen.orientation?.type||'';if(t)return t.startsWith('portrait');return screen.height>screen.width};
+const isPortrait=()=>{const o=O('orient');return o==='auto'?scrPortrait():o==='portrait'};
 const ambCols=()=>isPortrait()?+O('aColsP'):+O('aCols');
 let lastOri=null;
 function applyUI(){const r=document.documentElement;applyLang();if(NATIVE&&lastOri!==O('orient')){lastOri=O('orient');try{NATIVE.setOrientation(lastOri)}catch{}}r.dataset.orient=isPortrait()?'portrait':'landscape';$('#micFab').classList.toggle('hide',!O('vOn')||!Voice.avail()&&!SAMPLE);const t=O('theme');if(t==='auto'){if(r.dataset.fhTheme){delete r.dataset.theme;delete r.dataset.fhTheme}}else{r.dataset.theme=t;r.dataset.fhTheme=1}
@@ -915,7 +917,7 @@ function prayerTick(n){if(!O('prOn')||n.getSeconds()!==0)return;if(n.getMinutes(
     const key=ymd(d0)+k;if(O('prNotify')&&tm===cur&&!prNotified.has(key)){prNotified.add(key);notify(`🕌 ${nm} – ${tm}`,(O('prArabic')?PA[jum?'jumua':k]+' · ':'')+(O('prMosque')||O('prCity')),'info',{ms:60000})}})}
 function prayerWidget(n){const d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),pt=prayerTimes(d0),np=nextPrayer(n),fri=n.getDay()===5;
   return`<h2>🕌 ${esc(O('prMosque')||'Islamische Gebetszeiten · '+O('prCity'))}</h2><div class="now" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="f" style="font-size:clamp(26px,3vw,40px)">${esc(pName(np.k))}${O('prArabic')?` <span style="font-family:'Noto Naskh Arabic',serif;font-size:.8em;opacity:.85">${PA[np.k]}</span>`:''}</span><span style="font-size:clamp(20px,2.2vw,30px)">${np.t}</span><span style="opacity:.8;font-family:'Nunito Sans';font-size:16px">in ${untilStr(np)}</span></div>
-  <div class="days" style="grid-template-columns:repeat(auto-fit,minmax(70px,1fr))">${PKEYS.map(k=>{const jum=fri&&k==='dhuhr';const tm=jum&&O('prJumua')?O('prJumua'):pt[k];const on=np.k===k||(np.k==='jumua'&&k==='dhuhr');return`<div class="d" style="${on?'background:rgba(255,179,159,.28);outline:2px solid #ffb39f':''}${k==='sunrise'?';opacity:.7':''}"><b>${esc(k==='sunrise'?({de:'Sonne',tr:'Güneş',en:'Sunrise'}[lang()]||'Sonne'):pName(jum?'jumua':k))}</b><div class="mx">${tm}</div>${useMW()&&O('prIqama')&&k!=='sunrise'&&iqamaTime(k,tm)?`<div class="mn" style="font-size:.85em">⏱ ${iqamaTime(k,tm)}</div>`:''}</div>`}).join('')}</div>
+  <div class="days" style="--n:6">${PKEYS.map(k=>{const jum=fri&&k==='dhuhr';const tm=jum&&O('prJumua')?O('prJumua'):pt[k];const on=np.k===k||(np.k==='jumua'&&k==='dhuhr');return`<div class="d" style="${on?'background:rgba(255,179,159,.28);outline:2px solid #ffb39f':''}${k==='sunrise'?';opacity:.7':''}"><b>${esc(k==='sunrise'?({de:'Sonne',tr:'Güneş',en:'Sunrise'}[lang()]||'Sonne'):pName(jum?'jumua':k))}</b><div class="mx">${tm}</div>${useMW()&&O('prIqama')&&k!=='sunrise'&&iqamaTime(k,tm)?`<div class="mn" style="font-size:.85em">⏱ ${iqamaTime(k,tm)}</div>`:''}</div>`}).join('')}</div>
   <div class="src">${esc(hijri(n))}${useMW()?' · Mawaqit'+(MW().date===ymd(n)?'':' (berechnet, Abgleich ausstehend)')+(O('prIqama')&&Object.keys(MW().iqama||{}).length?' · ⏱ = Cemaat':''):cfg().prAdj?.src?' · abgeglichen: '+esc(cfg().prAdj.src):''}</div>`}
 async function geocodeCity(city){if(!isArtifact){const g=await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent(city));const l=g.results?.[0];if(!l)throw new Error('Ort nicht gefunden');return{lat:l.latitude,lng:l.longitude}}
   if(!SAMPLE)throw new Error('Koordinaten bitte von Hand eintragen');const r=await SAMPLE(`Gib die geografischen Koordinaten von „${city}“ (Deutschland, falls mehrdeutig) an. Antworte NUR mit JSON {"lat":Zahl,"lng":Zahl}`,{modelTier:'quick',cache:true});const m=(r.text||'').match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);if(!isFinite(j.lat))throw new Error('keine Koordinaten');return j}
@@ -1078,14 +1080,17 @@ function showAmb(on){ambOn=on;if(!on)ambEditing=false;$('#amb').classList.toggle
 $('#amb').addEventListener('click',()=>{if(ambEditing)return;showAmb(false);unlockAudio();wake();const sv=O('startView');if(sv!==view){view=sv;render()}});
 $('#toAmb').addEventListener('click',()=>showAmb(true));$('#hAmb').addEventListener('click',()=>showAmb(true));
 var lastTouch=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now();if(nightOn())$('#night').style.opacity=0},true));
-let rsT=0;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{applyUI();if(ambOn)renderAmb();else render()},200)});
+const typing=()=>{const a=document.activeElement;return!!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)};
+let rsT=0,rsW=innerWidth,rsO=null;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{const o=isPortrait();if(Math.abs(innerWidth-rsW)<40&&o===rsO){if(ambOn)fitAmb();return}if(typing())return;rsW=innerWidth;rsO=o;applyUI();if(ambOn)renderAmb();else render()},250)});
 try{screen.orientation?.addEventListener('change',()=>setTimeout(()=>{applyUI();ambOn?renderAmb():render()},300))}catch{}
 const nightOn=()=>{if(!O('dim'))return false;const h=new Date().getHours(),f=+O('nightFrom'),t=+O('nightTo');return f>t?(h>=f||h<t):(h>=f&&h<t)};
 
 /* ====== Ansichten ====== */
 const TITLES={today:'Heute',cal:'Kalender',tasks:'Aufgaben & Belohnungen',time:'Timer & Wecker',set:'Familie & Einstellungen',shop:'Einkaufsliste',meals:'Speiseplan',board:'Pinnwand',info:'Kontakte, Notfall & Fristen'};
 $$('nav button[data-v]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;LS.set('view',view);render()}));
-function render(){if(!COLLS.every(c=>loaded.has(c)))return;applyUI();
+function render(){if(!COLLS.every(c=>loaded.has(c)))return;const ae=document.activeElement,keep=ae&&ae.id&&$('#view')?.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;renderInner();
+  if(keep){const el=document.getElementById(keep.id);if(el&&el!==ae){el.value=keep.v;el.focus({preventScroll:true});try{el.setSelectionRange(keep.s,keep.e)}catch{}}}}
+function renderInner(){applyUI();
   clockText=d=>O('aSec')?hm(d)+':'+pad(d.getSeconds()):hm(d);
   $$('nav button[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
   $('#hTitle').textContent=view==='today'?fmtDateL(new Date()):(view==='set'?TITLES.set:(L('nav.'+view)!=='nav.'+view&&lang()!=='de'?L('nav.'+view):TITLES[view]));
