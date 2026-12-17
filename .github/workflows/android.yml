@@ -47,7 +47,7 @@ jobs:
           tag_name: v1.10.${{ github.run_number }}
           name: PlanMyFamily 1.10.${{ github.run_number }}
           body: |
-            Neue Version der PlanMyFamily-App für Android-Tablets.
+            Neue Version der PlanMyFamily-App für Android-Tablets. 
             PlanMyFamily.apk = normale App (installiert sich über den Browser).
             PlanMyFamily-Ortung.apk = zusätzlich Findmykids-Meldungen lesen (Play Protect blockiert die Installation über den Browser – siehe Anleitung).
             Updates werden einfach drüberinstalliert.
