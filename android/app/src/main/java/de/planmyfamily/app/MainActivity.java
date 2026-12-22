@@ -17,6 +17,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -40,13 +41,15 @@ public class MainActivity extends Activity {
     static final String HOST = "app.planmyfamily.local";
     static final String START_URL = "https://" + HOST + "/index.html";
     static final String CHANNEL = "pmf";
-    static final int REQ_PERMS = 10, REQ_FILE = 11, REQ_CAL = 12, REQ_MIC = 13;
+    static final int REQ_PERMS = 10, REQ_FILE = 11, REQ_CAL = 12, REQ_MIC = 13, REQ_CAM = 14, REQ_CAM_FILE = 15;
 
     static MainActivity instance;
     WebView web;
     Bridge bridge;
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraUri;
+    private PermissionRequest camRequest;                    // Gesichtserkennung wartet auf die Kamera-Erlaubnis
+    private WebChromeClient.FileChooserParams camChooser;    // Fotoauswahl wartet auf die Kamera-Erlaubnis
 
     @Override
     protected void onCreate(Bundle state) {
@@ -104,9 +107,28 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
-                openFileChooser(p);
+                // Seit die App die Kamera-Berechtigung nennt, startet Android die Kamera-App nur noch mit erteilter Erlaubnis
+                if (wantsImage(p) && !has(Manifest.permission.CAMERA)) {
+                    camChooser = p;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM_FILE);
+                } else MainActivity.this.openFileChooser(p);
                 return true;
             }
+
+            /** Kamera für die Gesichtserkennung: nur für die eigene Seite und nur das Bild, nie der Ton. */
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                boolean video = false;
+                for (String x : r.getResources()) video |= PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x);
+                if (!video || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                if (has(Manifest.permission.CAMERA)) { grantCamera(r); return; }
+                if (camRequest != null) camRequest.deny();
+                camRequest = r;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest r) { if (camRequest == r) camRequest = null; }
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
@@ -177,6 +199,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        js("window.__pmfStop&&window.__pmfStop()"); // Kamera sofort ausschalten, wenn die App in den Hintergrund geht
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
         if (bridge != null) bridge.shutdown();
         if (instance == this) instance = null;
@@ -213,6 +241,13 @@ public class MainActivity extends Activity {
         requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
     }
 
+    static void grantCamera(PermissionRequest r) { r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); }
+
+    static boolean wantsImage(WebChromeClient.FileChooserParams p) {
+        String[] t = p.getAcceptTypes();
+        return t != null && t.length > 0 && t[0] != null && t[0].startsWith("image");
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
@@ -220,6 +255,16 @@ public class MainActivity extends Activity {
         for (int r : res) ok &= r == PackageManager.PERMISSION_GRANTED;
         if (code == REQ_CAL) js("window.__pmfPerm&&window.__pmfPerm('calendar'," + ok + ")");
         if (code == REQ_MIC) js("window.__pmfPerm&&window.__pmfPerm('mic'," + ok + ")");
+        if (code == REQ_CAM && camRequest != null) {
+            PermissionRequest r = camRequest;
+            camRequest = null;
+            if (ok) grantCamera(r); else r.deny();
+        }
+        if (code == REQ_CAM_FILE && camChooser != null) {
+            WebChromeClient.FileChooserParams p = camChooser;
+            camChooser = null;
+            if (fileCallback != null) openFileChooser(p); // ohne Erlaubnis bleibt die Galerie
+        }
     }
 
     /* ---------- Fotos: Kamera oder Galerie für <input type=file> ---------- */
@@ -232,7 +277,7 @@ public class MainActivity extends Activity {
 
         List<Intent> extra = new ArrayList<>();
         boolean image = pick.getType().startsWith("image");
-        if (image) {
+        if (image && has(Manifest.permission.CAMERA)) {
             try {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Images.Media.DISPLAY_NAME, "pmf_" + System.currentTimeMillis() + ".jpg");

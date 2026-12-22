@@ -28,9 +28,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -92,6 +95,15 @@ public class Bridge {
     }
 
     /* ================= Spracheingabe (Android SpeechRecognizer) ================= */
+    /* Gesichtsdaten (nur Zahlenwerte, keine Bilder) – im Ordner no_backup, den Android nie in die Google-Sicherung aufnimmt */
+    private File faceFile() { return new File(act.getNoBackupFilesDir(), "faces.json"); }
+    @JavascriptInterface public String faceLoad() {
+        try { return new String(Files.readAllBytes(faceFile().toPath()), StandardCharsets.UTF_8); } catch (Exception e) { return "{}"; }
+    }
+    @JavascriptInterface public boolean faceSave(String json) {
+        try { Files.write(faceFile().toPath(), json.getBytes(StandardCharsets.UTF_8)); return true; } catch (Exception e) { return false; }
+    }
+
     @JavascriptInterface public boolean speechAvailable() { return SpeechRecognizer.isRecognitionAvailable(act); }
 
     @JavascriptInterface public void startListening(final String lang) {
