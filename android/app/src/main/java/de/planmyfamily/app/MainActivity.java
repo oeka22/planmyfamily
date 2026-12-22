@@ -108,9 +108,11 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
                 // Seit die App die Kamera-Berechtigung nennt, startet Android die Kamera-App nur noch mit erteilter Erlaubnis
-                if (wantsImage(p) && !has(Manifest.permission.CAMERA)) {
+                if (wantsImage(p) && !canShoot()) {
                     camChooser = p;
-                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM_FILE);
+                    requestPermissions(Build.VERSION.SDK_INT < 29
+                            ? new String[]{Manifest.permission.CAMERA, Manifest.permission.WRITE_EXTERNAL_STORAGE}
+                            : new String[]{Manifest.permission.CAMERA}, REQ_CAM_FILE);
                 } else MainActivity.this.openFileChooser(p);
                 return true;
             }
@@ -243,6 +245,11 @@ public class MainActivity extends Activity {
 
     static void grantCamera(PermissionRequest r) { r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); }
 
+    /** Foto mit der Kamera-App möglich? Bis Android 9 braucht der Speicherplatz dafür eine eigene Erlaubnis. */
+    boolean canShoot() {
+        return has(Manifest.permission.CAMERA) && (Build.VERSION.SDK_INT >= 29 || has(Manifest.permission.WRITE_EXTERNAL_STORAGE));
+    }
+
     static boolean wantsImage(WebChromeClient.FileChooserParams p) {
         String[] t = p.getAcceptTypes();
         return t != null && t.length > 0 && t[0] != null && t[0].startsWith("image");
@@ -277,7 +284,7 @@ public class MainActivity extends Activity {
 
         List<Intent> extra = new ArrayList<>();
         boolean image = pick.getType().startsWith("image");
-        if (image && has(Manifest.permission.CAMERA)) {
+        if (image && canShoot()) {
             try {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Images.Media.DISPLAY_NAME, "pmf_" + System.currentTimeMillis() + ".jpg");
@@ -325,6 +332,7 @@ public class MainActivity extends Activity {
 
     /* ---------- Benachrichtigungskanal ---------- */
     void createChannel() {
+        if (Build.VERSION.SDK_INT < 26) return; // Kanäle gibt es erst ab Android 8
         NotificationChannel ch = new NotificationChannel(CHANNEL, "Hinweise, Wecker und Termine", NotificationManager.IMPORTANCE_HIGH);
         ch.enableVibration(true);
         NotificationManager nm = getSystemService(NotificationManager.class);

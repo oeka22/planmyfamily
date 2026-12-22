@@ -13,6 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f3ef,#17121f);--card:light-dark(#fff,#221b2e);--ink:light-dark(#21182c,#f1ecf6);--mute:light-dark(#6f667a,#a99fb5);--line:light-dark(#e6e0ea,#352b44);--plum:#2a1f3d;--acc:#ff6b4a;--soft:light-dark(#efe9f3,#2c2339)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
 h1,h2,h3,.f{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0}
@@ -1421,6 +1422,7 @@ function faceSet(id,v){if(v)Faces.data[id]=v;else if(Faces.data[id])delete Faces
 function faceClear(){faceStop();faceWho=null;changed()}
 /* Erkennung laden und einmal leer durchlaufen lassen: Der erste Durchlauf dauert auf Tablets mehrere Sekunden */
 function faceLib(){return fLib||(fLib=(async()=>{const base=new URL('face/',location.href).href;await loadScript(base+'face-api.js');const F=window.faceapi;if(!F)throw new Error('Erkennung nicht geladen');
+  /* Grafikchip nutzen; Geräte ohne passenden Grafikchip rechnen langsamer mit dem Prozessor */let gl=false;try{gl=await F.tf.setBackend('webgl')}catch{}if(!gl)await F.tf.setBackend('cpu');await F.tf.ready();
   await Promise.all(['tinyFaceDetector','faceLandmark68Net','faceRecognitionNet'].map(n=>F.nets[n].loadFromUri(base)));
   const c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').fillRect(0,0,160,160);await F.detectAllFaces(c,faceOpt());await F.detectFaceLandmarks(c);await F.computeFaceDescriptor(c);return F})().catch(e=>{fLib=null;throw e}))}
 const faceOpt=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5});

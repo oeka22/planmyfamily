@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.CalendarContract;
 import android.provider.Settings;
@@ -29,11 +30,12 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -84,7 +86,9 @@ public class Bridge {
         try {
             Intent i = new Intent(act, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent pi = PendingIntent.getActivity(act, 0, i, PendingIntent.FLAG_IMMUTABLE);
-            Notification n = new Notification.Builder(act, MainActivity.CHANNEL)
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(act, MainActivity.CHANNEL)
+                    : new Notification.Builder(act).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            Notification n = b
                     .setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -98,10 +102,15 @@ public class Bridge {
     /* Gesichtsdaten (nur Zahlenwerte, keine Bilder) – im Ordner no_backup, den Android nie in die Google-Sicherung aufnimmt */
     private File faceFile() { return new File(act.getNoBackupFilesDir(), "faces.json"); }
     @JavascriptInterface public String faceLoad() {
-        try { return new String(Files.readAllBytes(faceFile().toPath()), StandardCharsets.UTF_8); } catch (Exception e) { return "{}"; }
+        try (InputStream in = new FileInputStream(faceFile())) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+            return new String(o.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) { return "{}"; }
     }
     @JavascriptInterface public boolean faceSave(String json) {
-        try { Files.write(faceFile().toPath(), json.getBytes(StandardCharsets.UTF_8)); return true; } catch (Exception e) { return false; }
+        try (FileOutputStream o = new FileOutputStream(faceFile())) { o.write(json.getBytes(StandardCharsets.UTF_8)); return true; } catch (Exception e) { return false; }
     }
 
     @JavascriptInterface public boolean speechAvailable() { return SpeechRecognizer.isRecognitionAvailable(act); }
