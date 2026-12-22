@@ -274,6 +274,24 @@ input.listening,textarea.listening{outline:3px solid var(--acc,#ff6b4a);outline-
 #ring .big{font-size:80px;line-height:1}
 #ring.prayer{background:linear-gradient(160deg,#145a4a,#0b3328)}#ring.prayer h2{animation:none}#ring.prayer .btn{color:#145a4a}
 </style>
+<style>
+#facePill{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:76;display:flex;align-items:center;justify-content:center;gap:12px;width:max-content;max-width:94vw;background:var(--card);color:var(--ink);border-radius:26px;padding:10px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#facePill.top{bottom:auto;top:16px}
+#facePill video{width:72px;height:72px;border-radius:50%;object-fit:cover;transform:scaleX(-1);background:#000;flex:none}
+#facePill b{font-family:Fredoka;font-weight:600;font-size:18px;white-space:nowrap}
+#facePill .fb{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:760px){#facePill{bottom:160px;flex-wrap:wrap}#facePill .fb{justify-content:center}}
+#fdlg{width:min(460px,94vw)}
+#fdlg .fv{position:relative;width:min(300px,42dvh);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;background:#000;border:6px solid var(--line)}
+#fdlg .fv.ok{border-color:#2fb344}
+#fdlg video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#fdlg .fd{display:flex;gap:8px;justify-content:center}#fdlg .fd i{width:16px;height:16px;border-radius:50%;background:var(--line)}#fdlg .fd i.on{background:#2fb344}
+#fdT{font-family:Fredoka;font-size:22px;text-align:center;min-height:2.6em;margin:0}
+#fdH{text-align:center;color:var(--mute);min-height:1.4em;margin:0}
+.col.me{outline:4px solid var(--c);outline-offset:2px}
+</style>
+<div id="facePill" class="hide" role="status"><video id="fpV" muted playsinline></video><b id="fpT"></b><div class="fb" id="fpB"></div></div>
+<dialog id="fdlg" aria-labelledby="fdN"><form method="dialog"><h2 id="fdN">Gesicht aufnehmen</h2><div class="fv" id="fdF"><video id="fdV" muted playsinline></video></div><div class="fd" id="fdD"></div><p id="fdT"></p><p id="fdH"></p><div class="da"><button class="btn" value="cancel" id="fdX">Abbrechen</button></div></form></dialog>
 <div id="notes" aria-live="polite"></div><div id="flash"></div>
 <style>
 #micFab{position:fixed;right:22px;bottom:22px;z-index:70;width:72px;height:72px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -330,21 +348,21 @@ const isArtifact=!NATIVE&&(/claude|anthropic|claudeusercontent/.test(location.ho
 const I18N={
  de:{'nav.today':'Heute','nav.cal':'Kalender','nav.tasks':'Aufgaben','nav.shop':'Einkauf','nav.meals':'Essen','nav.board':'Pinnwand','nav.time':'Timer','nav.info':'Infos','nav.set':'Familie','nav.amb':'Ruhebild','b.amb':'Ruhemodus','b.cfg':'⚙ Anpassen','tap':'Antippen zum Öffnen',
   'g.m':'Guten Morgen','g.d':'Hallo','g.e':'Guten Abend','g.n':'Gute Nacht','fam':'Familie {f}','r.morning':'Morgenroutine','r.day':'Tagsüber','r.evening':'Abendroutine','learn':'Lernen!','empty':'Heute nichts geplant.','alldone':'Alles erledigt ✓','pack':'Packen für morgen','school':'Schule','tomorrow':'Morgen','today':'Heute',
-  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen'},
+  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen','f.look':'Wer ist da?','f.prep':'Kamera startet …','f.left':'Noch offen: {n}','f.all':'Alle zeigen','f.ask':'Wer bist du?','f.none':'Niemand erkannt','f.other':'Keiner davon'},
  tr:{'nav.today':'Bugün','nav.cal':'Takvim','nav.tasks':'Görevler','nav.shop':'Alışveriş','nav.meals':'Yemek','nav.board':'Pano','nav.time':'Zamanlayıcı','nav.info':'Bilgiler','nav.set':'Aile','nav.amb':'Ekran','b.amb':'Ekran modu','b.cfg':'⚙ Ayarlar','tap':'Açmak için dokun',
   'g.m':'Günaydın','g.d':'Merhaba','g.e':'İyi akşamlar','g.n':'İyi geceler','fam':'{f} Ailesi','r.morning':'Sabah rutini','r.day':'Gün içinde','r.evening':'Akşam rutini','learn':'Ders çalış!','empty':'Bugün plan yok.','alldone':'Hepsi tamam ✓','pack':'Yarın için çanta','school':'Okul','tomorrow':'Yarın','today':'Bugün',
-  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan'},
+  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan','f.look':'Kim var?','f.prep':'Kamera açılıyor …','f.left':'Kalan: {n}','f.all':'Herkesi göster','f.ask':'Sen kimsin?','f.none':'Kimse tanınmadı','f.other':'Hiçbiri'},
  en:{'nav.today':'Today','nav.cal':'Calendar','nav.tasks':'Tasks','nav.shop':'Shopping','nav.meals':'Meals','nav.board':'Board','nav.time':'Timer','nav.info':'Info','nav.set':'Family','nav.amb':'Screen','b.amb':'Screen mode','b.cfg':'⚙ Customize','tap':'Tap to open',
   'g.m':'Good morning','g.d':'Hello','g.e':'Good evening','g.n':'Good night','fam':'{f} family','r.morning':'Morning routine','r.day':'During the day','r.evening':'Evening routine','learn':'Study!','empty':'Nothing planned today.','alldone':'All done ✓','pack':'Pack for tomorrow','school':'School','tomorrow':'Tomorrow','today':'Today',
-  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem'}};
-const meId=()=>{const m=dev.me;return m&&S.members[m]?m:null};
+  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem','f.look':'Who is there?','f.prep':'Camera is starting …','f.left':'Still open: {n}','f.all':'Show everyone','f.ask':'Who are you?','f.none':'Nobody recognised','f.other':'None of these'}};
+const meId=()=>{const m=faceId()||dev.me;return m&&S.members[m]?m:null};
 const lang=()=>(meId()&&mem(meId())?.lang)||O('uiLang')||'de';
 const L=(k,v={})=>String((I18N[lang()]||I18N.de)[k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
 const LOC={de:'de-DE',tr:'tr-TR',en:'en-GB'};
 const fmtDateL=d=>d.toLocaleDateString(LOC[lang()]||'de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const wdL=d=>d.toLocaleDateString(LOC[lang()]||'de-DE',{weekday:'short'}).replace('.','');
 function applyLang(){document.documentElement.lang=lang();$$('[data-i]').forEach(e=>e.textContent=L(e.dataset.i));const me=meId()?mem(meId()):null;const b=$('#hMe');if(b)b.innerHTML=me?avatar(me,1)+`<span style="font-size:13px">${esc(me.name)}</span>`:'<span class="av s" style="background:#868e96">👪</span><span style="font-size:13px">Alle</span>'}
-function pickMe(){openDlg(`<h2>Wer nutzt dieses Gerät?</h2><p class="note">Am Wandtablet „Alle“ wählen. Am eigenen Handy die eigene Person: Dann erscheinen deine Sprache, deine Spalte in „Heute“ und dein Name als Absender auf der Pinnwand.</p><div class="list"><button type="button" class="row" data-me=""><span class="av" style="background:#868e96">👪</span><span class="tx"><b>Alle (gemeinsames Gerät)</b></span></button>${mems().map(m=>`<button type="button" class="row" data-me="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${({de:'Deutsch',tr:'Türkçe',en:'English'})[m.lang||O('uiLang')]}</small></span></button>`).join('')}</div><div class="da"><button class="btn" value="cancel">Schließen</button></div>`,()=>{},()=>$$('[data-me]').forEach(b=>b.onclick=()=>{dev.me=b.dataset.me||null;saveDev();dlg.close();changed()}))}
+function pickMe(){openDlg(`<h2>Wer nutzt dieses Gerät?</h2><p class="note">Am Wandtablet „Alle“ wählen. Am eigenen Handy die eigene Person: Dann erscheinen deine Sprache, deine Spalte in „Heute“ und dein Name als Absender auf der Pinnwand.</p><div class="list"><button type="button" class="row" data-me=""><span class="av" style="background:#868e96">👪</span><span class="tx"><b>Alle (gemeinsames Gerät)</b></span></button>${mems().map(m=>`<button type="button" class="row" data-me="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${({de:'Deutsch',tr:'Türkçe',en:'English'})[m.lang||O('uiLang')]}</small></span></button>`).join('')}</div><div class="da">${faceReady()?'<button type="button" class="btn" id="meFace">🙂 Gesicht erkennen</button>':''}<button class="btn" value="cancel">Schließen</button></div>`,()=>{},()=>{$('#meFace')&&($('#meFace').onclick=()=>{dlg.close();faceScan(true)});$$('[data-me]').forEach(b=>b.onclick=()=>{faceWho=null;dev.me=b.dataset.me||null;saveDev();dlg.close();changed()})})}
 
 /* ====== Sichtbare Hinweise ====== */
 const NK={info:['#1c7ed6','i'],ok:['#2fb344','✓'],warn:['#f08c00','!'],alarm:['#e03131','⏰'],err:['#e03131','✕']};
@@ -484,6 +502,18 @@ const OPTS=[
   ['prLat','Breitengrad','hidden',53.5511,null,'fam'],
   ['prLng','Längengrad','hidden',9.9937,null,'fam'],
  ]],
+ ['face','Gesichtserkennung',[
+  ['fOn','Gesichtserkennung einschalten','bool',false,null,'dev','Gesichter aufnehmen unter Familie → Person antippen. Alles bleibt auf diesem Gerät'],
+  ['fWake','Beim Antippen des Ruhebilds erkennen','bool',true,null,'dev','Die Kamera läuft nur kurz nach dem Antippen, nie dauerhaft'],
+  ['fView','Nach dem Erkennen in „Heute“','sel','only',{only:'nur eigene Aufgaben zeigen',mark:'alle zeigen, eigene Spalte hervorheben'},'dev'],
+  ['fHold','Erkannte Person merken','sel',2,{1:'1 Minute',2:'2 Minuten',5:'5 Minuten',10:'10 Minuten'},'dev','Zeit ohne Berührung; das Ruhebild meldet sofort ab'],
+  ['fSecs','Wie lange die Kamera sucht','sel',6,{4:'4 Sekunden',6:'6 Sekunden',10:'10 Sekunden'},'dev'],
+  ['fStrict','Genauigkeit','sel','normal',{streng:'streng (weniger Verwechslungen)',normal:'normal',locker:'locker (erkennt eher)'},'dev','Bei ähnlichen Geschwistern „streng“ wählen'],
+  ['fAsk','Bei Unsicherheit nachfragen („Wer bist du?“)','bool',true,null,'dev'],
+  ['fPrev','Kleines Kamerabild zeigen','bool',true,null,'dev'],
+  ['fGreet','Mit Namen begrüßen','bool',true,null,'dev'],
+  ['fSpeak','Begrüßung vorlesen','bool',false,null,'dev'],
+ ]],
  ['today','Heute',[
   ['tBanner','Leiste mit Feiertag und Familienterminen','bool',true,null,'fam'],
   ['tEvents','Termine in den Personenspalten','bool',true,null,'fam'],
@@ -554,7 +584,7 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'general',info:'general'};
-const optVisible=id=>id!=='prayer'||O('prOn');
+const optVisible=id=>id==='face'?FACE_OK:id!=='prayer'||O('prOn');
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=OPTS.filter(([id])=>optVisible(id)).map(([id,t])=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(t)}</button>`).join('');
   const g=()=>OPTS.find(x=>x[0]===sec);
   openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${sec==='time'?'<button type="button" class="btn" id="cfgTest" style="align-self:start">Klingelton testen</button>':''}${sec==='amb'?'<div class="tb"><button type="button" class="btn p" id="cfgW">Widgets anordnen</button><button type="button" class="btn" id="cfgP">Fotos verwalten</button></div>':''}${sec==='cal'?'<button type="button" class="btn" id="cfgG" style="align-self:start">Google-Kalender auswählen</button>':''}${sec==='weather'?'<button type="button" class="btn" id="cfgWx" style="align-self:start">Wetter jetzt laden</button>':''}${sec==='voice'?'<button type="button" class="btn" id="cfgV" style="align-self:start">Stimme testen</button>':''}${sec==='notes'?'<button type="button" class="btn" id="cfgN" style="align-self:start">Hinweis testen</button>':''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
@@ -1135,8 +1165,8 @@ async function wxUpdate(force){const city=O('wxCity');if(!city||wxBusy)return;co
     if(!data.days.length)throw new Error('keine Tage');
     Store.set('config','weather',{...data,city,fetched:Date.now(),trying:null})}
   catch(e){wxFail=Date.now();if(force)notify('Wetter nicht geladen',String(e?.message||e),'warn')}finally{wxBusy=false;changed()}}
-function showAmb(on){ambOn=on;if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){renderAmb();wxUpdate()}}
-$('#amb').addEventListener('click',()=>{if(ambEditing)return;showAmb(false);unlockAudio();wake();const sv=O('startView');if(sv!==view){view=sv;render()}});
+function showAmb(on){ambOn=on;if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){faceStop();if(faceWho){faceWho=null;changed()}renderAmb();wxUpdate()}}
+$('#amb').addEventListener('click',()=>{if(ambEditing)return;showAmb(false);faceWake();unlockAudio();wake();const sv=O('startView');if(sv!==view){view=sv;render()}});
 $('#toAmb').addEventListener('click',()=>showAmb(true));$('#hAmb').addEventListener('click',()=>showAmb(true));
 var lastTouch=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now();if(nightOn())$('#night').style.opacity=0},true));
 const typing=()=>{const a=document.activeElement;return!!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)};
@@ -1164,10 +1194,10 @@ function subHtml(t,d,m,dn){if(!t.subs?.length||(dn&&O('tSubCollapse')))return'';
 
 function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   const hol=holidays(d.getFullYear())[ymd(d)], allEv=eventsOn(d).filter(e=>!e.who?.length&&e.kind!=='hol');
-  let h=`<div class="banner">${O('tBanner')&&hol?`<span class="pill">🎉 ${esc(hol)}</span>`:''}${(O('tBanner')?allEv:[]).map(e=>`<span class="pill" style="border-left:4px solid ${esc(evColor(e))}">${e.start?'<b>'+esc(e.start)+'</b> ':''}${esc(e.title)}</span>`).join('')}<button class="btn" data-addev="${ymd(d)}" style="margin-left:auto">${L('b.event')}</button><button class="btn p" data-addtask>${L('b.task')}</button></div><div class="cols${+O('tCol')?'':' fit'}" style="grid-template-columns:${+O('tCol')?`repeat(auto-fit,minmax(${+O('tCol')}px,1fr))`:`repeat(${Math.max(1,mems().filter(m=>m.today!==false&&(!meId()||!O('meOnly')||m.id===meId())).length)},minmax(0,1fr))`}">`;
-  mems().filter(m=>m.today!==false&&(!meId()||!O('meOnly')||m.id===meId())).forEach(m=>{let ts=tasksFor(m.id,d);const done=ts.filter(t=>isDone(t,d,m.id)).length,total=ts.length,evs=O('tEvents')?eventsOn(d,new Set([m.id])).filter(e=>e.who?.includes(m.id)):[];
+  let h=`<div class="banner">${faceId()?`<button class="btn" id="fAll" style="border-left:5px solid ${esc(memColor(faceId()))}">🙂 ${esc(mem(faceId()).name)} · ${L('f.all')}</button>`:''}${O('tBanner')&&hol?`<span class="pill">🎉 ${esc(hol)}</span>`:''}${(O('tBanner')?allEv:[]).map(e=>`<span class="pill" style="border-left:4px solid ${esc(evColor(e))}">${e.start?'<b>'+esc(e.start)+'</b> ':''}${esc(e.title)}</span>`).join('')}<button class="btn" data-addev="${ymd(d)}" style="margin-left:auto">${L('b.event')}</button><button class="btn p" data-addtask>${L('b.task')}</button></div><div class="cols${+O('tCol')?'':' fit'}" style="grid-template-columns:${+O('tCol')?`repeat(auto-fit,minmax(${+O('tCol')}px,1fr))`:`repeat(${Math.max(1,mems().filter(showCol).length)},minmax(0,1fr))`}">`;
+  mems().filter(showCol).forEach(m=>{let ts=tasksFor(m.id,d);const done=ts.filter(t=>isDone(t,d,m.id)).length,total=ts.length,evs=O('tEvents')?eventsOn(d,new Set([m.id])).filter(e=>e.who?.includes(m.id)):[];
     if(O('tHideDone'))ts=ts.filter(t=>!isDone(t,d,m.id));if(O('tDoneBottom'))ts=ts.slice().sort((a,b)=>isDone(a,d,m.id)-isDone(b,d,m.id));
-    h+=`<section class="col" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3>${O('kStars')?`<small><span class="pts">★ ${stars(m.id)}</span></small>`:''}${O('lToday')?`<div>${placeChip(m.id)}</div>`:''}</div>${total&&O('tRing')?ringSvg(done/total,m.color):''}</div>`;
+    h+=`<section class="col${m.id===faceId()&&O('fView')==='mark'?' me':''}" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3>${O('kStars')?`<small><span class="pts">★ ${stars(m.id)}</span></small>`:''}${O('lToday')?`<div>${placeChip(m.id)}</div>`:''}</div>${total&&O('tRing')?ringSvg(done/total,m.color):''}</div>`;
     if(O('sShowPlan')){const ls=lessonsOn(m.id,d);if(ls.length)h+=`<div class="it ev" style="cursor:default"><span class="tm">🏫</span><span class="tx">${L('school')} ${esc(ls[0].start||'')}–${esc(ls[ls.length-1].end||'')}<small>${esc(ls.map(l=>l.subject).join(', '))}</small></span></div>`;
       if(n.getHours()>=+O('sTomorrowFrom')){let nd=addD(d,1);const lt=lessonsOn(m.id,nd);const pk=packItems(m.id,nd);if(pk.length){const pd=S.school[m.id]?.packed?.[ymd(nd)]||{};h+=`<div class="grp">🎒 ${L('pack')}</div><div class="subs" style="--c:${esc(m.color)};margin-left:4px">${pk.map(x=>`<button class="sub${pd[x]?' done':''}" data-pack="${esc(m.id)}" data-item="${esc(x)}" aria-pressed="${!!pd[x]}"><span class="sck">${pd[x]?'✓':''}</span><span>${esc(x)}</span></button>`).join('')}</div>`}if(lt.length)h+=`<div class="it ev" style="cursor:default"><span class="tm">🎒</span><span class="tx">${L('tomorrow')}: ${esc([...new Set(lt.map(l=>l.subject))].join(', '))}${lt.some(l=>l.note)?`<small>${esc(lt.filter(l=>l.note).map(l=>l.note).join(' · '))}</small>`:''}</span></div>`}}
     const li=learnItems(m.id,d);if(li.length){h+=`<div class="grp" style="color:#e03131">${L('learn')}</div>`+li.map(({e,left})=>{const dn=!!e.learned?.[ymd(d)];return`<button class="it${dn?' done':''}" data-learn="${esc(e.id)}" style="${left<=2&&!dn?'background:color-mix(in srgb,#e03131 16%,var(--card));':''}" aria-pressed="${dn}"><span class="ic">📚</span><span class="tx">Lernen: ${esc(e.subject)}<small>${esc(e.kind||'Prüfung')} ${left===1?'<b style="color:#e03131">morgen!</b>':'in '+left+' Tagen'}${e.note?' · '+esc(e.note):''}</small></span><span class="ck">${dn?CK:''}</span></button>`}).join('')}
@@ -1178,6 +1208,7 @@ function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.g
     if(!total&&!evs.length&&!li.length)h+=`<div class="empty">${L('empty')}</div>`;else if(!ts.length&&!evs.length)h+=`<div class="empty">${L('alldone')}</div>`;
     h+='</section>'});
   $('#view').innerHTML=h+'</div>';
+  $('#fAll')&&($('#fAll').onclick=faceClear);
   $$('[data-tg]').forEach(b=>b.onclick=()=>toggle(b.dataset.tg,b.dataset.m,d));$$('[data-learn]').forEach(b=>b.onclick=()=>toggleLearn(b.dataset.learn,d));$$('[data-sub]').forEach(b=>b.onclick=()=>toggleSub(b.dataset.sub,b.dataset.sid,b.dataset.m,d));$$('[data-pack]').forEach(b=>b.onclick=()=>togglePack(b.dataset.pack,b.dataset.item,addD(d,1)));
   bindCommon();}
 
@@ -1280,6 +1311,7 @@ function tick(){const n=new Date();
   Object.values(S.timers).forEach(t=>{if(t.end&&t.end<=Date.now()&&Date.now()-t.end<6*3600e3)ring('t',t.id,t.label||'Timer abgelaufen',t.who?'für '+(mem(t.who)?.name||''):'Die Zeit ist um.')});
   const key=ymd(n)+' '+hm(n);Object.values(S.alarms).forEach(a=>{if(!a.on||a.time!==hm(n)||a.fired===key)return;if(a.days?.length&&!a.days.includes(n.getDay()))return;a.firedKey=key;acked.delete('a'+a.id);ring('a',a.id,a.label||'Wecker',(a.who?(mem(a.who)?.name||'')+' · ':'')+a.time)});
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
+  if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
   if(nightOn()&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&!ringing)$('#night').style.opacity=O('nightLevel')/100;else if(!nightOn())$('#night').style.opacity=0;
   if(S.gToken&&n.getSeconds()===30&&n.getMinutes()%5===0)gRefresh(true);
 }
@@ -1296,7 +1328,7 @@ function bindPicks(single){$$('[data-pick] button').forEach(b=>b.onclick=()=>{co
 const dayPicker=(sel,n='days')=>`<div class="picks t" data-pick="${n}">${[1,2,3,4,5,6,0].map(x=>`<button type="button" data-id="${x}" aria-pressed="${sel.includes(x)}">${WD[x]}</button>`).join('')}</div>`;
 
 function editTask(...a){if(O('pinScope')==='edit'&&cfg().pin&&Date.now()-pinOk>5*60000)return guard(()=>editTask_(...a));editTask_(...a)}
-function editTask_(id){const t=id?S.tasks[id]:{title:'',icon:'⭐',who:[],repeat:'daily',routine:'day',points:1,days:[1,2,3,4,5],weekday:6};
+function editTask_(id){const t=id?S.tasks[id]:{title:'',icon:'⭐',who:faceId()?[faceId()]:[],repeat:'daily',routine:'day',points:1,days:[1,2,3,4,5],weekday:6};
   openDlg(`<h2>${id?'Aufgabe bearbeiten':'Neue Aufgabe'}</h2>
   <label class="l">Was ist zu tun?<input id="fT" required value="${esc(t.title)}" placeholder="z. B. Zähne putzen"></label>
   <label class="l">Symbol (hilft Kindern, die noch nicht lesen)</label><div class="picks" data-pick="icon">${ICONS.map(i=>`<button type="button" data-id="${i}" aria-pressed="${t.icon===i}">${i}</button>`).join('')}</div>
@@ -1319,7 +1351,7 @@ function editTask_(id){const t=id?S.tasks[id]:{title:'',icon:'⭐',who:[],repeat
     if(id)$('#fDel').onclick=()=>{Store.del('tasks',id);dlg.close()}})}
 
 function editEvent(...a){if(O('pinScope')==='edit'&&cfg().pin&&Date.now()-pinOk>5*60000)return guard(()=>editEvent_(...a));editEvent_(...a)}
-function editEvent_(id,date){const e=id?S.events[id]:{title:'',date,start:'',end:'',who:[],repeat:'none'};const g=S.gToken&&cfg().gTarget&&(!isArtifact);
+function editEvent_(id,date){const e=id?S.events[id]:{title:'',date,start:'',end:'',who:faceId()?[faceId()]:[],repeat:'none'};const g=S.gToken&&cfg().gTarget&&(!isArtifact);
   openDlg(`<h2>${id?'Termin bearbeiten':'Neuer Termin'}</h2>
   <label class="l">Titel<input id="eT" required value="${esc(e.title)}" placeholder="z. B. Elternabend, Fußball"></label>
   <div class="r2"><label class="l">Datum<input type="date" id="eD" required value="${esc(e.date||ymd(new Date()))}"></label><label class="l">Wiederholung<select id="eR"><option value="none">Keine</option><option value="weekly">Jede Woche</option><option value="monthly">Jeden Monat</option><option value="yearly">Jedes Jahr</option></select></label></div>
@@ -1345,25 +1377,103 @@ function moveMember(id,dir){const L=mems(),i=L.findIndex(m=>m.id===id),j=i+dir;i
 const byOrder=ids=>(ids||[]).slice().sort((a,b)=>(mem(a)?.order??99)-(mem(b)?.order??99));
 let mPhoto=null;
 async function squarePhoto(file,px){const bmp=await createImageBitmap(file);const s0=Math.min(bmp.width,bmp.height);const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.drawImage(bmp,(bmp.width-s0)/2,(bmp.height-s0)/2,s0,s0,0,0,px,px);return c.toDataURL('image/jpeg',.82)}
-function editMember(id){const m=id?S.members[id]:{name:'',color:COLORS[mems().length%COLORS.length],role:'kind',today:true,order:mems().length};mPhoto=m.photo||null;
+function editMember(id){const m=id?S.members[id]:{name:'',color:COLORS[mems().length%COLORS.length],role:'kind',today:true,order:mems().length};mPhoto=m.photo||null;const nid=id||uid();let mFace=Faces.data[nid]||null,mFaceCh=false;
   openDlg(`<h2>${id?esc(m.name)+' bearbeiten':'Neues Familienmitglied'}</h2><div class="r2"><label class="l">Name<input id="mN" required value="${esc(m.name)}"></label><label class="l">Geburtstag<input type="date" id="mB" value="${esc(m.birth||'')}"></label></div>
   <div class="r2"><label class="l">Rolle<select id="mR"><option value="eltern">Elternteil</option><option value="kind">Kind</option></select></label><label class="l">Kürzel/Emoji im Kreis<input id="mE" maxlength="2" value="${esc(m.emoji||'')}" placeholder="${esc(initials(m))}"></label></div>
   <label class="l">Profilbild</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span id="mPv">${avatar(m).replace('class="av"','class="av xl"')}</span><label class="btn p" style="cursor:pointer">📷 Foto aufnehmen<input type="file" id="mPh" accept="image/*" capture="user" class="hide"></label><label class="btn" style="cursor:pointer">Bild wählen<input type="file" id="mPh2" accept="image/*" class="hide"></label><button type="button" class="btn d" id="mPx" ${m.photo?'':'hidden'}>Bild entfernen</button></div>
+  ${FACE_OK?`<label class="l">Gesichtserkennung (freiwillig)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="mFs"></span><button type="button" class="btn" id="mFa"></button><button type="button" class="btn d" id="mFx" data-confirm="Gesichtsdaten${m.name?' von '+esc(m.name):''}">Gesicht löschen</button></div><p id="mFn" style="margin:0;font-weight:700" class="hide" role="status"></p><p class="note">Gespeichert werden nur Zahlenwerte, kein Foto. Sie bleiben auf diesem Gerät und kommen weder in die Sicherung noch in die Synchronisation.</p>`:''}
   <label class="l">Farbe</label><div class="picks" data-pick="col">${COLORS.map(c=>`<button type="button" data-id="${c}" aria-pressed="${m.color===c}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
   <label class="l">Sprache der Oberfläche<select id="mL"><option value="">wie Familie</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="en">English</option></select></label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mT" ${m.today!==false?'checked':''} style="width:22px;height:22px"> Eigene Spalte in „Heute“ zeigen</label>
   <div class="da">${id?'<button type="button" class="btn d" id="mDel">Entfernen</button>':''}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern</button></div>`,
-  ()=>{Store.set('members',id||uid(),{...m,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
+  ()=>{if(mFaceCh)faceSet(nid,mFace);Store.set('members',nid,{...m,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
   ()=>{$('#mR').value=m.role||'kind';$('#mL').value=m.lang||'';
     const pv=()=>{$('#mPv').innerHTML=avatar({...m,photo:mPhoto,color:getPick('col')[0]||m.color}).replace('class="av"','class="av xl"');$('#mPx').hidden=!mPhoto};
     const take=async f=>{if(!f)return;try{mPhoto=await squarePhoto(f,192);pv()}catch{notify('Bild nicht lesbar','Bitte JPG oder PNG verwenden (HEIC geht im Browser oft nicht)','warn')}};
-    $('#mPh').onchange=e=>take(e.target.files[0]);$('#mPh2').onchange=e=>take(e.target.files[0]);$('#mPx').onclick=()=>{mPhoto=null;pv()};bindPicks(['col']);if(id)$('#mDel').onclick=()=>{Store.del('members',id);dlg.close()}})}
+    $('#mPh').onchange=e=>take(e.target.files[0]);$('#mPh2').onchange=e=>take(e.target.files[0]);$('#mPx').onclick=()=>{mPhoto=null;pv()};bindPicks(['col']);if(id)$('#mDel').onclick=()=>{faceSet(id,null);Store.del('members',id);dlg.close()};
+    if(FACE_OK){const fs=(t='')=>{$('#mFn').textContent=t;$('#mFn').classList.toggle('hide',!t);$('#mFs').textContent=mFace?'✓ '+faceAge(mFace):'Noch nicht aufgenommen';$('#mFa').textContent=mFace?'🙂 Neu aufnehmen':'🙂 Gesicht aufnehmen';$('#mFx').hidden=!mFace};fs();
+      $('#mFa').onclick=async()=>{const v=await faceEnroll($('#mN').value.trim()||m.name,nid);if(v&&$('#mFs')){mFace={v:v.v,at:v.at};mFaceCh=true;fs('Aufgenommen. Bitte unten noch „Speichern“ tippen.'+(v.twin?' '+v.twin:''))}};$('#mFx').onclick=()=>{mFace=null;mFaceCh=true;fs('Wird gelöscht, sobald du unten „Speichern“ tippst.')}}})}
 
 /* Eltern-PIN */
 let pinOk=0;function guard(fn){const p=cfg().pin;if(!p||Date.now()-pinOk<5*60000)return fn();
   const prev=dlg.open?{html:form.innerHTML}:null;
   openDlg(`<h2>Eltern-PIN</h2><label class="l">PIN eingeben<input id="pIn" type="password" inputmode="numeric" autocomplete="off" required></label><div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">OK</button></div>`,
   ()=>{if($('#pIn').value===p){pinOk=Date.now();setTimeout(fn,0);return}toast('PIN falsch');return false},()=>$('#pIn').focus())}
+
+/* ====== Gesichtserkennung ======
+   Läuft vollständig auf dem Gerät (face/face-api.js und Modelle liegen der App bei). Gespeichert werden je Person nur Zahlenwerte
+   (5 Aufnahmen mit je 128 Werten), nie Bilder: in der App in einem Ordner, den Android nicht in die Google-Sicherung aufnimmt,
+   im Browser im localStorage. Bewusst NICHT in COLLS, damit nichts in Sicherung, Supabase oder Claude-Datenbank landet.
+   Die Erkennung ersetzt nie die Eltern-PIN. */
+const FACE_OK=!isArtifact&&!!navigator.mediaDevices?.getUserMedia;
+const FACE_LIMIT={streng:.42,normal:.5,locker:.56},FACE_GAP=.07;
+const Faces={data:{},
+  load(){try{this.data=(NATIVE?.faceLoad?JSON.parse(NATIVE.faceLoad()||'{}'):LS.get('faces',{}))||{}}catch{this.data={}}},
+  save(){if(NATIVE?.faceSave){if(!NATIVE.faceSave(JSON.stringify(this.data)))notify('Gesicht nicht gespeichert','Bitte noch einmal versuchen','err')}else LS.set('faces',this.data)}};
+let faceWho=null,fGen=0,fLib=null,fStream=null,fWarned=false;
+const faceId=()=>faceWho&&S.members[faceWho.id]?faceWho.id:null;
+const faceKnown=()=>mems().filter(m=>Faces.data[m.id]?.v?.length);
+const faceReady=()=>FACE_OK&&O('fOn')&&faceKnown().length>0;
+const showCol=m=>{if(m.today===false)return false;const f=faceId();if(f)return O('fView')!=='only'||mem(f).today===false||m.id===f;return!meId()||!O('meOnly')||m.id===meId()};
+const faceAge=f=>{const d=Math.floor((Date.now()-f.at)/864e5);return d<1?'heute aufgenommen':d<2?'gestern aufgenommen':`vor ${d} Tagen aufgenommen${d>150?' – besser neu aufnehmen':''}`};
+const fWait=ms=>new Promise(r=>setTimeout(r,ms));
+function faceSet(id,v){if(v)Faces.data[id]=v;else if(Faces.data[id])delete Faces.data[id];else return;Faces.save();if(v){if(!O('fOn'))setO('fOn',true);faceLib().catch(()=>{})}else if(faceWho?.id===id)faceWho=null;changed()}
+function faceClear(){faceStop();faceWho=null;changed()}
+/* Erkennung laden und einmal leer durchlaufen lassen: Der erste Durchlauf dauert auf Tablets mehrere Sekunden */
+function faceLib(){return fLib||(fLib=(async()=>{const base=new URL('face/',location.href).href;await loadScript(base+'face-api.js');const F=window.faceapi;if(!F)throw new Error('Erkennung nicht geladen');
+  await Promise.all(['tinyFaceDetector','faceLandmark68Net','faceRecognitionNet'].map(n=>F.nets[n].loadFromUri(base)));
+  const c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').fillRect(0,0,160,160);await F.detectAllFaces(c,faceOpt());await F.detectFaceLandmarks(c);await F.computeFaceDescriptor(c);return F})().catch(e=>{fLib=null;throw e}))}
+const faceOpt=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5});
+async function faceCam(video,g){const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+  if(g!==fGen){s.getTracks().forEach(t=>t.stop());return false}fStream=s;video.srcObject=s;await video.play();return g===fGen}
+function faceStop(){fGen++;if(fStream){fStream.getTracks().forEach(t=>t.stop());fStream=null}['#fpV','#fdV'].forEach(q=>$(q).srcObject=null);$('#facePill').classList.add('hide')}
+/* Alle Gesichter im Bild, das größte (= am nächsten) zuerst */
+async function faceSee(video){const F=await faceLib();const r=await F.detectAllFaces(video,faceOpt()).withFaceLandmarks().withFaceDescriptors();return r.filter(x=>x.detection.box.width>=70).sort((a,b)=>b.detection.box.width-a.detection.box.width)}
+const faceDist=(a,b)=>{let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)};
+/* Abstand zu einer Person = Mittel der zwei ähnlichsten Aufnahmen. Sicher nur, wenn der Zweitbeste deutlich weiter weg ist. */
+function faceMatch(desc,skip){const l=faceKnown().filter(m=>m.id!==skip).map(m=>{const d=Faces.data[m.id].v.map(v=>faceDist(v,desc)).sort((a,b)=>a-b);return{id:m.id,d:d.length>1?(d[0]+d[1])/2:d[0]}}).sort((a,b)=>a.d-b.d);
+  const lim=FACE_LIMIT[O('fStrict')]||.5,c=l.filter(x=>x.d<lim);return{sure:c.length>0&&(!l[1]||l[1].d-l[0].d>=FACE_GAP)?l[0]:null,near:c.slice(0,3).map(x=>x.id)}}
+function facePill(text,btns=[]){const p=$('#facePill');p.classList.remove('hide');p.classList.toggle('top',!ag.classList.contains('hide'));$('#fpV').classList.toggle('hide',!fStream||!O('fPrev'));$('#fpT').textContent=text;
+  $('#fpB').innerHTML=btns.map((b,i)=>`<button type="button" class="btn" data-fp="${i}"${b.c?` style="border-left:5px solid ${esc(b.c)}"`:''}>${esc(b.t)}</button>`).join('');$$('[data-fp]').forEach(e=>e.onclick=()=>btns[e.dataset.fp].f())}
+function faceHello(id){faceStop();faceWho={id};const m=mem(id),n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),open=tasksFor(id,d).filter(t=>!isDone(t,d,id)).length,hi=`${L('g.d')} ${m.name}!`;
+  if(O('fGreet'))notify(hi,open?L('f.left',{n:open}):L('alldone'),'ok',{ms:4000});if(O('fSpeak')&&ag.classList.contains('hide'))speak(hi,true);if(view==='today')$('#view').scrollTop=0;changed()}
+function faceError(e){const n=e?.name||'';return n==='NotAllowedError'?['Kamera nicht erlaubt','Bitte der App die Kamera erlauben (Einstellungen des Tablets → Apps → PlanMyFamily → Berechtigungen)']:n==='NotFoundError'||n==='OverconstrainedError'?['Keine Kamera gefunden','']:n==='NotReadableError'?['Kamera ist belegt','Eine andere App benutzt sie gerade']:['Gesichtserkennung nicht möglich',String(e?.message||e)]}
+function faceWake(){if(faceReady()&&O('fWake'))faceScan(false)}
+async function faceScan(manual){if(!faceReady())return;faceStop();const g=fGen,v=$('#fpV'),stop={t:'✕',f:faceStop};let near=new Set(),last=null,hit=null;
+  try{facePill(L('f.prep'),[stop]);await faceLib();if(g!==fGen||!await faceCam(v,g))return;facePill(L('f.look'),[stop]);
+    const end=Date.now()+O('fSecs')*1000;
+    while(g===fGen&&Date.now()<end&&!hit){const f=(await faceSee(v))[0];if(g!==fGen)return;if(!f){last=null;await fWait(80);continue}
+      const r=faceMatch(f.descriptor);r.near.forEach(x=>near.add(x));if(r.sure&&last===r.sure.id)hit=last;last=r.sure?.id||null;await fWait(40)}
+    if(g!==fGen)return;
+    if(hit){/* nicht umbauen, während gerade jemand tippt */while(Date.now()-lastTouch<700&&g===fGen)await fWait(100);if(g===fGen)faceHello(hit);return}
+    faceStop();const g2=fGen,ids=[...near].filter(mem);
+    if(ids.length&&O('fAsk'))facePill(L('f.ask'),[...ids.map(i=>({t:mem(i).name,c:memColor(i),f:()=>faceHello(i)})),{t:L('f.other'),f:faceStop}]);else facePill(L('f.none'),[{t:'✕',f:faceStop}]);
+    await fWait(ids.length&&O('fAsk')?10000:manual?4000:2000);if(g2===fGen)faceStop()}
+  catch(e){if(g!==fGen)return;faceStop();if(manual||!fWarned){fWarned=true;notify(...faceError(e),'warn',{ms:8000})}}}
+/* Aufnehmen: 5 Bilder aus leicht verschiedenen Winkeln; liefert die Zahlenwerte oder null */
+const FACE_STEPS=['Schau gerade in die Kamera','Dreh den Kopf ein kleines Stück nach links','Dreh den Kopf ein kleines Stück nach rechts','Schau ein kleines Stück nach oben','Und jetzt einmal lächeln'];
+async function faceEnroll(name,id){faceStop();const g=fGen,d=$('#fdlg'),v=$('#fdV'),hint=t=>$('#fdH').textContent=t,out=[];
+  const dots=()=>$('#fdD').innerHTML=FACE_STEPS.map((_,i)=>`<i${i<out.length?' class="on"':''}></i>`).join('');
+  $('#fdX').textContent='Abbrechen';$('#fdN').textContent=name?name+': Gesicht aufnehmen':'Gesicht aufnehmen';$('#fdT').textContent='Einen Moment, die Kamera startet …';hint('');dots();$('#fdF').classList.remove('ok');d.showModal();d.onclose=()=>{if(g===fGen)faceStop()};
+  try{await faceLib();if(g!==fGen||!await faceCam(v,g))return null;
+    for(const step of FACE_STEPS){$('#fdT').textContent=step;hint('');await fWait(1500);const end=Date.now()+30000;let ok=false;
+      while(!ok){if(g!==fGen)return null;if(Date.now()>end)throw new Error('Es wurde kein Gesicht gefunden. Bitte bei hellerem Licht noch einmal versuchen.');lastTouch=Date.now();
+        const f=await faceSee(v);if(g!==fGen)return null;
+        if(!f.length){hint('Ich sehe noch kein Gesicht. Bitte näher kommen.');await fWait(150);continue}
+        if(f.length>1){hint('Bitte nur eine Person vor die Kamera.');await fWait(150);continue}
+        if(f[0].detection.box.width<v.videoWidth*.12){hint('Bitte etwas näher kommen.');await fWait(150);continue}
+        const x=Array.from(f[0].descriptor);if(out.length&&faceDist(out[0],x)>.6){hint('Bitte dieselbe Person und nicht zu weit drehen.');await fWait(150);continue}
+        out.push(x.map(n=>+n.toFixed(4)));ok=true}
+      dots();hint('');$('#fdF').classList.add('ok');beep([1046],.08);await fWait(350);$('#fdF').classList.remove('ok')}
+    if(g!==fGen)return null;const twin=new Set();out.forEach(x=>faceMatch(x,id).near.forEach(i=>twin.add(i)));
+    d.close();return{v:out,at:Date.now(),twin:twin.size?`Achtung: ${name||'Diese Person'} und ${[...twin].map(i=>mem(i).name).join(', ')} sehen sich ähnlich. Bei Verwechslungen die Genauigkeit auf „streng“ stellen.`:''}}
+  catch(e){if(g!==fGen)return null;faceStop();const [t,h]=faceError(e);$('#fdT').textContent=t;hint(h);$('#fdX').textContent='Schließen';return null}}
+function faceBlock(){const k=faceKnown();return`<p class="note">Beim Antippen des Ruhebilds schaltet sich die Kamera kurz ein und erkennt, wer davorsteht. Dann erscheinen die eigenen Aufgaben, und neue Einträge gehören gleich dieser Person. Abhaken tippt jeder weiter selbst. Belohnungen und Einstellungen brauchen weiter die Eltern-PIN, denn Geschwister können verwechselt werden.</p>
+  <div class="row"><span class="tx"><b>Gesichtserkennung</b><small>${k.length?'Aufgenommen: '+esc(k.map(m=>m.name).join(', ')):'Noch kein Gesicht aufgenommen: oben eine Person antippen → „Gesicht aufnehmen“'}</small></span><button type="button" class="sw" role="switch" aria-checked="${!!O('fOn')}" data-ok="fOn" aria-label="Gesichtserkennung"></button></div>
+  <div class="tb"><button type="button" class="btn" id="fTest" ${faceReady()?'':'disabled style="opacity:.4"'}>Jetzt testen</button><button type="button" class="btn" id="fCfg">⚙ Anpassen</button>${Object.keys(Faces.data).length?'<button type="button" class="btn d" id="fDelAll" data-confirm="Alle Gesichtsdaten">Alle Gesichter löschen</button>':''}</div>`}
+function bindFace(){if(!$('#faceSec'))return;$('#fTest').onclick=()=>faceScan(true);$('#fCfg').onclick=()=>openCfg('face');$('#fDelAll')&&($('#fDelAll').onclick=()=>{Faces.data={};Faces.save();faceClear();toast('Alle Gesichter gelöscht')})}
+function faceStart(){if(!FACE_OK)return;Faces.load();document.addEventListener('visibilitychange',()=>{if(document.hidden)faceStop()});setTimeout(()=>{if(faceReady())faceLib().catch(()=>{})},4000)}
+window.__pmfStop=()=>faceStop();
 
 /* ====== Familie & Einstellungen ====== */
 function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').innerHTML='<div class="list"><p>Dieser Bereich ist mit der Eltern-PIN geschützt.</p><button class="btn p" id="unl" style="align-self:start">Entsperren</button></div>';$('#unl').onclick=()=>guard(render);return}
@@ -1393,6 +1503,8 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   <div class="sec" id="locSec">Ortung – Wo ist wer</div>
   ${locBlock()}
 
+  ${FACE_OK?`<div class="sec" id="faceSec">🙂 Gesichtserkennung</div>${faceBlock()}`:''}
+
   <div class="sec">Eltern-PIN</div>
   <div class="r2"><label class="l">${c.pin?'Neue PIN (leer = PIN entfernen)':'PIN festlegen (schützt die Einstellungen; unter Allgemein auch das Bearbeiten)'}<input id="sPin" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="l">&nbsp;<button type="button" class="btn" id="sPinSave">PIN speichern</button></label></div>
 
@@ -1411,7 +1523,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   $$('[data-em]').forEach(b=>b.onclick=()=>editMember(b.dataset.em));$$('[data-mup]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mup,-1));$$('[data-mdn]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mdn,1));$$('[data-school]').forEach(b=>b.onclick=()=>editSchool(b.dataset.school));$('#mAdd').onclick=()=>editMember(null);
   $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));$('#phBg').onclick=()=>{setO('aPhotoBg',!O('aPhotoBg'))};
   $$('[data-pone]').forEach(b=>b.onclick=()=>setO('aPhotoOne',O('aPhotoOne')===b.dataset.pone?'':b.dataset.pone));$$('[data-pdel]').forEach(b=>b.onclick=()=>delPhoto(b.dataset.pdel));
-  bindPrayer();bindLoc();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
+  bindPrayer();bindLoc();bindFace();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
   bindOpts($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
   $('#sTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)};
   $('#sReset').onclick=()=>{Object.keys(OMAP).forEach(k=>{if(OMAP[k].scope==='dev')delete dev[k]});saveDev();setCfg({ui:{}});toast('Anzeige zurückgesetzt')};
@@ -1617,7 +1729,7 @@ function speak(t,force){if((!O('vSpeak')&&!force)||!t)return Promise.resolve();t
 let ttsDone=null;window.__pmfTts=()=>{const f=ttsDone;ttsDone=null;f?.()};
 function bSpeak(t){if(NATIVE)return new Promise(ok=>{ttsDone=ok;try{NATIVE.speak(t,O('vLang'),+O('vRate'),O('vBVoice')||'')}catch{ok()}setTimeout(()=>{if(ttsDone===ok){ttsDone=null;ok()}},20000)});return new Promise(ok=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=O('vLang');const vs=bVoices(),want=O('vBVoice');u.voice=vs.find(v=>v.name===want)||vs[0]||null;u.rate=+O('vRate');u.pitch=1;u.onend=u.onerror=()=>ok();speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(ok,15000)}catch{ok()}})}
 let agHist=[],agFollow=false,agPending=null;
-function openAgent(listen){$('#agScan').innerHTML=scanBtn()?scanBtn().replace('📷 Zettel scannen','📷 Foto von Zettel oder Brief'):'';bindScan();ag.classList.remove('hide');showAmb(false);$('#agOut').innerHTML='';agText='';agHist=[];agFollow=false;$('#agTx').textContent='Sag einfach, was du möchtest …';$('#agTx').classList.add('ph');if(listen)agListen()}
+function openAgent(listen){$('#agScan').innerHTML=scanBtn()?scanBtn().replace('📷 Zettel scannen','📷 Foto von Zettel oder Brief'):'';bindScan();const fromAmb=ambOn;ag.classList.remove('hide');showAmb(false);if(fromAmb)faceWake();$('#agOut').innerHTML='';agText='';agHist=[];agFollow=false;$('#agTx').textContent='Sag einfach, was du möchtest …';$('#agTx').classList.add('ph');if(listen)agListen()}
 function agListen(){if(!Voice.avail()){$('#agTx').textContent='Spracheingabe ist auf diesem Gerät nicht verfügbar – bitte eintippen.';$('#agIn').focus();return}
   unlockAudio();try{speechSynthesis.cancel()}catch{}
   if($('#agMic').classList.contains('live')){Voice.stop();return}
@@ -1634,7 +1746,7 @@ $('#agIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 
 const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 function whoIds(w){if(w==null)return[];const arr=Array.isArray(w)?w:[w];const out=new Set();arr.forEach(n=>{const k=nrm(n);if(!k)return;
-  if(/^(alle|familie|jeder)/.test(k))mems().forEach(m=>out.add(m.id));else if(/^kinder/.test(k))mems().filter(m=>m.role==='kind'&&m.today!==false).forEach(m=>out.add(m.id));else if(/^eltern/.test(k))mems().filter(m=>m.role==='eltern').forEach(m=>out.add(m.id));
+  if(/^(ich|mir|mich)$/.test(k)&&meId())out.add(meId());else if(/^(alle|familie|jeder)/.test(k))mems().forEach(m=>out.add(m.id));else if(/^kinder/.test(k))mems().filter(m=>m.role==='kind'&&m.today!==false).forEach(m=>out.add(m.id));else if(/^eltern/.test(k))mems().filter(m=>m.role==='eltern').forEach(m=>out.add(m.id));
   else{const m=mems().find(m=>nrm(m.name)===k||m.id===n)||mems().find(m=>nrm(m.name).startsWith(k)||k.startsWith(nrm(m.name)));if(m)out.add(m.id)}});return[...out]}
 const DAYMAP={so:0,mo:1,di:2,mi:3,do:4,fr:5,sa:6};
 const toDay=x=>typeof x==='number'?x:DAYMAP[nrm(x).slice(0,2)];
@@ -1646,7 +1758,7 @@ function agContext(){const n=new Date(),d0=new Date(n.getFullYear(),n.getMonth()
   const opts=Object.values(OMAP).map(o=>`${o.k} (${o.label}; ${o.type}${o.opts&&o.type==='sel'?': '+Object.entries(o.opts).map(([a,b])=>a+'='+b).join(', '):o.type==='num'?' '+o.opts.join('-'):''}) aktuell=${JSON.stringify(O(o.k))}`).join('\n');
   return `Heute: ${fmtDate(n)}, ${hm(n)} Uhr (${ymd(n)}). Zeitzone Europe/Berlin.
 Familie ${cfg().family||''}: ${mems().map(m=>`${m.name} (${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?', '+ageLabel(m):''})`).join('; ')}
-Aktuelle Ansicht: ${view}. Google Kalender verbunden: ${S.gToken&&cfg().gTarget?'ja':'nein'}.
+${meId()?`Es spricht gerade: ${mem(meId()).name} („ich“, „mir“, „mein“ = ${mem(meId()).name}).\n`:''}Aktuelle Ansicht: ${view}. Google Kalender verbunden: ${S.gToken&&cfg().gTarget?'ja':'nein'}.
 Termine nächste 31 Tage:\n${ev.join('\n')||'keine'}
 Aufgaben:\n${tasks.join('\n')||'keine'}
 Heutiger Stand:\n${today}
@@ -1677,6 +1789,7 @@ Aktionen:
 {"type":"set_option","key":"Schlüssel aus der Liste","value":Wert passend zum Typ}
 {"type":"navigate","view":"today|cal|tasks|time|set|ambient|widgets"} (widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
 {"type":"weather_refresh"}
+{"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
 {"type":"prayer_alarm","prayers":["fajr"],"on":true,"before":0} (Gebetsalarm ein/aus, Minuten vorher)
 {"type":"prayer_tasks","who":["Name"],"prayers":["fajr","dhuhr","asr","maghrib","isha"]} (Gebete als tägliche Aufgaben; leere who = entfernen)
 {"type":"add_shopping","items":[{"title":"Milch","qty":"2 Liter"}]}
@@ -1760,6 +1873,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'set_pack':{const who=whoIds(a.who)[0];const sc=S.school[who];if(!sc)throw new Error('Kein Stundenplan für dieses Kind');undo.push(['school',who,{...sc}]);Store.set('school',who,{...sc,pack:{...(sc.pack||{}),[nrm(a.subject)]:a.items}});return`Packliste ${a.subject}: ${a.items}`}
   case'prayer_alarm':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PKEYS.includes(k));const all={...(cfg().prAlarms||{})};undo.push(['cfgPrAl',null,JSON.parse(JSON.stringify(cfg().prAlarms||{}))]);ks.forEach(k=>all[k]={...prAl(k),on:a.on!==false,...(a.before!=null?{before:+a.before}:{})});setCfg({prAlarms:all});return`Gebetsalarm ${a.on===false?'aus':'an'}: ${ks.map(pName).join(', ')}${+a.before?' ('+a.before+' Min. vorher)':''}`}
   case'prayer_tasks':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const who=whoIds(a.who);const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PR_ROUT[k]);Object.values(S.tasks).filter(t=>t.prayer).forEach(t=>undo.push(['tasks',t.id,{...t}]));ks.forEach(k=>{if(!S.tasks['pr_'+k])undo.push(['tasks','pr_'+k,null])});applyPrayerTasks(who,ks,1);return who.length?`Gebete als Aufgaben für ${who.map(i=>mem(i)?.name).join(', ')}`:'Gebets-Aufgaben entfernt'}
+  case'face_scan':{if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
   case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
@@ -1779,6 +1893,7 @@ function ruleParse(raw){const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2}
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
   if(/ruhe(modus|bild)|bildschirmschoner/.test(t))A.push({type:'navigate',view:'ambient'});
+  else if(/wer bin ich|erkenn\S* mich|gesicht erkennen/.test(t))A.push({type:'face_scan'});
   else if(/widget/.test(t))A.push({type:'navigate',view:'widgets'});
   else if(/dunkel|dark|nachtmodus an/.test(t))A.push({type:'set_option',key:'theme',value:'dark'});
   else if(/hell(en)?\s*modus|hell machen|light/.test(t))A.push({type:'set_option',key:'theme',value:'light'});
@@ -1794,7 +1909,7 @@ function ruleParse(raw){const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2}
 
 window.__pmfTest={ringPrayer:k=>{ringingSound=prAl(k).sound;ring('p','t'+Date.now(),pName(k)+' · 06:20','Test')},playing:()=>!!curAudio&&!curAudio.paused,sounds:()=>sounds.map(x=>x.id)};
 /* ====== Android-App: Zurück-Taste, Rückkehr, Start ====== */
-window.__pmfBack=()=>{if($('#cdlg').open)$('#cdlg').close();else if(dlg.open)dlg.close();else if(!ag.classList.contains('hide'))$('#agClose').click();else if(ambEditing){ambEditing=false;renderAmb()}else if(!ambOn)showAmb(true)};
+window.__pmfBack=()=>{if($('#cdlg').open)$('#cdlg').close();else if($('#fdlg').open)$('#fdlg').close();else if(dlg.open)dlg.close();else if(!ag.classList.contains('hide'))$('#agClose').click();else if(ambEditing){ambEditing=false;renderAmb()}else if(!ambOn)showAmb(true)};
 window.__pmfResume=()=>{if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
 if(NATIVE){try{NATIVE.keepScreenOn(true)}catch{}setTimeout(()=>{nativeCalInit();window.__pmfResume()},2500)}
 
@@ -1802,7 +1917,7 @@ if(NATIVE){try{NATIVE.keepScreenOn(true)}catch{}setTimeout(()=>{nativeCalInit();
 const tk=LS.get('gtok',null);if(tk&&tk.exp>Date.now()&&!isArtifact&&!NATIVE){S.gToken=tk.t;setTimeout(async()=>{try{S.gCals=(await gApi('users/me/calendarList?minAccessRole=reader')).items||[]}catch{}gRefresh(true,true)},1500)}
 if(!isArtifact&&!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!isArtifact)loadLocalPhotos();loadSounds();
-showAmb(true);renderAmb();Store.init().then(()=>{render();renderAmb()});
+faceStart();showAmb(true);renderAmb();Store.init().then(()=>{render();renderAmb()});
 }
 </script>
 </body>

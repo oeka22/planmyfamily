@@ -3,7 +3,7 @@ name: Android-App bauen
 on:
   push:
     branches: [ main ]
-    paths: [ 'index.html', 'android/**', '.github/workflows/android.yml' ]
+    paths: [ 'index.html', 'face/**', 'android/**', '.github/workflows/android.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets/www
           cp index.html android/app/src/main/assets/www/index.html
+          cp -r face android/app/src/main/assets/www/face   # Gesichtserkennung (läuft nur auf dem Gerät)
 
       - uses: actions/setup-java@v4
         with:

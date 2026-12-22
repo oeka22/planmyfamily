@@ -19,3 +19,7 @@ Schule & Prüfungen, Wecker & Timer, Sprachassistent, Ortung (Findmykids) und op
 | `EINRICHTUNG.md`, `supabase-setup.sql` | Sync zwischen Tablet und Handys, Google, Home Assistant u. a. |
 
 Der Signaturschlüssel liegt in `android/app/planmyfamily.keystore` – nicht löschen oder austauschen, sonst lassen sich Updates nicht mehr drüberinstallieren.
+
+## Gesichtserkennung (Testversion)
+
+Familie → Person antippen → „Gesicht aufnehmen“. Danach erkennt das Tablet beim Antippen des Ruhebilds, wer davorsteht. Die Gesichtsdaten (nur Zahlenwerte, keine Fotos) bleiben auf dem Gerät. Programm und Modelle liegen im Ordner `face/`.
