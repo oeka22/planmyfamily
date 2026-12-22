@@ -23,3 +23,7 @@ Der Signaturschlüssel liegt in `android/app/planmyfamily.keystore` – nicht l�
 ## Gesichtserkennung (Testversion)
 
 Familie → Person antippen → „Gesicht aufnehmen“. Danach erkennt das Tablet beim Antippen des Ruhebilds, wer davorsteht. Die Gesichtsdaten (nur Zahlenwerte, keine Fotos) bleiben auf dem Gerät. Programm und Modelle liegen im Ordner `face/`.
+
+## Alte Tablets (Android 7)
+
+`PlanMyFamily-Alt.apk` läuft ab Android 7.0. Auf dem Tablet im Play Store „Android System WebView“ und „Chrome“ aktualisieren. Die Fassung entsteht beim Bauen automatisch aus `index.html` (`tools/alte-tablets.mjs`), es gibt also nur eine Quelle.

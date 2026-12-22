@@ -3,7 +3,7 @@ name: Android-App bauen
 on:
   push:
     branches: [ main ]
-    paths: [ 'index.html', 'face/**', 'android/**', '.github/workflows/android.yml' ]
+    paths: [ 'index.html', 'face/**', 'tools/**', 'android/**', '.github/workflows/android.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,15 @@ jobs:
           cp index.html android/app/src/main/assets/www/index.html
           cp -r face android/app/src/main/assets/www/face   # Gesichtserkennung (läuft nur auf dem Gerät)
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fassung für alte Tablets erzeugen (ab Android 7)
+        run: |
+          npm install --no-save --no-audit --no-fund esbuild@0.28.2
+          node tools/alte-tablets.mjs
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,12 +44,13 @@ jobs:
 
       - name: APK bauen
         working-directory: android
-        run: gradle assembleStandardRelease assembleOrtungRelease --no-daemon --stacktrace
+        run: gradle assembleStandardRelease assembleOrtungRelease assembleAltRelease --no-daemon --stacktrace
 
       - name: APK bereitstellen
         run: |
           cp android/app/build/outputs/apk/standard/release/app-standard-release.apk PlanMyFamily.apk
           cp android/app/build/outputs/apk/ortung/release/app-ortung-release.apk PlanMyFamily-Ortung.apk
+          cp android/app/build/outputs/apk/alt/release/app-alt-release.apk PlanMyFamily-Alt.apk
 
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
@@ -51,8 +61,10 @@ jobs:
             Neue Version der PlanMyFamily-App für Android-Tablets. 
             PlanMyFamily.apk = normale App (installiert sich über den Browser).
             PlanMyFamily-Ortung.apk = zusätzlich Findmykids-Meldungen lesen (Play Protect blockiert die Installation über den Browser – siehe Anleitung).
+            PlanMyFamily-Alt.apk = für alte Tablets mit Android 7 (dort im Play Store „Android System WebView“ und „Chrome“ aktualisieren).
             Updates werden einfach drüberinstalliert.
           files: |
             PlanMyFamily.apk
             PlanMyFamily-Ortung.apk
+            PlanMyFamily-Alt.apk
           make_latest: true

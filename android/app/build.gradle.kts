@@ -16,10 +16,12 @@ android {
     // Zwei Varianten mit gleicher App-ID (Wechsel per Update möglich):
     //  standard: ohne Benachrichtigungszugriff → installiert sich normal über den Browser
     //  ortung:   mit Findmykids-Benachrichtigungszugriff → Play Protect blockiert die Installation über den Browser
+    //  alt:      für alte Tablets ab Android 7.0; eigene index.html aus tools/alte-tablets.mjs (src/alt/assets/www)
     flavorDimensions += "variant"
     productFlavors {
         create("standard") { dimension = "variant" }
         create("ortung") { dimension = "variant"; versionNameSuffix = "-ortung" }
+        create("alt") { dimension = "variant"; versionNameSuffix = "-alt"; minSdk = 24 }
     }
     signingConfigs {
         create("release") {
