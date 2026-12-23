@@ -18,6 +18,12 @@ const fixed=v=>v.replace(/var\(--cq,34cqi\)/g,'34cqi')
   .replace(/(?<![\w-])min\(([^(),]+),([^(),]+)\)/g,(a,x,y)=>{const [p,q]=[x,y].map(px);if(p===null||q===null)throw new Error('Kein Ersatzwert für '+a);return Math.min(p,q)+'px'})
   .replace(/color-mix\(in srgb,var\(--c\) \d+%,transparent\)/g,'var(--c)').replace(/color-mix\(in srgb,var\(--c\) \d+%,var\(--card\)\)/g,'var(--soft)').replace(/color-mix\(in srgb,#e03131 16%,var\(--card\)\)/g,'rgba(224,49,49,.16)')
   .replace(/([\d.]+)dvh/g,'$1vh');
+/* Android 7 kennt nur Emojis bis 2016. Neuere (z. B. Zahn, Wäschekorb, Besen) bringt die App als kleine Schrift mit: tools/emoji-alt.ttf.
+   Neues Emoji in index.html: hier ergänzen und die Schrift neu erzeugen (fonttools), z. B.
+   pyftsubset NotoColorEmoji.ttf --unicodes=1F963,1F964,… --layout-features= --output-file=tools/emoji-alt.ttf */
+const EMOJI=[...'🥣🥤🥦🥩🥫🦷🧊🧴🧸🧹🧺🧽🪴🛝'];
+const TOO_NEW=/[\u{1f6d3}-\u{1f6df}\u{1f6f7}-\u{1f6ff}\u{1f7e0}-\u{1f7ff}\u{1f900}-\u{1f90f}\u{1f91f}\u{1f928}-\u{1f92f}\u{1f931}\u{1f932}\u{1f93f}\u{1f94c}-\u{1f94f}\u{1f95f}-\u{1f97f}\u{1f992}-\u{1f9bf}\u{1f9c1}-\u{1faff}]/gu;
+const FAM='PMFEmoji',withEmoji=s=>s.replace(/font-family:(?=[A-Z"'])/g,`font-family:${FAM},`).replace(/(font:[\d.]+px\/[\d.]+ )/g,`$1${FAM},`);
 const NEW=/clamp\(|(?<![\w-])min\(|color-mix\(|[\d.](cqi|dvh)/;
 const need=v=>[[/clamp\(/,'(width:clamp(1px,2px,3px))'],[/(?<![\w-])min\(/,'(width:min(1px,2px))'],[/color-mix\(/,'(color:color-mix(in srgb,red 10%,blue))'],[/cqi/,'(width:1cqi)'],[/dvh/,'(height:1dvh)']].filter(([r])=>r.test(v)).map(([,c])=>`(not ${c})`).join(' or ');
 
@@ -68,9 +74,11 @@ html.nogap #micFab svg,html.nogap #agMic svg,html.nogap .fmic svg{display:block;
 </style>
 `;
 let html=readFileSync(join(root,'index.html'),'utf8'),scripts=0,styles=0;
-html=html.replace(/<style>([\s\S]*?)<\/style>|<script>([\s\S]*?)<\/script>/g,(a,c,j)=>{if(c!==undefined){styles++;return`<style>${css(c)}</style>`}scripts++;return`<script>${lower(inline(j))}</script>`});
+const missing=[...new Set(html.match(TOO_NEW))].filter(e=>!EMOJI.includes(e));if(missing.length)throw new Error('Emoji für Android 7 fehlt in tools/emoji-alt.ttf: '+missing.join(' '));
+html=html.replace(/<style>([\s\S]*?)<\/style>|<script>([\s\S]*?)<\/script>/g,(a,c,j)=>{if(c!==undefined){styles++;return`<style>${withEmoji(css(c))}</style>`}scripts++;return`<script>${lower(withEmoji(inline(j)))}</script>`});
 if(!scripts||!styles||!html.includes('<style>'))throw new Error('index.html hat einen unerwarteten Aufbau');
-html=html.replace('<style>',()=>PRE+'<style>');
+const face=`<style>@font-face{font-family:${FAM};src:url(data:font/ttf;base64,${readFileSync(join(root,'tools/emoji-alt.ttf')).toString('base64')});unicode-range:${EMOJI.map(e=>'U+'+e.codePointAt(0).toString(16)).join(',')}}</style>\n`;
+html=html.replace('<style>',()=>face+PRE+'<style>');
 mkdirSync(join(out,'face'),{recursive:true});writeFileSync(join(out,'index.html'),html);
 writeFileSync(join(out,'face/face-api.js'),lower(readFileSync(join(root,'face/face-api.js'),'utf8')));
 console.log(`Fassung für alte Tablets: ${out} (${Math.round(html.length/1024)} KB)`);
