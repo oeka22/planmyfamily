@@ -25,6 +25,7 @@ input,select,textarea{font-size:16px;padding:10px 12px;border:1.5px solid var(--
 .btn.p{background:var(--acc);color:#fff}.btn.d{background:transparent;color:#d6336c}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.seg.ttabs button{flex:none}@media(max-width:560px){.seg.ttabs button{padding-left:9px;padding-right:9px;font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -319,7 +320,7 @@ input.listening,textarea.listening{outline:3px solid var(--acc,#ff6b4a);outline-
   <div style="display:flex;gap:12px;align-items:center"><button id="agMic" aria-label="Zuhören"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button><input id="agIn" placeholder="… oder hier eintippen"><button class="btn p" id="agSend">Los</button></div>
   <div class="tb" id="agScan"></div>
   <div id="agOut"></div>
-  <div class="ex">Beispiele: „Wann ist heute Asr?“ · „Trag die Gebete als Aufgaben für Elyas und Emir ein“ · „Milch und Eier auf die Einkaufsliste“ · „Plan uns Essen für nächste Woche“ · „Schreib an die Pinnwand: Bin um 18 Uhr zurück“ · „TÜV ist im März fällig“ · „Kinderarzt für Semá am Montag um 10 Uhr“ · „Elyas schreibt am 14. Januar eine Mathe-Klausur“ · „Wie wird das Wetter am Wochenende?“ · „Ruhemodus“ · „Widgets anordnen“ · „Neue Aufgabe für Emir: Zimmer aufräumen, jeden Samstag“ · „Termin morgen um 15 Uhr Zahnarzt für Elyas“ · „Timer 10 Minuten Nudeln“ · „Wecker um 6:30 an Schultagen“ · „Dunkelmodus an“ · „Schrift größer“ · „Was steht morgen an?“ · „Emir hat Zähne geputzt“</div>
+  <div class="ex">Beispiele: „Wann ist heute Asr?“ · „Trag die Gebete als Aufgaben für Elyas und Emir ein“ · „Milch und Eier auf die Einkaufsliste“ · „Plan uns Essen für nächste Woche“ · „Notiz von Özkan: Bin um 18 Uhr zurück“ · „TÜV ist im März fällig“ · „Kinderarzt für Semá am Montag um 10 Uhr“ · „Elyas schreibt am 14. Januar eine Mathe-Klausur“ · „Wie wird das Wetter am Wochenende?“ · „Ruhemodus“ · „Widgets anordnen“ · „Neue Aufgabe für Emir: Zimmer aufräumen, jeden Samstag“ · „Termin morgen um 15 Uhr Zahnarzt für Elyas“ · „Timer 10 Minuten Nudeln“ · „Wecker um 6:30 an Schultagen“ · „Dunkelmodus an“ · „Schrift größer“ · „Was steht morgen an?“ · „Emir hat Zähne geputzt“</div>
 </div></div>
 
 <script>
@@ -537,6 +538,7 @@ const OPTS=[
  ['tasks','Aufgaben & Sterne',[
   ['kStars','Sterne-System','bool',true,null,'fam','Aus = keine Punkte in Heute, Familie und Editor'],
   ['kIcons','Symbole bei Aufgaben','bool',true,null,'fam'],
+  ['kStd','Standardaufgaben anbieten','bool',true,null,'fam','Fertige Liste unter „Aufgaben“, nur noch Personen antippen'],
  ]],
  ['voice','Sprache',[
   ['vOn','Sprachassistent-Knopf anzeigen','bool',true,null,'fam'],
@@ -868,7 +870,7 @@ function vBoard(){const ns=notesSorted();
 const RICONS=['📱','🎮','📺','🍦','🍕','🎬','⚽','🎁','💶','🛝','🌙','🧸'];
 const spent=m=>Object.values(S.redeem).filter(r=>r.who===m).reduce((a,r)=>a+(+r.cost||0),0);
 const stars=m=>points(m)-spent(m);
-const tasksTabs=()=>`<div class="seg" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button><button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
+const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
 function bindTabs(){$$('[data-ttab]').forEach(b=>b.onclick=()=>{tasksTab=b.dataset.ttab;render()})}
 function vRewards(){const rw=Object.values(S.rewards).sort((a,b)=>a.cost-b.cost),kids=mems().filter(m=>m.today!==false);
   let h=`<div class="tb">${tasksTabs()}<button class="btn p" id="rwAdd">+ Belohnung</button></div>
@@ -1235,10 +1237,24 @@ function vCal(){if(!calMode)calMode=O('cView');const flt=calFilter,we=O('cWeeken
 
 function repLabel(t){return t.repeat==='daily'?'täglich':t.repeat==='days'?(t.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>WD[x]).join(', '):t.repeat==='weekly'?'jeden '+WDL[t.weekday??6]:(t.date?'einmalig am '+parse(t.date).toLocaleDateString('de-DE'):'einmalig')}
 let tasksTab='tasks';
-function vTasks(){if(tasksTab==='rewards')return vRewards();const ts=Object.values(S.tasks);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
+/* Standardaufgaben: Kennung → Titel, Symbol (aus ICONS), Tageszeit, Wiederholung (daily | Wochentage | {w:Wochentag}) */
+const SCHULE=[1,2,3,4,5],VORABEND=[0,1,2,3,4];
+const STD={bett:['Bett machen','🛏️','morning','daily'],anziehen:['Anziehen','👕','morning','daily'],fruehstueck:['Frühstücken','🥣','morning','daily'],zahn:['Zähne putzen','🦷','morning','daily'],brotdose:['Brotdose und Trinkflasche einpacken','🍽️','morning',SCHULE],
+  hausaufgaben:['Hausaufgaben','📚','day',SCHULE],brotdoseaus:['Brotdose ausräumen','🧽','day',SCHULE],tischdecken:['Tisch decken','🍽️','day','daily'],tischab:['Tisch abräumen','🍽️','day','daily'],spuelen:['Spülmaschine ausräumen','🧽','day','daily'],lesen:['20 Minuten lesen','📖','day','daily'],instrument:['Instrument üben','🎹','day','daily'],tier:['Haustier füttern','🐱','day','daily'],
+  muell:['Müll rausbringen','🗑️','day',{w:3}],waesche:['Wäsche zusammenlegen','🧺','day',{w:6}],saugen:['Staubsaugen','🧹','day',{w:6}],bad:['Bad putzen','🧽','day',{w:6}],blumen:['Blumen gießen','🪴','day',{w:6}],einkauf:['Wochenendeinkauf','🛒','day',{w:6}],bettzeug:['Bett frisch beziehen','🛏️','day',{w:0}],auto:['Auto aufräumen','🚗','day',{w:0}],
+  zimmer:['Zimmer aufräumen','🧸','evening','daily'],ranzen:['Schulranzen packen','🎒','evening',VORABEND],sport:['Sporttasche packen','⚽','evening',{w:0}],kleidung:['Kleidung für morgen rauslegen','👕','evening',VORABEND],duschen:['Duschen','🚿','evening',[1,3,5,0]],zahnabend:['Abends Zähne putzen','🦷','evening','daily']};
+const stdNew=k=>{const [title,icon,routine,rep]=STD[k];return{title,icon,routine,who:[],repeat:rep==='daily'?'daily':Array.isArray(rep)?'days':'weekly',days:Array.isArray(rep)?rep:[1,2,3,4,5],weekday:rep.w??6,points:1,rotate:false,start:ymd(new Date())}};
+/* Schon vorhandene Aufgabe (auch eine selbst angelegte mit gleichem Titel) statt einer doppelten benutzen */
+const stdTask=k=>S.tasks['std_'+k]||Object.values(S.tasks).find(t=>nrm(t.title)===nrm(STD[k][0]));
+function stdToggle(k,m){if(O('pinScope')==='edit'&&cfg().pin&&Date.now()-pinOk>5*60000)return guard(()=>stdToggle(k,m));const t=stdTask(k)||stdNew(k),w=t.who||[];Store.set('tasks',t.id||'std_'+k,{...t,demo:false,who:w.includes(m)?w.filter(x=>x!==m):[...w,m]})}
+function vStd(){const ms=mems().filter(m=>m.today!==false);let h=`<div class="tb">${tasksTabs()}</div><p class="note" style="max-width:920px;margin:0 0 4px">Tippe an, wer die Aufgabe bekommt. Nochmal tippen nimmt sie wieder weg. Tage, Tageszeit und Sterne änderst du danach unter „Aufgaben“.</p><div class="list">`;
+  ['morning','day','evening'].forEach(r=>{h+=`<div class="sec">${RT[r]}</div>`+Object.keys(STD).filter(k=>((stdTask(k)||stdNew(k)).routine||'day')===r).map(k=>{const t=stdTask(k)||stdNew(k);
+    return`<div class="row" style="flex-wrap:wrap">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx" style="min-width:200px"><b>${esc(t.title)}</b><small>${esc(repLabel(t))}${t.rotate?' · wechselt':''}</small></span><div class="picks t">${ms.map(m=>`<button type="button" data-std="${k}" data-m="${esc(m.id)}" aria-pressed="${(t.who||[]).includes(m.id)}" style="border-left:5px solid ${esc(m.color)}">${esc(m.name)}</button>`).join('')}</div></div>`}).join('')});
+  $('#view').innerHTML=h+'</div>';$$('[data-std]').forEach(b=>b.onclick=()=>stdToggle(b.dataset.std,b.dataset.m));bindCommon();bindTabs()}
+function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
   ['morning','day','evening'].forEach(r=>{const g=ts.filter(t=>(t.routine||'day')===r).sort((a,b)=>a.title.localeCompare(b.title));if(!g.length)return;
     h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
-  if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Lege z. B. eine Morgenroutine an.</p>';
+  if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Unter „Standardaufgaben“ findest du eine fertige Liste.</p>';
   $('#view').innerHTML=h+'</div>';$$('[data-et]').forEach(b=>b.onclick=()=>editTask(b.dataset.et));bindCommon();bindTabs()}
 
 /* ====== Timer & Wecker ====== */
@@ -1764,7 +1780,7 @@ function speak(t,force){if((!O('vSpeak')&&!force)||!t)return Promise.resolve();t
 let ttsDone=null;window.__pmfTts=()=>{const f=ttsDone;ttsDone=null;f?.()};
 function bSpeak(t){if(NATIVE)return new Promise(ok=>{ttsDone=ok;try{NATIVE.speak(t,O('vLang'),+O('vRate'),O('vBVoice')||'')}catch{ok()}setTimeout(()=>{if(ttsDone===ok){ttsDone=null;ok()}},20000)});return new Promise(ok=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=O('vLang');const vs=bVoices(),want=O('vBVoice');u.voice=vs.find(v=>v.name===want)||vs[0]||null;u.rate=+O('vRate');u.pitch=1;u.onend=u.onerror=()=>ok();speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(ok,15000)}catch{ok()}})}
 let agHist=[],agFollow=false,agPending=null;
-function openAgent(listen){$('#agScan').innerHTML=scanBtn()?scanBtn().replace('📷 Zettel scannen','📷 Foto von Zettel oder Brief'):'';bindScan();const fromAmb=ambOn;ag.classList.remove('hide');showAmb(false);if(fromAmb)faceWake();$('#agOut').innerHTML='';agText='';agHist=[];agFollow=false;$('#agTx').textContent='Sag einfach, was du möchtest …';$('#agTx').classList.add('ph');if(listen)agListen()}
+function openAgent(listen){$('#agScan').innerHTML=scanBtn()?scanBtn().replace('📷 Zettel scannen','📷 Foto von Zettel oder Brief'):'';bindScan();const fromAmb=ambOn;ag.classList.remove('hide');showAmb(false);if(fromAmb)faceWake();$('#agOut').innerHTML='';agText='';agHist=[];agNote=null;agFollow=false;$('#agTx').textContent='Sag einfach, was du möchtest …';$('#agTx').classList.add('ph');if(listen)agListen()}
 function agListen(){if(!Voice.avail()){$('#agTx').textContent='Spracheingabe ist auf diesem Gerät nicht verfügbar – bitte eintippen.';$('#agIn').focus();return}
   unlockAudio();try{speechSynthesis.cancel()}catch{}
   if($('#agMic').classList.contains('live')){Voice.stop();return}
@@ -1831,7 +1847,7 @@ Aktionen:
 {"type":"check_shopping","titles":["Milch"]} (gekauft)
 {"type":"add_meal","date":"YYYY-MM-DD","slot":"frueh|mittag|abend","title":"Gericht","ingredients":["..."]}
 {"type":"plan_meals"} (Woche planen lassen)
-{"type":"add_note","text":"Nachricht","by":"Name","pinned":false,"color":"gelb|rosa|gruen|blau|orange|lila"} (Pinnwand-Zettel)
+{"type":"add_note","text":"Nachricht","by":"Name","pinned":false,"color":"gelb|rosa|gruen|blau|orange|lila"} (Pinnwand-Zettel; by = wer schreibt: nennt die Person ihren Namen, z. B. „Notiz von Özkan“ oder „Ich bin Özkan“, diesen nehmen und nicht in den Text schreiben; Nachricht für jemanden: text beginnt mit „Für Name: “)
 {"type":"add_contact","name":"","role":"Kinderarzt|Hausarzt|Zahnarzt|Schule|Kita|Verein|Nachbarn|Familie|Notfall|Sonstiges","phone":"","email":"","who":"Name oder null","note":""}
 {"type":"add_deadline","title":"","date":"YYYY-MM-DD","rep":Monate (0=einmalig,12=jährlich,24,...),"remind":Tage vorher,"who":"Name oder null"}
 {"type":"add_reward","title":"","cost":Sterne,"icon":"Emoji"}
@@ -1923,7 +1939,46 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
 
 /* Einfache Befehle ohne Claude (eigenständige Version) */
 const NUMW={ein:1,eine:1,einen:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,fünfzehn:15,zwanzig:20,dreißig:30,halbe:.5,vierzig:40,fünfzig:50,sechzig:60};
-function ruleParse(raw){const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+/* Pinnwand per Sprache: „Notiz von Özkan: …“, „Ich bin Özkan, schreib an die Pinnwand …“, „Nachricht für Emir …“, „Schreib … an die Pinnwand“ */
+const sound=x=>nrm(x).replace(/ı/g,'i').replace(/y/g,'i').replace(/sch|sh/g,'s').replace(/z/g,'s').replace(/ck/g,'k').replace(/[^a-z]/g,'').replace(/(.)\1+/g,'$1');
+function near(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)}
+/* Person zu einem gehörten Namen, auch bei kleinen Hörfehlern („Oskan“, „Elias“); null = kein Familienname */
+function heardMem(w){const k=sound(w);if(k.length<3)return null;const l=mems(),e=l.filter(m=>sound(m.name)===k||sound(m.name.split(' ')[0])===k);if(e.length)return e[0];const n=l.filter(m=>near(sound(m.name.split(' ')[0]),k));return n.length===1?n[0]:null}
+/* „dass ich später komme“ → „ich komme später“ */
+function mainClause(s){const w=s.split(/\s+/);if(w.length<3||!/^(ich|du|er|sie|es|wir|ihr)$/i.test(w[0]))return s;let v=w.pop().replace(/[.!]$/,''),p='';const m=/^(zurück|an|ab|auf|aus|ein|mit|vor|weg|los|heim)([a-zäöüß]{4,})$/.exec(v);if(m&&!/^antwort/.test(v)){p=m[1];v=m[2]}return[w[0],v,...w.slice(1),p].filter(Boolean).join(' ')}
+function noteParse(raw){let s=raw.trim(),by=null,to='',hit=false,verb=false,color,pinned=false,m;
+  const eat=re=>{m=re.exec(s);if(!m)return false;s=s.slice(m[0].length).replace(/^[\s,.;–-]+/,'');return true};
+  const N='([A-Za-zÀ-ÿĀ-ſ]+)',END='(?=[\\s:,.!]|$)',X=(p,f='i')=>new RegExp('^(?:'+p+')'+END,f);
+  const intro=new RegExp('^(?:(?:hallo|hey|hi)[\\s,]+)?(?:hier (?:ist|spricht)|ich bin(?: es)?|ich heiße|mein name ist)[\\s,]+(?:der |die )?'+N+'[\\s,.:]+(?:und\\s+)?','i').exec(s);
+  if(intro&&heardMem(intro[1])){by=heardMem(intro[1]);s=s.slice(intro[0].length)}
+  else{const f=new RegExp('^'+N+'[\\s,.:]+','i').exec(s);if(f&&heardMem(f[1])&&/pinnwand|notiz|zettel|nachricht|notier/i.test(s)){by=heardMem(f[1]);s=s.slice(f[0].length)}}
+  if(X('(?:öffne|zeig(?:e)?|geh(?:e)?)(?: mir)?(?: zu[rm]?| auf)?(?: die| der)? pinnwand').test(s)||/^(die )?pinnwand[.!]?$/i.test(s))return{type:'navigate',view:'board'};
+  const VERB='schreib(?:e|en|t)?|häng(?:e|en|t)?|kleb(?:e|en|t)?|pinn(?:e|en|t)?|setz(?:e|en|t)?|mach(?:e|en)?|erstell(?:e|en)?|leg(?:e)?|füg(?:e)?|hinterlass(?:e|en)?|notier(?:e|en|t)?';
+  const tail=new RegExp('^(?:bitte |mal )*(?:'+VERB+')\\s+(.+?)\\s+(?:an|auf)\\s+(?:die|der|unsere|unserer)\\s+pinnwand(?:\\s+(?:dran|ran|hängen|schreiben|kleben))?[.!]?$','i').exec(s);
+  if(tail){s=tail[1];hit=true}
+  for(let i=0;i<20&&s;i++){
+    if(/^:/.test(s)){s=s.slice(1).trim();if(hit||verb)break;continue}
+    if(eat(X('(?:an|auf)\\s+(?:die|der|unsere|unserer)\\s+pinnwand'))){hit=true;continue}
+    if(eat(X('(?:(?:eine?n?|die|den|das|meine|(?:wichtige|gelbe|rosa|grüne|blaue|orange|lila|neue)[nrs]?)\\s+)*(?:(?:haft|merk|pinnwand-?)?(?:notiz|zettel)|nachricht|pinnwand)'))){hit=true;const q=m[0].toLowerCase();color=(/gelb|rosa|grün|blau|orange|lila/.exec(q)||[])[0]?.replace('ü','ue')||color;if(/wichtig/.test(q))pinned=true;continue}
+    if(hit&&(m=new RegExp('^von\\s+(?:der |dem )?'+N+END,'i').exec(s))&&heardMem(m[1])){by=heardMem(m[1]);s=s.slice(m[0].length).replace(/^[\s,.]+/,'');continue}
+    if(hit&&(m=new RegExp('^(?:für|an)\\s+(?:den |die )?'+N+END,'i').exec(s))&&(heardMem(m[1])||/^alle$/i.test(m[1]))){to=heardMem(m[1])?.name||'alle';s=s.slice(m[0].length).replace(/^[\s,.]+/,'');continue}
+    if(hit&&eat(X('dass'))){s=mainClause(s);break}
+    if(hit&&eat(X('mit dem text|und zwar|folgendes'))){s=s.replace(/^[:\s]+/,'');break}
+    if(eat(X(hit?'dran|ran|drauf|schreiben|hängen|machen|hinzu':'bitte|mal|mir|uns|kannst du|könntest du|ich möchte|ich will|ich würde gerne?|und|dann|auch|noch|'+VERB))){if(!hit){verb=true;if(/^notier/i.test(m[0]))hit=true}continue}
+    break}
+  if(!hit||/^(löschen|entfernen|weg)/i.test(s))return null;
+  s=s.replace(/^[\s,.:;–-]+/,'').trim();
+  return{type:'add_note',text:s&&(to?'Für '+to+': ':'')+s.charAt(0).toUpperCase()+s.slice(1),by:by?.name||null,color,pinned,to}}
+let agNote=null; // wartet auf den Text einer angefangenen Notiz
+const noteReply=a=>`Okay, die Notiz${a.by?' von '+a.by:''} hängt an der Pinnwand.`;
+function noteRun(raw){
+  if(agNote){const a=agNote;agNote=null;if(/^(nein|abbrechen|stopp?|nichts|lass( es)?|vergiss es)[.!]?$/i.test(raw.trim()))return{actions:[],reply:'Okay, keine Notiz.'};
+    const n=noteParse(raw);if(n?.type==='add_note'&&n.text){n.by=n.by||a.by;return{actions:[n],reply:noteReply(n)}}
+    const x=raw.trim();a.text=(a.to?'Für '+a.to+': ':'')+x.charAt(0).toUpperCase()+x.slice(1);return{actions:[a],reply:noteReply(a)}}
+  const n=noteParse(raw);if(!n)return null;if(n.type==='navigate')return{actions:[n],reply:'Hier ist die Pinnwand.'};
+  if(!n.text){agNote=n;return{actions:[],reply:'Was soll auf dem Zettel stehen?',ask:true}}
+  return{actions:[n],reply:noteReply(n)}}
+function ruleParse(raw){const note=noteRun(raw);if(note)return note;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
@@ -1940,7 +1995,7 @@ function ruleParse(raw){const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2}
   else if(/(gehe|geh|zeig|öffne|wechsel).*(kalender|heute|aufgaben|timer|wecker|familie|einstellung|ruhebild)/.test(t)){const v=t.match(/(kalender|heute|aufgaben|timer|wecker|familie|einstellung|ruhebild)/)[1];A.push({type:'navigate',view:{kalender:'cal',heute:'today',aufgaben:'tasks',timer:'time',wecker:'time',familie:'set',einstellung:'set',ruhebild:'ambient'}[v]})}
   else if(/aufgabe/.test(t)){const ti=(raw.match(/aufgabe[^:]*:\s*(.+?)(?:,|$)/i)||raw.match(/aufgabe\s+(?:für\s+\S+\s+)?(.+)/i)||[])[1];if(ti)A.push({type:'add_task',title:ti.replace(/\s*für\s+\S+.*$/i,'').trim(),who:forWho().length?forWho():['alle'],repeat:/täglich|jeden tag/.test(t)?'daily':'once',date:dateOf()})}
   else if(/termin/.test(t)){const d=dateOf();const ti=(raw.match(/termin[^:]*:\s*(.+?)(?:,|$)/i)||[])[1]||raw.replace(/.*termin\s*/i,'').replace(/\s*für\s+[^\s,]+/i,' ').replace(/\b(heute|morgen|übermorgen|am|um\s+\d{1,2}(:\d{2})?\s*(uhr)?)\b/gi,'').replace(/\s+/g,' ').trim();if(d)A.push({type:'add_event',title:ti||'Termin',date:d,start:timeOf(),who:forWho()})}
-  return{actions:A,reply:A.length?'Okay, erledigt.':'Das habe ich leider nicht verstanden. In dieser Version verstehe ich einfache Befehle wie „Timer 10 Minuten“, „Wecker um 6:30“ oder „Dunkelmodus“.'}}
+  return{actions:A,reply:A.length?'Okay, erledigt.':'Das habe ich leider nicht verstanden. In dieser Version verstehe ich einfache Befehle wie „Timer 10 Minuten“, „Wecker um 6:30“ oder „Notiz von '+(mems()[0]?.name||'Mama')+': Bin um 18 Uhr zurück“.'}}
 
 window.__pmfTest={ringPrayer:k=>{ringingSound=prAl(k).sound;ring('p','t'+Date.now(),pName(k)+' · 06:20','Test')},playing:()=>!!curAudio&&!curAudio.paused,sounds:()=>sounds.map(x=>x.id)};
 /* ====== Android-App: Zurück-Taste, Rückkehr, Start ====== */
