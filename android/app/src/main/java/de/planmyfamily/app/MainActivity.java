@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     static final String HOST = "app.planmyfamily.local";
     static final String START_URL = "https://" + HOST + "/index.html";
     static final String CHANNEL = "pmf";
-    static final int REQ_PERMS = 10, REQ_FILE = 11, REQ_CAL = 12, REQ_MIC = 13, REQ_CAM = 14, REQ_CAM_FILE = 15;
+    static final int REQ_PERMS = 10, REQ_FILE = 11, REQ_CAL = 12, REQ_MIC = 13, REQ_CAM = 14, REQ_CAM_FILE = 15, REQ_SPEECH = 16;
 
     static MainActivity instance;
     WebView web;
@@ -310,6 +310,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_SPEECH) { bridge.dialogResult(result, data); return; }
         if (code != REQ_FILE || fileCallback == null) return;
         Uri[] out = null;
         if (result == RESULT_OK) {

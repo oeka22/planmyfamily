@@ -551,6 +551,7 @@ const OPTS=[
   ['vConfirm','Vor dem Eintragen nachfragen','sel','events',{events:'bei Terminen',all:'bei allem',none:'nie'},'fam','Antwort „Ja“ oder „Nein“ per Sprache oder Knopf'],
   ['vWait','Auf Antwort warten bis','sel',20,{10:'10 Sekunden',20:'20 Sekunden',40:'40 Sekunden'},'fam'],
   ['vStartWait','Wartezeit, bis du anfängst zu sprechen','sel',10000,{5000:'5 Sekunden',10000:'10 Sekunden',15000:'15 Sekunden',20000:'20 Sekunden'},'dev','So lange bleibt das Mikrofon an, auch wenn noch niemand spricht'],
+  ['vMode','Spracheingabe in der App','sel','auto',{auto:'automatisch',direct:'direkt in PlanMyFamily',dialog:'Google-Fenster'},'dev','Nur Android-App. Hört die App nichts, „Google-Fenster“ probieren'],
   ['vAutoStop','Zuhören endet nach Pause von','sel',2500,{1500:'1,5 Sekunden',2500:'2,5 Sekunden',3500:'3,5 Sekunden',5000:'5 Sekunden'},'dev'],
  ]],
  ['time','Timer & Wecker',[
@@ -588,8 +589,8 @@ const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',me
 const optVisible=id=>id==='face'?FACE_OK:id!=='prayer'||O('prOn');
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=OPTS.filter(([id])=>optVisible(id)).map(([id,t])=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(t)}</button>`).join('');
   const g=()=>OPTS.find(x=>x[0]===sec);
-  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${sec==='time'?'<button type="button" class="btn" id="cfgTest" style="align-self:start">Klingelton testen</button>':''}${sec==='amb'?'<div class="tb"><button type="button" class="btn p" id="cfgW">Widgets anordnen</button><button type="button" class="btn" id="cfgP">Fotos verwalten</button></div>':''}${sec==='cal'?'<button type="button" class="btn" id="cfgG" style="align-self:start">Google-Kalender auswählen</button>':''}${sec==='weather'?'<button type="button" class="btn" id="cfgWx" style="align-self:start">Wetter jetzt laden</button>':''}${sec==='voice'?'<button type="button" class="btn" id="cfgV" style="align-self:start">Stimme testen</button>':''}${sec==='notes'?'<button type="button" class="btn" id="cfgN" style="align-self:start">Hinweis testen</button>':''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
-  ()=>{bindOpts(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgTest')&&($('#cfgTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)});$('#cfgW')&&($('#cfgW').onclick=editWidgets);$('#cfgP')&&($('#cfgP').onclick=()=>{dlg.close();view='set';openSecs.add('photos');render();setTimeout(()=>$('#photoSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgG')&&($('#cfgG').onclick=()=>{dlg.close();view='set';render();setTimeout(()=>$('#gSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgWx')&&($('#cfgWx').onclick=()=>wxUpdate(true));$('#cfgV')&&($('#cfgV').onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true));$('#cfgN')&&($('#cfgN').onclick=()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})})})}
+  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${sec==='time'?'<button type="button" class="btn" id="cfgTest" style="align-self:start">Klingelton testen</button>':''}${sec==='amb'?'<div class="tb"><button type="button" class="btn p" id="cfgW">Widgets anordnen</button><button type="button" class="btn" id="cfgP">Fotos verwalten</button></div>':''}${sec==='cal'?'<button type="button" class="btn" id="cfgG" style="align-self:start">Google-Kalender auswählen</button>':''}${sec==='weather'?'<button type="button" class="btn" id="cfgWx" style="align-self:start">Wetter jetzt laden</button>':''}${sec==='voice'?'<button type="button" class="btn" id="cfgV" style="align-self:start">Stimme testen</button>'+(NATIVE?.micTest?'<button type="button" class="btn" id="cfgM" style="align-self:start">Mikrofon prüfen</button><div id="micOut" role="status"></div>':''):''}${sec==='notes'?'<button type="button" class="btn" id="cfgN" style="align-self:start">Hinweis testen</button>':''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
+  ()=>{bindOpts(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgTest')&&($('#cfgTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)});$('#cfgW')&&($('#cfgW').onclick=editWidgets);$('#cfgP')&&($('#cfgP').onclick=()=>{dlg.close();view='set';openSecs.add('photos');render();setTimeout(()=>$('#photoSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgG')&&($('#cfgG').onclick=()=>{dlg.close();view='set';render();setTimeout(()=>$('#gSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgWx')&&($('#cfgWx').onclick=()=>wxUpdate(true));$('#cfgV')&&($('#cfgV').onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true));$('#cfgM')&&($('#cfgM').onclick=micCheck);$('#cfgN')&&($('#cfgN').onclick=()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})})})}
 $('#hCfg').addEventListener('click',()=>openCfg(SEC_OF[view]||'general'));$('#hMe').addEventListener('click',()=>pickMe());
 const BGS={plum:'radial-gradient(120% 90% at 15% 10%,#46306a 0%,#2a1f3d 45%,#140f1f 100%)',night:'radial-gradient(120% 90% at 15% 10%,#24365e 0%,#111a33 50%,#070b17 100%)',ocean:'radial-gradient(120% 90% at 15% 10%,#0f6e7a 0%,#0b3d4f 50%,#04161f 100%)',sunset:'radial-gradient(120% 90% at 15% 10%,#c2410c 0%,#7c2d4f 50%,#2a1030 100%)',forest:'radial-gradient(120% 90% at 15% 10%,#2f6b3f 0%,#173825 50%,#08150d 100%)',black:'#000'};
 const scrPortrait=()=>{const t=screen.orientation?.type||'';if(t)return t.startsWith('portrait');return screen.height>screen.width};
@@ -1697,14 +1698,23 @@ window.__pmfVoice={partial:t=>cur?.partial?.(t),final:t=>cur?.final?.(t),listeni
 const Voice={
   avail(){return !!DICT||!!NATIVE||(!isArtifact&&!!SR)},
   gen:0,until:0,userStop:false,
+  /* Android: Fehler, bei denen Wiederholen nichts bringt (Audio, Rechte, Sprache fehlt, Dienst stumm); 5/10/11 nur, wenn der Dienst nie bereit war */
+  broken(r,ready){return /^error(_(3|9|12|13|silent|no_service))?$/.test(r)||(!ready&&/^error_(5|10|11)$/.test(r))},
+  dialog(){return !!NATIVE?.listenDialog&&(O('vMode')==='dialog'||(O('vMode')==='auto'&&!!dev.vDlg))},
   /* Hülle: hört bis zur Wartezeit weiter, auch wenn die Erkennung (z. B. Android nach ~5 s Stille) vorher von selbst aufgibt */
-  start(h,opt){this.stopNow();const gen=++this.gen;this.userStop=false;this.until=Date.now()+(+(opt?.wait)||+O('vStartWait')||10000);let heard=false;
-    const w={partial:x=>{if(x)heard=true;h.partial?.(x)},final:x=>{if(x&&String(x).trim())heard=true;h.final?.(x)},listening:()=>h.listening?.(),
-      end:r=>{if(!heard&&!this.userStop&&gen===this.gen&&Date.now()<this.until-600&&!/permission|not_allowed|not-allowed|not_granted|unavailable|error_9/.test(String(r||''))){setTimeout(()=>{if(gen===this.gen&&!this.userStop&&!cur){cur=w;this._go(w)}},250);return}h.end?.(r)}};
+  start(h,opt){this.stopNow();const gen=++this.gen;this.userStop=this.closed=false;this.until=Date.now()+(+(opt?.wait)||+O('vStartWait')||10000);let heard=false,ready=false,viaDlg=false,why='';
+    const w={partial:x=>{if(x)heard=true;h.partial?.(x)},final:x=>{if(x&&String(x).trim())heard=true;h.final?.(x)},listening:()=>{ready=true;h.listening?.()},
+      end:r=>{r=String(r||'');
+        if(NATIVE&&heard){if(viaDlg)dev.vDlg=true;else if(!this.dialog())dev.vOk=true;saveDev()}
+        const bad=this.broken(r,ready);if(why&&/^dialog/.test(r))r=why;if(NATIVE&&!heard&&r!=='stopped')this.last=r;
+        /* Ersatzweg Google-Fenster: bei echten Fehlern sofort; auf alten Tablets auch, wenn dort noch nie etwas verstanden wurde */
+        const late=Date.now()>=this.until-600,old=NATIVE?.sdk&&NATIVE.sdk()<26&&!dev.vOk&&late&&/^(stopped|error_[1-8])$/.test(r);
+        if(NATIVE?.listenDialog&&O('vMode')==='auto'&&!viaDlg&&!this.dialog()&&!heard&&gen===this.gen&&!this.closed&&((bad&&(!this.userStop||late))||old)){viaDlg=true;why=r;cur=w;NATIVE.listenDialog(O('vLang'));return}
+        if(!heard&&!viaDlg&&!this.userStop&&gen===this.gen&&Date.now()<this.until-600&&!bad&&!/dialog|permission|not_allowed|not-allowed|not_granted|unavailable|error_9/.test(String(r||''))){setTimeout(()=>{if(gen!==this.gen||cur)return;if(this.userStop){h.end?.(r);return}cur=w;this._go(w)},250);return}h.end?.(r)}};
     cur=w;this._go(w)},
   heardWait(){return Math.max(400,this.until-Date.now())},
   _go(h){
-    if(NATIVE){try{NATIVE.startListening(O('vLang'))}catch(e){cur=null;h.end?.('error')}return}
+    if(NATIVE){try{this.dialog()?NATIVE.listenDialog(O('vLang')):NATIVE.startListening(O('vLang'))}catch(e){cur=null;h.end?.('error')}return}
     if(DICT){DICT.start().catch(e=>{const c=cur;cur=null;c?.end?.(e?.code||e?.message||'error');if(e?.code==='not_granted')toast('Mikrofon nicht erlaubt')});return}
     if(!SR){cur=null;h.end?.('unavailable');return}
     const r=new SR();this.rec=r;r.lang=O('vLang');r.interimResults=true;r.continuous=true;let fin='';
@@ -1712,13 +1722,36 @@ const Voice={
     r.onerror=e=>{if(e.error==='not-allowed')toast('Mikrofon nicht erlaubt')};
     r.onend=()=>{const c=cur;cur=null;this.rec=null;c?.end?.('stopped')};
     try{r.start();h.listening?.()}catch(e){cur=null;h.end?.('error')}},
+  close(){this.closed=true;return this.stop()},
   async stop(){this.userStop=true;if(NATIVE){try{NATIVE.stopListening()}catch{}return}if(DICT){try{await DICT.stop()}catch{}}else if(this.rec)try{this.rec.stop()}catch{}},
   stopNow(){if(this.rec)try{this.rec.abort()}catch{}}
 };
+/* Klartext zum Fehler der Android-Spracherkennung; '' = einfach nichts gesagt */
+function voiceWhy(r){r=String(r||'');if(!NATIVE)return'';
+  if(r==='error_9')return'Die Spracherkennung des Tablets darf das Mikrofon nicht benutzen. Öffne „Anpassen → Sprache → Mikrofon prüfen“.';
+  if(/^error_[124]$/.test(r))return'Die Spracherkennung erreicht das Internet nicht. Bitte WLAN prüfen.';
+  if(/^error_1[23]$/.test(r))return'Die Sprache fehlt in der Spracherkennung des Tablets. Bitte die Google-App aktualisieren.';
+  if(r==='error_no_service'||r==='dialog_missing')return'Auf diesem Tablet fehlt die Spracherkennung. Bitte die Google-App im Play Store installieren oder aktivieren.';
+  if(/^error(_(3|5|8|10|11|silent))?$/.test(r))return'Die Spracherkennung des Tablets antwortet nicht. Öffne „Anpassen → Sprache → Mikrofon prüfen“.';
+  return''}
+/* „Mikrofon prüfen“: trennt Mikrofon, Rechte und Spracherkennung voneinander */
+function micCheck(){const out=$('#micOut');if(!out)return;let i={};try{i=JSON.parse(NATIVE.micInfo())}catch{}
+  const line=(ok,t)=>`<div style="padding:4px 0">${ok?'✅':'❌'} ${esc(t)}</div>`;
+  $('#cfgM').disabled=true;out.innerHTML='<b>Bitte jetzt 3 Sekunden laut sprechen …</b>';
+  const t=setTimeout(()=>window.__pmfMic(-1),8000);
+  window.__pmfMic=p=>{clearTimeout(t);window.__pmfMic=null;if(!out.isConnected)return;$('#cfgM').disabled=false;
+    out.innerHTML=line(i.app,i.app?'PlanMyFamily darf das Mikrofon benutzen':'PlanMyFamily darf das Mikrofon nicht benutzen')
+      +line(p>=300,p<0?'Das Mikrofon lässt sich nicht öffnen – vielleicht benutzt es gerade eine andere App':p<300?`Es kommt fast kein Ton an (Pegel ${p})`:`Das Mikrofon liefert Ton (Pegel ${p})`)
+      +line(!!i.service,i.service?'Spracherkennung: '+i.service:'Keine Spracherkennung gefunden – bitte die Google-App installieren oder aktivieren')
+      +(i.service?line(i.serviceMic,i.serviceMic?`„${i.service}“ darf das Mikrofon benutzen`:`„${i.service}“ darf das Mikrofon nicht benutzen – unten öffnen, dann Berechtigungen → Mikrofon einschalten`):'')
+      +(Voice.last?`<div style="padding:4px 0">Letzte Meldung der Spracherkennung: ${esc(Voice.last)}</div>`:'')
+      +(i.service?`<button type="button" class="btn" id="micSet">Einstellungen von „${esc(i.service)}“ öffnen</button>`:'');
+    $('#micSet')&&($('#micSet').onclick=()=>NATIVE.openSpeechSettings())};
+  Voice.close();NATIVE.micTest()}
 function dictateInto(inp,btn){if(btn.classList.contains('live')){Voice.stop();return}
   const base=inp.value?inp.value.replace(/\s*$/,' '):'';let fin='',heard=false;btn.classList.add('live');let t=0;const ph=inp.placeholder;inp.placeholder='🎙 Ich höre zu … sprich jetzt';inp.classList.add('listening');
   const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),heard?+O('vAutoStop')+800:Voice.heardWait())};
-  Voice.start({partial:x=>{if(x)heard=true;inp.value=base+fin+x;arm()},final:x=>{if(x&&x.trim())heard=true;fin+=x.trim()?x.trim()+' ':'';inp.value=(base+fin).trim();arm()},end:()=>{clearTimeout(t);btn.classList.remove('live');inp.placeholder=ph;inp.classList.remove('listening');inp.value=(base+fin).trim();inp.dispatchEvent(new Event('change'))},listening:arm})}
+  Voice.start({partial:x=>{if(x)heard=true;inp.value=base+fin+x;arm()},final:x=>{if(x&&x.trim())heard=true;fin+=x.trim()?x.trim()+' ':'';inp.value=(base+fin).trim();arm()},end:r=>{clearTimeout(t);if(!heard&&voiceWhy(r))notify('Spracheingabe',voiceWhy(r),'err',{ms:9000});btn.classList.remove('live');inp.placeholder=ph;inp.classList.remove('listening');inp.value=(base+fin).trim();inp.dispatchEvent(new Event('change'))},listening:arm})}
 
 /* Sprachassistent */
 const ag=$('#agent');let agText='',agBusy=false,lastUndo=null;
@@ -1738,11 +1771,11 @@ function agListen(){if(!Voice.avail()){$('#agTx').textContent='Spracheingabe ist
   agText='';let t=0;const wait=agFollow?+O('vWait')*1000:12000;const arm=()=>{clearTimeout(t);t=setTimeout(()=>Voice.stop(),agText?+O('vAutoStop'):Voice.heardWait())};
   $('#agMic').classList.add('live');$('#micFab').classList.add('live');$('#agTx').classList.remove('ph');$('#agTx').textContent=agFollow?'Ich warte auf deine Antwort …':'Ich höre zu …';
   Voice.start({listening:arm,partial:x=>{if(!x)return;$('#agTx').classList.remove('ph');$('#agTx').textContent=(agText+' '+x).trim();arm()},final:x=>{if(!x||!x.trim())return;agText=(agText+' '+x).trim();$('#agTx').classList.remove('ph');$('#agTx').textContent=agText;arm()},
-    end:(reason)=>{clearTimeout(t);$('#agMic').classList.remove('live');$('#micFab').classList.remove('live');if(agText)agRun(agText);else if(agFollow&&/not_allowed|gesture|activation|error|dismissed/i.test(String(reason||''))){$('#agTx').textContent='Tippe auf das Mikrofon, um zu antworten.';$('#agMic').classList.add('live');notify('Antwort per Mikrofon','Tippe auf das Mikrofon','info',{ms:6000,small:true})}else{$('#agTx').textContent=agFollow?'Keine Antwort gehört – tippe auf das Mikrofon, wenn du weitermachen willst.':'Nichts verstanden – nochmal auf das Mikrofon tippen.';$('#agTx').classList.add('ph');agFollow=false}}},{wait:Math.max(wait,+O('vStartWait')||10000)})}
+    end:(reason)=>{clearTimeout(t);$('#agMic').classList.remove('live');$('#micFab').classList.remove('live');if(agText)agRun(agText);else if(voiceWhy(reason)){$('#agTx').textContent=voiceWhy(reason);$('#agTx').classList.add('ph');agFollow=false}else if(agFollow&&/not_allowed|gesture|activation|error|dismissed/i.test(String(reason||''))){$('#agTx').textContent='Tippe auf das Mikrofon, um zu antworten.';$('#agMic').classList.add('live');notify('Antwort per Mikrofon','Tippe auf das Mikrofon','info',{ms:6000,small:true})}else{$('#agTx').textContent=agFollow?'Keine Antwort gehört – tippe auf das Mikrofon, wenn du weitermachen willst.':'Nichts verstanden – nochmal auf das Mikrofon tippen.';$('#agTx').classList.add('ph');agFollow=false}}},{wait:Math.max(wait,+O('vStartWait')||10000)})}
 $('#micFab').addEventListener('click',e=>{e.stopPropagation();openAgent(true)});
 $('#agMic').onclick=()=>agListen();
-$('#agClose').onclick=()=>{Voice.stop();try{NATIVE?.stopSpeaking();TTS?.stop();speechSynthesis.cancel()}catch{}agHist=[];agFollow=false;ag.classList.add('hide')};
-ag.addEventListener('click',e=>{if(e.target===ag){Voice.stop();ag.classList.add('hide')}});
+$('#agClose').onclick=()=>{Voice.close();try{NATIVE?.stopSpeaking();TTS?.stop();speechSynthesis.cancel()}catch{}agHist=[];agFollow=false;ag.classList.add('hide')};
+ag.addEventListener('click',e=>{if(e.target===ag){Voice.close();ag.classList.add('hide')}});
 $('#agSend').onclick=()=>{const v=$('#agIn').value.trim();if(v){$('#agIn').value='';$('#agTx').classList.remove('ph');$('#agTx').textContent=v;agRun(v)}};
 $('#agIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#agSend').click()}});
 

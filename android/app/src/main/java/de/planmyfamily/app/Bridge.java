@@ -1,6 +1,7 @@
 package de.planmyfamily.app;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -11,13 +12,21 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.CalendarContract;
 import android.provider.Settings;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
@@ -37,6 +46,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -64,6 +74,7 @@ public class Bridge {
     }
 
     void shutdown() {
+        ui.removeCallbacksAndMessages(null);
         try { if (sr != null) sr.destroy(); } catch (Exception ignored) { }
         try { if (tts != null) tts.shutdown(); } catch (Exception ignored) { }
     }
@@ -114,45 +125,184 @@ public class Bridge {
     }
 
     @JavascriptInterface public boolean speechAvailable() { return SpeechRecognizer.isRecognitionAvailable(act); }
+    @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Runnable watchdog;
+    private String partial = "";
+
+    /** Dienst für die Spracherkennung: der im Gerät eingestellte; fehlt er (alte Tablets), der von Google, sonst der erste. null = keiner. */
+    private ComponentName speechService() {
+        List<ResolveInfo> all = act.getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0);
+        String set = Settings.Secure.getString(act.getContentResolver(), "voice_recognition_service");
+        ComponentName chosen = set == null || set.isEmpty() ? null : ComponentName.unflattenFromString(set), google = null, first = null;
+        for (ResolveInfo r : all) {
+            ComponentName c = new ComponentName(r.serviceInfo.packageName, r.serviceInfo.name);
+            if (c.equals(chosen)) return c;
+            if (first == null) first = c;
+            if (google == null && c.getPackageName().startsWith("com.google.android.")) google = c;
+        }
+        return google != null ? google : first;
+    }
+
+    private void voiceEnd(String reason) {
+        if (watchdog != null) ui.removeCallbacks(watchdog);
+        watchdog = null;
+        dropRecognizer();
+        act.js("window.__pmfVoice&&__pmfVoice.end(" + q(reason) + ")");
+    }
+    private void voiceFinal(String text) { act.js("window.__pmfVoice&&__pmfVoice.final(" + q(text) + ")"); }
+
+    /** Meldet sich der Dienst gar nicht, bliebe die App sonst ohne Hinweis im Zuhören stehen. */
+    private void watch(long ms) {
+        if (watchdog != null) ui.removeCallbacks(watchdog);
+        watchdog = () -> voiceEnd("error_silent");
+        ui.postDelayed(watchdog, ms);
+    }
+    private void dropRecognizer() {
+        SpeechRecognizer old = sr;
+        sr = null;
+        try { if (old != null) old.destroy(); } catch (Exception ignored) { }
+    }
+
+    private static Intent speechIntent(String lang) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null || lang.isEmpty() ? "de-DE" : lang);
+        return i;
+    }
 
     @JavascriptInterface public void startListening(final String lang) {
         act.runOnUiThread(() -> {
-            if (!act.has(Manifest.permission.RECORD_AUDIO)) { act.requestMic(); act.js("window.__pmfVoice&&__pmfVoice.end('no_permission')"); return; }
+            if (!act.has(Manifest.permission.RECORD_AUDIO)) { act.requestMic(); voiceEnd("no_permission"); return; }
             try {
-                if (sr != null) sr.destroy();
-                sr = SpeechRecognizer.createSpeechRecognizer(act);
-                sr.setRecognitionListener(new RecognitionListener() {
-                    @Override public void onReadyForSpeech(Bundle b) { act.js("window.__pmfVoice&&__pmfVoice.listening()"); }
+                dropRecognizer();
+                ComponentName service = speechService();
+                if (service == null) { voiceEnd("error_no_service"); return; }
+                final SpeechRecognizer me = SpeechRecognizer.createSpeechRecognizer(act, service);
+                sr = me;
+                partial = "";
+                me.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle b) {
+                        if (sr != me) return;
+                        if (watchdog != null) ui.removeCallbacks(watchdog);
+                        act.js("window.__pmfVoice&&__pmfVoice.listening()");
+                    }
                     @Override public void onBeginningOfSpeech() { }
                     @Override public void onRmsChanged(float v) { }
                     @Override public void onBufferReceived(byte[] b) { }
                     @Override public void onEndOfSpeech() { }
-                    @Override public void onError(int e) { act.js("window.__pmfVoice&&__pmfVoice.end(" + q("error_" + e) + ")"); }
+                    @Override public void onError(int e) {
+                        if (sr != me) return;
+                        // Ältere Dienste brechen manchmal ab, obwohl schon Text da war: diesen Text behalten
+                        if (!partial.isEmpty()) { voiceFinal(partial); partial = ""; voiceEnd("stopped"); }
+                        else voiceEnd("error_" + e);
+                    }
                     @Override public void onResults(Bundle b) {
-                        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                        String t = r != null && !r.isEmpty() ? r.get(0) : "";
-                        act.js("window.__pmfVoice&&(__pmfVoice.final(" + q(t) + "),__pmfVoice.end('stopped'))");
+                        if (sr != me) return;
+                        String t = firstText(b);
+                        voiceFinal(t.isEmpty() ? partial : t);
+                        partial = "";
+                        voiceEnd("stopped");
                     }
                     @Override public void onPartialResults(Bundle b) {
-                        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                        if (r != null && !r.isEmpty()) act.js("window.__pmfVoice&&__pmfVoice.partial(" + q(r.get(0)) + ")");
+                        if (sr != me) return;
+                        String t = firstText(b);
+                        if (!t.isEmpty()) { partial = t; act.js("window.__pmfVoice&&__pmfVoice.partial(" + q(t) + ")"); }
                     }
                     @Override public void onEvent(int t, Bundle b) { }
                 });
-                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null || lang.isEmpty() ? "de-DE" : lang);
+                Intent i = speechIntent(lang);
+                i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, act.getPackageName());
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                 i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
                 i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
-                sr.startListening(i);
+                watch(8000);
+                me.startListening(i);
             } catch (Exception e) {
-                act.js("window.__pmfVoice&&__pmfVoice.end('error')");
+                voiceEnd("error");
             }
         });
     }
 
-    @JavascriptInterface public void stopListening() { act.runOnUiThread(() -> { try { if (sr != null) sr.stopListening(); } catch (Exception ignored) { } }); }
+    private static String firstText(Bundle b) {
+        ArrayList<String> r = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return r == null || r.isEmpty() || r.get(0) == null ? "" : r.get(0);
+    }
+
+    @JavascriptInterface public void stopListening() {
+        act.runOnUiThread(() -> {
+            if (sr == null) return;
+            try { sr.stopListening(); watch(5000); } catch (Exception ignored) { }
+        });
+    }
+
+    /** Spracheingabe im eigenen Fenster der Google-App: Ersatzweg, wenn der Dienst im Hintergrund nichts hört. */
+    @JavascriptInterface public void listenDialog(final String lang) {
+        act.runOnUiThread(() -> {
+            dropRecognizer();
+            if (watchdog != null) ui.removeCallbacks(watchdog);
+            try { act.startActivityForResult(speechIntent(lang), MainActivity.REQ_SPEECH); }
+            catch (Exception e) { voiceEnd("dialog_missing"); }
+        });
+    }
+    void dialogResult(int result, Intent data) {
+        ArrayList<String> r = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (result == Activity.RESULT_OK && r != null && !r.isEmpty()) { voiceFinal(r.get(0)); voiceEnd("stopped"); }
+        else voiceEnd("dialog_cancelled");
+    }
+
+    /** Für „Mikrofon prüfen“: {app, service, pkg, serviceMic}. */
+    @JavascriptInterface public String micInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("app", act.has(Manifest.permission.RECORD_AUDIO));
+            ComponentName s = speechService();
+            if (s != null) {
+                PackageManager pm = act.getPackageManager();
+                o.put("pkg", s.getPackageName());
+                o.put("service", String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(s.getPackageName(), 0))));
+                o.put("serviceMic", pm.checkPermission(Manifest.permission.RECORD_AUDIO, s.getPackageName()) == PackageManager.PERMISSION_GRANTED);
+            }
+        } catch (Exception ignored) { }
+        return o.toString();
+    }
+    /** Einstellungsseite der App, die die Spracherkennung liefert (dort: Berechtigungen → Mikrofon). */
+    @JavascriptInterface public void openSpeechSettings() {
+        ComponentName s = speechService();
+        if (s == null) return;
+        try { act.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", s.getPackageName(), null))); } catch (Exception ignored) { }
+    }
+
+    /** Drei Sekunden nur die Lautstärke messen (nichts wird gespeichert): höchster Wert 0–32767, -1 = Mikrofon lässt sich nicht öffnen. */
+    @JavascriptInterface public void micTest() {
+        act.runOnUiThread(() -> {
+            dropRecognizer();
+            new Thread(() -> act.js("window.__pmfMic&&window.__pmfMic(" + measureMic() + ")")).start();
+        });
+    }
+    private int measureMic() {
+        if (!act.has(Manifest.permission.RECORD_AUDIO)) return -1;
+        AudioRecord rec = null;
+        try {
+            int size = Math.max(6400, AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
+            rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size);
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return -1;
+            rec.startRecording();
+            if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) return -1;
+            short[] buf = new short[1600];
+            int peak = 0, total = 0;
+            while (total < 48000) {
+                int n = rec.read(buf, 0, buf.length);
+                if (n <= 0) return -1;
+                // Die ersten 0,3 s auslassen: Beim Einschalten knackt es oft
+                if (total >= 4800) for (int k = 0; k < n; k++) peak = Math.max(peak, Math.min(32767, Math.abs(buf[k])));
+                total += n;
+            }
+            return peak;
+        } catch (Exception e) { return -1; }
+        finally { if (rec != null) { try { rec.stop(); } catch (Exception ignored) { } rec.release(); } }
+    }
 
     /* ================= Sprachausgabe (Android TextToSpeech, z. B. Google-Stimmen) ================= */
     @JavascriptInterface public String voices(String lang) {
