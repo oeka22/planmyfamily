@@ -25,6 +25,7 @@ input,select,textarea{font-size:16px;padding:10px 12px;border:1.5px solid var(--
 .btn.p{background:var(--acc);color:#fff}.btn.d{background:transparent;color:#d6336c}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.seg.ttabs button{flex:none}@media(max-width:560px){.seg.ttabs button{padding-left:9px;padding-right:9px;font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -537,6 +538,7 @@ const OPTS=[
  ['tasks','Aufgaben & Sterne',[
   ['kStars','Sterne-System','bool',true,null,'fam','Aus = keine Punkte in Heute, Familie und Editor'],
   ['kIcons','Symbole bei Aufgaben','bool',true,null,'fam'],
+  ['kStd','Standardaufgaben anbieten','bool',true,null,'fam','Fertige Liste unter „Aufgaben“, nur noch Personen antippen'],
  ]],
  ['voice','Sprache',[
   ['vOn','Sprachassistent-Knopf anzeigen','bool',true,null,'fam'],
@@ -868,7 +870,7 @@ function vBoard(){const ns=notesSorted();
 const RICONS=['📱','🎮','📺','🍦','🍕','🎬','⚽','🎁','💶','🛝','🌙','🧸'];
 const spent=m=>Object.values(S.redeem).filter(r=>r.who===m).reduce((a,r)=>a+(+r.cost||0),0);
 const stars=m=>points(m)-spent(m);
-const tasksTabs=()=>`<div class="seg" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button><button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
+const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
 function bindTabs(){$$('[data-ttab]').forEach(b=>b.onclick=()=>{tasksTab=b.dataset.ttab;render()})}
 function vRewards(){const rw=Object.values(S.rewards).sort((a,b)=>a.cost-b.cost),kids=mems().filter(m=>m.today!==false);
   let h=`<div class="tb">${tasksTabs()}<button class="btn p" id="rwAdd">+ Belohnung</button></div>
@@ -1235,10 +1237,24 @@ function vCal(){if(!calMode)calMode=O('cView');const flt=calFilter,we=O('cWeeken
 
 function repLabel(t){return t.repeat==='daily'?'täglich':t.repeat==='days'?(t.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>WD[x]).join(', '):t.repeat==='weekly'?'jeden '+WDL[t.weekday??6]:(t.date?'einmalig am '+parse(t.date).toLocaleDateString('de-DE'):'einmalig')}
 let tasksTab='tasks';
-function vTasks(){if(tasksTab==='rewards')return vRewards();const ts=Object.values(S.tasks);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
+/* Standardaufgaben: Kennung → Titel, Symbol (aus ICONS), Tageszeit, Wiederholung (daily | Wochentage | {w:Wochentag}) */
+const SCHULE=[1,2,3,4,5],VORABEND=[0,1,2,3,4];
+const STD={bett:['Bett machen','🛏️','morning','daily'],anziehen:['Anziehen','👕','morning','daily'],fruehstueck:['Frühstücken','🥣','morning','daily'],zahn:['Zähne putzen','🦷','morning','daily'],brotdose:['Brotdose und Trinkflasche einpacken','🍽️','morning',SCHULE],
+  hausaufgaben:['Hausaufgaben','📚','day',SCHULE],brotdoseaus:['Brotdose ausräumen','🧽','day',SCHULE],tischdecken:['Tisch decken','🍽️','day','daily'],tischab:['Tisch abräumen','🍽️','day','daily'],spuelen:['Spülmaschine ausräumen','🧽','day','daily'],lesen:['20 Minuten lesen','📖','day','daily'],instrument:['Instrument üben','🎹','day','daily'],tier:['Haustier füttern','🐱','day','daily'],
+  muell:['Müll rausbringen','🗑️','day',{w:3}],waesche:['Wäsche zusammenlegen','🧺','day',{w:6}],saugen:['Staubsaugen','🧹','day',{w:6}],bad:['Bad putzen','🧽','day',{w:6}],blumen:['Blumen gießen','🪴','day',{w:6}],einkauf:['Wochenendeinkauf','🛒','day',{w:6}],bettzeug:['Bett frisch beziehen','🛏️','day',{w:0}],auto:['Auto aufräumen','🚗','day',{w:0}],
+  zimmer:['Zimmer aufräumen','🧸','evening','daily'],ranzen:['Schulranzen packen','🎒','evening',VORABEND],sport:['Sporttasche packen','⚽','evening',{w:0}],kleidung:['Kleidung für morgen rauslegen','👕','evening',VORABEND],duschen:['Duschen','🚿','evening',[1,3,5,0]],zahnabend:['Abends Zähne putzen','🦷','evening','daily']};
+const stdNew=k=>{const [title,icon,routine,rep]=STD[k];return{title,icon,routine,who:[],repeat:rep==='daily'?'daily':Array.isArray(rep)?'days':'weekly',days:Array.isArray(rep)?rep:[1,2,3,4,5],weekday:rep.w??6,points:1,rotate:false,start:ymd(new Date())}};
+/* Schon vorhandene Aufgabe (auch eine selbst angelegte mit gleichem Titel) statt einer doppelten benutzen */
+const stdTask=k=>S.tasks['std_'+k]||Object.values(S.tasks).find(t=>nrm(t.title)===nrm(STD[k][0]));
+function stdToggle(k,m){if(O('pinScope')==='edit'&&cfg().pin&&Date.now()-pinOk>5*60000)return guard(()=>stdToggle(k,m));const t=stdTask(k)||stdNew(k),w=t.who||[];Store.set('tasks',t.id||'std_'+k,{...t,demo:false,who:w.includes(m)?w.filter(x=>x!==m):[...w,m]})}
+function vStd(){const ms=mems().filter(m=>m.today!==false);let h=`<div class="tb">${tasksTabs()}</div><p class="note" style="max-width:920px;margin:0 0 4px">Tippe an, wer die Aufgabe bekommt. Nochmal tippen nimmt sie wieder weg. Tage, Tageszeit und Sterne änderst du danach unter „Aufgaben“.</p><div class="list">`;
+  ['morning','day','evening'].forEach(r=>{h+=`<div class="sec">${RT[r]}</div>`+Object.keys(STD).filter(k=>((stdTask(k)||stdNew(k)).routine||'day')===r).map(k=>{const t=stdTask(k)||stdNew(k);
+    return`<div class="row" style="flex-wrap:wrap">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx" style="min-width:200px"><b>${esc(t.title)}</b><small>${esc(repLabel(t))}${t.rotate?' · wechselt':''}</small></span><div class="picks t">${ms.map(m=>`<button type="button" data-std="${k}" data-m="${esc(m.id)}" aria-pressed="${(t.who||[]).includes(m.id)}" style="border-left:5px solid ${esc(m.color)}">${esc(m.name)}</button>`).join('')}</div></div>`}).join('')});
+  $('#view').innerHTML=h+'</div>';$$('[data-std]').forEach(b=>b.onclick=()=>stdToggle(b.dataset.std,b.dataset.m));bindCommon();bindTabs()}
+function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
   ['morning','day','evening'].forEach(r=>{const g=ts.filter(t=>(t.routine||'day')===r).sort((a,b)=>a.title.localeCompare(b.title));if(!g.length)return;
     h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
-  if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Lege z. B. eine Morgenroutine an.</p>';
+  if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Unter „Standardaufgaben“ findest du eine fertige Liste.</p>';
   $('#view').innerHTML=h+'</div>';$$('[data-et]').forEach(b=>b.onclick=()=>editTask(b.dataset.et));bindCommon();bindTabs()}
 
 /* ====== Timer & Wecker ====== */
