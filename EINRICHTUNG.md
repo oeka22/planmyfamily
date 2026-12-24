@@ -31,7 +31,7 @@ Erkannte Findmykids-Meldungen (Stand 17.12.2026): „🚶 Emir geht – bis Zuha
 Auch erkannt: „➡️ Emir ist in MCG angekommen“, „Elyas ist bei Oma angekommen“ (unbekannte Orte werden mit ihrem Namen angezeigt), „⬅️ Elyas hat Fußballplatz verlassen“.
 
 ## 9. Ausrichtung
-Anpassen → Allgemein → „Ausrichtung des Bildschirms“: automatisch, Querformat oder Hochformat. Spaltenzahl im Ruhebild getrennt für Quer- und Hochformat. „Ruhebild automatisch einpassen“ verkleinert alles, wenn es nicht auf den Bildschirm passt. Mit „Vollbild“ (Familie → Anzeige) versucht die App auf Android, die gewählte Ausrichtung zu sperren; sicherer ist die Drehsperre des Tablets bzw. Fully Kiosk (Einstellung „Bildschirmausrichtung“).
+Anpassen → Allgemein → „Ausrichtung des Bildschirms“: automatisch, Querformat oder Hochformat. Spaltenzahl im Ruhebild getrennt für Quer- und Hochformat. „Ruhebild automatisch einpassen“ verkleinert alles, wenn es nicht auf den Bildschirm passt. Mit „Vollbild“ (Familie → Allgemein) versucht die App auf Android, die gewählte Ausrichtung zu sperren; sicherer ist die Drehsperre des Tablets bzw. Fully Kiosk (Einstellung „Bildschirmausrichtung“).
 
 ## 10. Neue Bereiche (V1.8)
 - Einkauf (Kategorien automatisch, im Laden am Handy abhaken), Speiseplan (Woche, Zutaten → Einkaufsliste), Pinnwand,
@@ -39,15 +39,15 @@ Anpassen → Allgemein → „Ausrichtung des Bildschirms“: automatisch, Querf
   Packliste je Fach (Familie → Schule <Name>).
 - Sprache je Person: Familie → Person bearbeiten → Sprache; am eigenen Handy oben auf das Personen-Symbol tippen.
 - „Woche planen lassen“ und „Zettel scannen“ brauchen Claude und gehen nur in der Claude-Version.
-- Systembenachrichtigungen: Familie → „Benachrichtigungen aufs Gerät“ (wenn die App im Hintergrund offen ist).
+- Systembenachrichtigungen: Familie → Hinweise & Warnungen → „Benachrichtigungen aufs Gerät“ (wenn die App im Hintergrund offen ist).
 
 ## 11. Gebetszeiten
-Gleiche Berechnung wie die Miqat-App (Diyanet als Standard, weitere Methoden). Familie → Gebetszeiten: Moschee, Ort,
+Gleiche Berechnung wie die Miqat-App (Diyanet als Standard, weitere Methoden). Familie → Islamische Gebetszeiten: Moschee, Ort,
 Koordinaten, Minuten-Anpassung an den Kalender der Moschee, „Gebete als Aufgaben“. Der automatische Abgleich mit den
 veröffentlichten Zeiten der Moschee nutzt die Websuche von Claude und geht nur in der Claude-Version.
 
 ## 12. Moschee über Mawaqit, Profilbilder
-- Familie → Gebetszeiten → „Moschee über Mawaqit“: Moschee suchen und übernehmen. Die eigenständige Version nutzt die
+- Familie → Islamische Gebetszeiten → „Moschee über Mawaqit“: Moschee suchen und übernehmen. Die eigenständige Version nutzt die
   öffentliche Mawaqit-Suche (liefert die heutigen Zeiten, Cemaat-Abstände und Freitagsgebet) und gleicht täglich ab.
   Sollte Mawaqit den Abruf aus dem Browser blockieren: offizielle Mawaqit-Integration für Home Assistant
   (github.com/mawaqit/home-assistant) – Anbindung an PlanMyFamily folgt mit dem Home-Assistant-Modul.
