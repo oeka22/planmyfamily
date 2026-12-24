@@ -202,6 +202,9 @@ header .clk{font-family:Fredoka;font-size:26px}
 </style>
 
 <style>
+.whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.who{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--soft);border-radius:18px;border:3px solid var(--c);padding:14px 8px;min-height:120px;justify-content:center}
+.who .av{width:60px;height:60px;font-size:26px}.who b{font-size:17px;max-width:100%;overflow-wrap:anywhere}
 .list{display:flex;flex-direction:column;gap:8px;max-width:920px}
 .row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 14px;min-height:60px;text-align:left;width:100%}
 .row .ic{font-size:26px;width:36px;text-align:center}
@@ -448,6 +451,7 @@ const OPTS=[
   ['aPhotoFit','Foto einpassen','sel','cover',{cover:'bildschirmfüllend',contain:'ganzes Bild'},'fam'],
   ['aPhotoOne','Nur dieses Foto (ID)','hidden','',null,'fam'],
   ['aHint','Hinweis „Antippen zum Öffnen“','bool',true,null,'fam'],
+  ['askWho','Beim Antippen fragen: „Wer bist du?“','bool',false,null,'dev','Person antippen, dann öffnet sich die App für sie. Gilt nur, solange die Gesichtserkennung nicht selbst beim Antippen erkennt'],
   ['idle','Zurück zum Ruhebild nach','sel',120,{30:'30 Sekunden',60:'1 Minute',120:'2 Minuten',300:'5 Minuten',0:'nie'},'dev'],
   ['dim','Nachts abdunkeln','bool',true,null,'dev'],
   ['nightFrom','Nachtmodus ab (Uhr)','num',22,[0,23],'dev'],
@@ -507,8 +511,8 @@ const OPTS=[
  ['face','Gesichtserkennung',[
   ['fOn','Gesichtserkennung einschalten','bool',false,null,'dev','Gesichter aufnehmen unter Familie → Person antippen. Alles bleibt auf diesem Gerät'],
   ['fWake','Beim Antippen des Ruhebilds erkennen','bool',true,null,'dev','Die Kamera läuft nur kurz nach dem Antippen, nie dauerhaft'],
-  ['fView','Nach dem Erkennen in „Heute“','sel','only',{only:'nur eigene Aufgaben zeigen',mark:'alle zeigen, eigene Spalte hervorheben'},'dev'],
-  ['fHold','Erkannte Person merken','sel',2,{1:'1 Minute',2:'2 Minuten',5:'5 Minuten',10:'10 Minuten'},'dev','Zeit ohne Berührung; das Ruhebild meldet sofort ab'],
+  ['fView','Nach dem Erkennen oder Auswählen in „Heute“','sel','only',{only:'nur eigene Aufgaben zeigen',mark:'alle zeigen, eigene Spalte hervorheben'},'dev'],
+  ['fHold','Erkannte oder gewählte Person merken','sel',2,{1:'1 Minute',2:'2 Minuten',5:'5 Minuten',10:'10 Minuten'},'dev','Zeit ohne Berührung; das Ruhebild meldet sofort ab'],
   ['fSecs','Wie lange die Kamera sucht','sel',6,{4:'4 Sekunden',6:'6 Sekunden',10:'10 Sekunden'},'dev'],
   ['fStrict','Genauigkeit','sel','normal',{streng:'streng (weniger Verwechslungen)',normal:'normal',locker:'locker (erkennt eher)'},'dev','Bei ähnlichen Geschwistern „streng“ wählen'],
   ['fAsk','Bei Unsicherheit nachfragen („Wer bist du?“)','bool',true,null,'dev'],
@@ -1179,7 +1183,13 @@ async function wxUpdate(force){const city=O('wxCity');if(!city||wxBusy)return;co
     Store.set('config','weather',{...data,city,fetched:Date.now(),trying:null})}
   catch(e){wxFail=Date.now();if(force)notify('Wetter nicht geladen',String(e?.message||e),'warn')}finally{wxBusy=false;changed()}}
 function showAmb(on){ambOn=on;if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){faceStop();if(faceWho){faceWho=null;changed()}renderAmb();wxUpdate()}}
-$('#amb').addEventListener('click',()=>{if(ambEditing)return;showAmb(false);faceWake();unlockAudio();wake();const sv=O('startView');if(sv!==view){view=sv;render()}});
+function ambOpen(){showAmb(false);const sv=O('startView');if(sv!==view){view=sv;render()}}
+$('#amb').addEventListener('click',()=>{if(ambEditing)return;unlockAudio();wake();if(askWhoOn())return askWho();ambOpen();faceWake()});
+/* „Wer bist du?“ als Ersatz für die Gesichtserkennung: Das Ruhebild bleibt dahinter stehen, bis jemand gewählt hat */
+const ASK_MS=30000,askWhoOn=()=>O('askWho')&&!(faceReady()&&O('fWake'))&&mems().some(m=>m.today!==false);
+const askOpen=()=>dlg.open&&!!form.querySelector('.whos');
+function askWho(){openDlg(`<h2>${L('f.ask')}</h2><div class="whos">${mems().filter(m=>m.today!==false).map(m=>`<button type="button" class="who" data-who="${esc(m.id)}" style="--c:${esc(m.color)}">${avatar(m)}<b>${esc(m.name)}</b></button>`).join('')}<button type="button" class="who" data-who="" style="--c:#868e96"><span class="av" style="background:#868e96">👪</span><b>${L('f.all')}</b></button></div><div class="da"><button class="btn" value="cancel">Abbrechen</button></div>`,()=>{},
+  ()=>form.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{const id=b.dataset.who;dlg.close();if(ambOn)ambOpen();if(id)faceHello(id);else faceClear()}))}
 $('#toAmb').addEventListener('click',()=>showAmb(true));$('#hAmb').addEventListener('click',()=>showAmb(true));
 var lastTouch=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now();if(nightOn())$('#night').style.opacity=0},true));
 const typing=()=>{const a=document.activeElement;return!!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)};
@@ -1335,7 +1345,7 @@ const tuneOpts=()=>Object.fromEntries(Object.entries(TUNES).map(([k,v])=>[k,v[0]
 let ringCount=0,ringTune=null,ringingSound=null;
 function playRing(tune){const v=O('wVol')/200;const c=O('wCresc')?Math.min(1,.25+ringCount*.08):1;ringCount++;playTune(tune||ringTune||O('wSound'),v*c)}
 let ringing=null,ringIv=0;const acked=new Set();
-function ring(kind,id,title,sub){if(ringing||acked.has(kind+id))return;try{if(NATIVE&&document.hidden)NATIVE.showNotification(title,sub||'')}catch{}ringing={kind,id};$('#rT').textContent=title;$('#rS').textContent=sub||'';$('#ring').classList.remove('hide');$('#ring').classList.toggle('flash',O('vFlash'));$('#rI').textContent=kind==='t'?'⏱':'⏰';showAmb(false);$('#night').style.opacity=0;
+function ring(kind,id,title,sub){if(ringing||acked.has(kind+id))return;if(askOpen())dlg.close();try{if(NATIVE&&document.hidden)NATIVE.showNotification(title,sub||'')}catch{}ringing={kind,id};$('#rT').textContent=title;$('#rS').textContent=sub||'';$('#ring').classList.remove('hide');$('#ring').classList.toggle('flash',O('vFlash'));$('#rI').textContent=kind==='t'?'⏱':'⏰';showAmb(false);$('#night').style.opacity=0;
   ringCount=0;ringTune=kind==='t'?O('wSoundTimer'):kind==='p'?(ringingSound||'gong'):(S.alarms[id]?.sound||O('wSound'));$('#rSnooze').classList.toggle('hide',kind==='p');$('#ring').classList.toggle('prayer',kind==='p');if(kind==='p'){$('#rI').textContent='🕌';$('#ring').classList.remove('flash')}
   const may=kind==='p'?O('prAlarmDev'):O('ring');if(may){if(String(ringTune).startsWith('mp3:')){unlockAudio();playMp3(ringTune.slice(4),O('wVol')/200,kind!=='p',kind==='p'?()=>{if(ringing?.kind==='p')stopRing(false)}:null)}else{const len=Math.max(1.2,playTune(ringTune,0)||1.5);playRing();ringIv=setInterval(()=>playRing(),Math.max(len*1000+600,+O('wGap')*1000));if(kind==='p')setTimeout(()=>{if(ringing?.kind==='p'){clearInterval(ringIv)}},45000)}}if(O('wVibrate'))try{navigator.vibrate?.([400,200,400])}catch{}}
 function stopRing(snooze){if(!ringing)return;ringTune=null;clearInterval(ringIv);stopAudio();const {kind,id}=ringing;acked.add(kind+id);ringing=null;$('#ring').classList.add('hide');
@@ -1355,6 +1365,7 @@ function tick(){const n=new Date();
   if(ambOn&&O('aTimers')){const has=Object.values(S.timers).some(t=>t.end||t.left),shown=!!$('#ambGrid [data-w=timers] .tbig');if(has!==shown)renderAmb()}
   Object.values(S.timers).forEach(t=>{if(t.end&&t.end<=Date.now()&&Date.now()-t.end<6*3600e3)ring('t',t.id,t.label||'Timer abgelaufen',t.who?'für '+(mem(t.who)?.name||''):'Die Zeit ist um.')});
   const key=ymd(n)+' '+hm(n);Object.values(S.alarms).forEach(a=>{if(!a.on||a.time!==hm(n)||a.fired===key)return;if(a.days?.length&&!a.days.includes(n.getDay()))return;a.firedKey=key;acked.delete('a'+a.id);ring('a',a.id,a.label||'Wecker',(a.who?(mem(a.who)?.name||'')+' · ':'')+a.time)});
+  if(askOpen()&&(ringing||Date.now()-lastTouch>ASK_MS))dlg.close();
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
   if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
   if(nightOn()&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&!ringing)$('#night').style.opacity=O('nightLevel')/100;else if(!nightOn())$('#night').style.opacity=0;
@@ -1550,6 +1561,8 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   <div class="sec" id="locSec">Ortung – Wo ist wer</div>
   ${locBlock()}
 
+  <div class="sec">👋 „Wer bist du?“ beim Antippen</div>
+  <div class="row"><span class="tx"><b>Beim Antippen des Ruhebilds nach der Person fragen</b><small>${faceReady()&&O('fWake')?'Ruht gerade, weil die Gesichtserkennung eingeschaltet ist':'Statt der Gesichtserkennung: Person auswählen, dann öffnet sich die App für sie'}</small></span><button type="button" class="sw" role="switch" aria-checked="${!!O('askWho')}" data-ok="askWho" aria-label="Beim Antippen nach der Person fragen"></button></div>
   ${FACE_OK?`<div class="sec" id="faceSec">🙂 Gesichtserkennung</div>${faceBlock()}`:''}
 
   <div class="sec">Eltern-PIN</div>
@@ -1953,7 +1966,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'set_pack':{const who=whoIds(a.who)[0];const sc=S.school[who];if(!sc)throw new Error('Kein Stundenplan für dieses Kind');undo.push(['school',who,{...sc}]);Store.set('school',who,{...sc,pack:{...(sc.pack||{}),[nrm(a.subject)]:a.items}});return`Packliste ${a.subject}: ${a.items}`}
   case'prayer_alarm':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PKEYS.includes(k));const all={...(cfg().prAlarms||{})};undo.push(['cfgPrAl',null,JSON.parse(JSON.stringify(cfg().prAlarms||{}))]);ks.forEach(k=>all[k]={...prAl(k),on:a.on!==false,...(a.before!=null?{before:+a.before}:{})});setCfg({prAlarms:all});return`Gebetsalarm ${a.on===false?'aus':'an'}: ${ks.map(pName).join(', ')}${+a.before?' ('+a.before+' Min. vorher)':''}`}
   case'prayer_tasks':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const who=whoIds(a.who);const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PR_ROUT[k]);Object.values(S.tasks).filter(t=>t.prayer).forEach(t=>undo.push(['tasks',t.id,{...t}]));ks.forEach(k=>{if(!S.tasks['pr_'+k])undo.push(['tasks','pr_'+k,null])});applyPrayerTasks(who,ks,1);return who.length?`Gebete als Aufgaben für ${who.map(i=>mem(i)?.name).join(', ')}`:'Gebets-Aufgaben entfernt'}
-  case'face_scan':{if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
+  case'face_scan':{if(!faceReady()&&O('askWho')){ag.classList.add('hide');askWho();return L('f.ask')}if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
   case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
