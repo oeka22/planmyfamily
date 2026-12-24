@@ -220,7 +220,7 @@ header .clk{font-family:Fredoka;font-size:26px}
 .sw{position:relative;width:52px;height:30px;border-radius:999px;background:var(--line);flex:none;transition:.2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
 .sw[aria-checked=true]{background:#2fb344}.sw[aria-checked=true]::after{left:25px}
-.cfgd{background:var(--card);border-radius:16px;padding:4px 14px}.cfgd summary{font-family:Fredoka;font-size:19px;padding:12px 0;cursor:pointer;min-height:44px}.cfgd .list{padding-bottom:12px}.cfgd .row{background:var(--soft)}
+.cfgd{background:var(--card);border-radius:16px;padding:4px 14px}.cfgd summary{font-family:Fredoka;font-size:19px;padding:12px 0;cursor:pointer;min-height:44px}.cfgd .list{padding-bottom:12px}.cfgd .row{background:var(--soft)}.cfgd .sec{font-size:17px}.cfgd .cfgd{background:var(--soft)}.cfgd .cfgd .row{background:var(--card)}
 #dlg .row{background:var(--soft)}
 </style>
 
@@ -418,8 +418,6 @@ const OPTS=[
   ['navInfo','Bereich Infos (Kontakte & Fristen) anzeigen','bool',true,null,'fam'],
   ['uiLang','Sprache der Oberfläche (Familie)','sel','de',{de:'Deutsch',tr:'Türkçe',en:'English'},'fam','Jede Person kann ihre eigene Sprache haben (Familie → Person bearbeiten)'],
   ['meOnly','Am persönlichen Gerät nur eigene Spalte in „Heute“','bool',true,null,'dev','Gerät zuordnen: oben auf das Personen-Symbol tippen'],
-  ['nSystem','Systembenachrichtigungen, wenn die App im Hintergrund ist','bool',false,null,'dev','Nur eigenständige Version; echte Push-Nachrichten bei geschlossener App folgen mit der Server-Funktion'],
-  ['pinScope','Eltern-PIN schützt','sel','settings',{settings:'nur Einstellungen',edit:'Einstellungen und Bearbeiten'},'fam','PIN selbst unten unter „Eltern-PIN“ festlegen'],
  ]],
  ['amb','Ruhebild',[
   ['aCols','Spalten im Querformat','sel',2,{1:'1',2:'2',3:'3'},'fam'],
@@ -443,20 +441,21 @@ const OPTS=[
   ['aShopW','Einkaufsliste','bool',false,null,'fam'],
   ['aDue','Fristen','bool',true,null,'fam'],
   ['aWeather','Wetter','bool',true,null,'fam'],
-  ['aPhotoW','Bilderrahmen (Foto-Widget)','bool',false,null,'fam'],
-  ['aPhotoBg','Fotos als Hintergrund','bool',false,null,'fam'],
-  ['aPhotoInt','Foto wechseln alle','sel',60,{10:'10 Sekunden',30:'30 Sekunden',60:'1 Minute',300:'5 Minuten',1800:'30 Minuten',86400:'nie (ein Bild)'},'fam'],
-  ['aPhotoOrder','Reihenfolge','sel','random',{random:'zufällig',seq:'der Reihe nach'},'fam'],
-  ['aPhotoDim','Abdunkeln für Lesbarkeit','sel',45,{0:'gar nicht',25:'leicht',45:'mittel',65:'stark'},'fam'],
-  ['aPhotoFit','Foto einpassen','sel','cover',{cover:'bildschirmfüllend',contain:'ganzes Bild'},'fam'],
-  ['aPhotoOne','Nur dieses Foto (ID)','hidden','',null,'fam'],
   ['aHint','Hinweis „Antippen zum Öffnen“','bool',true,null,'fam'],
-  ['askWho','Beim Antippen fragen: „Wer bist du?“','bool',false,null,'dev','Person antippen, dann öffnet sich die App für sie. Gilt nur, solange die Gesichtserkennung nicht selbst beim Antippen erkennt'],
   ['idle','Zurück zum Ruhebild nach','sel',120,{30:'30 Sekunden',60:'1 Minute',120:'2 Minuten',300:'5 Minuten',0:'nie'},'dev'],
   ['dim','Nachts abdunkeln','bool',true,null,'dev'],
   ['nightFrom','Nachtmodus ab (Uhr)','num',22,[0,23],'dev'],
   ['nightTo','Nachtmodus bis (Uhr)','num',6,[0,23],'dev'],
   ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',95:'fast schwarz'},'dev'],
+ ]],
+ ['photos','Fotos im Ruhebild',[
+  ['aPhotoBg','Fotos als Hintergrund','bool',false,null,'fam'],
+  ['aPhotoW','Bilderrahmen (Foto-Widget)','bool',false,null,'fam'],
+  ['aPhotoInt','Foto wechseln alle','sel',60,{10:'10 Sekunden',30:'30 Sekunden',60:'1 Minute',300:'5 Minuten',1800:'30 Minuten',86400:'nie (ein Bild)'},'fam'],
+  ['aPhotoOrder','Reihenfolge','sel','random',{random:'zufällig',seq:'der Reihe nach'},'fam'],
+  ['aPhotoDim','Abdunkeln für Lesbarkeit','sel',45,{0:'gar nicht',25:'leicht',45:'mittel',65:'stark'},'fam'],
+  ['aPhotoFit','Foto einpassen','sel','cover',{cover:'bildschirmfüllend',contain:'ganzes Bild'},'fam'],
+  ['aPhotoOne','Nur dieses Foto (ID)','hidden','',null,'fam'],
  ]],
  ['weather','Wetter',[
   ['wxCity','Ort','text','Hamburg',null,'fam','Stadt für die Vorhersage'],
@@ -468,7 +467,9 @@ const OPTS=[
   ['vFlash','Bildschirm blinkt bei Alarm','bool',true,null,'fam'],
   ['aRemind','Terminerinnerung vorher','sel',15,{0:'aus',5:'5 Minuten',10:'10 Minuten',15:'15 Minuten',30:'30 Minuten',60:'1 Stunde'},'fam'],
   ['nSound','Ton bei Hinweisen','bool',true,null,'dev'],
+  ['wSoundNote','Ton für Hinweise','tune','bell',null,'dev'],
   ['nStay','Hinweise bleiben stehen bis','sel',20,{8:'8 Sekunden',20:'20 Sekunden',0:'man tippt'},'fam'],
+  ['nSystem','Systembenachrichtigungen, wenn die App im Hintergrund ist','bool',false,null,'dev','Nur eigenständige Version; echte Push-Nachrichten bei geschlossener App folgen mit der Server-Funktion'],
  ]],
  ['school','Schule & Prüfungen',[
   ['sLearnDays','Lernhinweis ab … vor der Prüfung','sel',5,{2:'2 Tagen',3:'3 Tagen',5:'5 Tagen',7:'7 Tagen',10:'10 Tagen'},'fam'],
@@ -508,17 +509,21 @@ const OPTS=[
   ['prLat','Breitengrad','hidden',53.5511,null,'fam'],
   ['prLng','Längengrad','hidden',9.9937,null,'fam'],
  ]],
- ['face','Gesichtserkennung',[
-  ['fOn','Gesichtserkennung einschalten','bool',false,null,'dev','Gesichter aufnehmen unter Familie → Person antippen. Alles bleibt auf diesem Gerät'],
+ ['pin','Eltern-PIN',[
+  ['pinScope','Eltern-PIN schützt','sel','settings',{settings:'nur Einstellungen',edit:'Einstellungen und Bearbeiten'},'fam','PIN selbst festlegen: Familie → Eltern-PIN'],
+ ]],
+ ['face','Gesichtserkennung & „Wer bist du?“',[
+  ['askWho','Beim Antippen fragen: „Wer bist du?“','bool',false,null,'dev','Ohne Kamera: Person antippen, dann öffnet sich die App für sie. Ruht, solange die Gesichtserkennung selbst beim Antippen erkennt'],
+  ['fOn','Gesichtserkennung einschalten','bool',false,null,'dev','Kamera erkennt, wer vor dem Tablet steht. Alles bleibt auf diesem Gerät'],
   ['fWake','Beim Antippen des Ruhebilds erkennen','bool',true,null,'dev','Die Kamera läuft nur kurz nach dem Antippen, nie dauerhaft'],
   ['fView','Nach dem Erkennen oder Auswählen in „Heute“','sel','only',{only:'nur eigene Aufgaben zeigen',mark:'alle zeigen, eigene Spalte hervorheben'},'dev'],
   ['fHold','Erkannte oder gewählte Person merken','sel',2,{1:'1 Minute',2:'2 Minuten',5:'5 Minuten',10:'10 Minuten'},'dev','Zeit ohne Berührung; das Ruhebild meldet sofort ab'],
+  ['fGreet','Mit Namen begrüßen','bool',true,null,'dev'],
+  ['fSpeak','Begrüßung vorlesen','bool',false,null,'dev'],
   ['fSecs','Wie lange die Kamera sucht','sel',6,{4:'4 Sekunden',6:'6 Sekunden',10:'10 Sekunden'},'dev'],
   ['fStrict','Genauigkeit','sel','normal',{streng:'streng (weniger Verwechslungen)',normal:'normal',locker:'locker (erkennt eher)'},'dev','Bei ähnlichen Geschwistern „streng“ wählen'],
   ['fAsk','Bei Unsicherheit nachfragen („Wer bist du?“)','bool',true,null,'dev'],
   ['fPrev','Kleines Kamerabild zeigen','bool',true,null,'dev'],
-  ['fGreet','Mit Namen begrüßen','bool',true,null,'dev'],
-  ['fSpeak','Begrüßung vorlesen','bool',false,null,'dev'],
  ]],
  ['today','Heute',[
   ['tBanner','Leiste mit Feiertag und Familienterminen','bool',true,null,'fam'],
@@ -568,7 +573,6 @@ const OPTS=[
   ['ring','Dieses Gerät klingelt','bool',true,null,'dev'],
   ['wSound','Klingelton Wecker (Standard)','tune','sunrise',null,'dev'],
   ['wSoundTimer','Klingelton Timer','tune','marimba',null,'dev'],
-  ['wSoundNote','Ton für Hinweise','tune','bell',null,'dev'],
   ['wCresc','Langsam lauter werden','bool',true,null,'dev'],
   ['wGap','Wiederholen alle','sel',3,{2:'2 Sekunden',3:'3 Sekunden',6:'6 Sekunden',10:'10 Sekunden'},'dev'],
   ['wVol','Lautstärke','sel',70,{30:'leise',50:'mittel',70:'laut',100:'sehr laut'},'dev'],
@@ -588,17 +592,31 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='num')return`<div class="row">${lab}<input id="${id}" type="number" min="${o.opts[0]}" max="${o.opts[1]}" data-ok="${o.k}" value="${esc(v)}" style="max-width:110px"></div>`;
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
-const optSection=sec=>{const g=OPTS.find(x=>x[0]===sec);return g[2].map(x=>optRow(OMAP[x[0]])).join('')};
+/* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
+const SEC_GROUPS=[['Anzeige',['general','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
+const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät'};
+const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen']],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
+const CAM_OPTS=new Set(['fOn','fWake','fSecs','fStrict','fAsk','fPrev']);
+const secTitle=id=>id==='data'?'Synchronisation & Sicherung':id==='face'&&!FACE_OK?'„Wer bist du?“':OPTS.find(x=>x[0]===id)[1];
+const secMore=id=>id==='face'?(FACE_OK?'Gesichter aufnehmen und verwalten':''):id==='notes'&&!canNotify()?'':SEC_MORE[id];
+const optRows=keys=>keys.filter(k=>FACE_OK||!CAM_OPTS.has(k)).map(k=>optRow(OMAP[k])).join('');
+const optSection=(sec,skip=[])=>optRows(OPTS.find(x=>x[0]===sec)[2].map(x=>x[0]).filter(k=>!skip.includes(k)));
+const actRow=sec=>SEC_ACT[sec]?`<div class="tb">${SEC_ACT[sec].map(([a,t])=>`<button type="button" class="btn" data-act="${a}">${t}</button>`).join('')}</div>`:'';
+const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},
+  note:()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})},
+  full:()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}}};
+const bindActs=root=>root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]());
+const canNotify=()=>!isArtifact&&'Notification' in window;
+function goSec(id){if(dlg.open)dlg.close();view='set';openSecs.add(id);render();setTimeout(()=>$(`#view [data-sec="${id}"]`)?.scrollIntoView(),100)}
 function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e.dataset.ok;
   if(e.classList.contains('sw'))e.onclick=()=>{setO(k,!O(k));e.setAttribute('aria-checked',!!O(k))};
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'general',info:'general'};
-const optVisible=id=>id==='face'?FACE_OK:id!=='prayer'||O('prOn');
-function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=OPTS.filter(([id])=>optVisible(id)).map(([id,t])=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(t)}</button>`).join('');
-  const g=()=>OPTS.find(x=>x[0]===sec);
-  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${sec==='time'?'<button type="button" class="btn" id="cfgTest" style="align-self:start">Klingelton testen</button>':''}${sec==='amb'?'<div class="tb"><button type="button" class="btn p" id="cfgW">Widgets anordnen</button><button type="button" class="btn" id="cfgP">Fotos verwalten</button></div>':''}${sec==='cal'?'<button type="button" class="btn" id="cfgG" style="align-self:start">Google-Kalender auswählen</button>':''}${sec==='weather'?'<button type="button" class="btn" id="cfgWx" style="align-self:start">Wetter jetzt laden</button>':''}${sec==='voice'?'<button type="button" class="btn" id="cfgV" style="align-self:start">Stimme testen</button>'+(NATIVE?.micTest?'<button type="button" class="btn" id="cfgM" style="align-self:start">Mikrofon prüfen</button><div id="micOut" role="status"></div>':''):''}${sec==='notes'?'<button type="button" class="btn" id="cfgN" style="align-self:start">Hinweis testen</button>':''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
-  ()=>{bindOpts(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgTest')&&($('#cfgTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)});$('#cfgW')&&($('#cfgW').onclick=editWidgets);$('#cfgP')&&($('#cfgP').onclick=()=>{dlg.close();view='set';openSecs.add('photos');render();setTimeout(()=>$('#photoSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgG')&&($('#cfgG').onclick=()=>{dlg.close();view='set';render();setTimeout(()=>$('#gSec')?.scrollIntoView({behavior:'smooth'}),100)});$('#cfgWx')&&($('#cfgWx').onclick=()=>wxUpdate(true));$('#cfgV')&&($('#cfgV').onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true));$('#cfgM')&&($('#cfgM').onclick=micCheck);$('#cfgN')&&($('#cfgN').onclick=()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})})})}
+const optVisible=id=>id!=='prayer'||O('prOn');
+function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
+  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
+  ()=>{bindOpts(form);bindActs(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgMore')&&($('#cfgMore').onclick=()=>goSec(sec))})}
 $('#hCfg').addEventListener('click',()=>openCfg(SEC_OF[view]||'general'));$('#hMe').addEventListener('click',()=>pickMe());
 const BGS={plum:'radial-gradient(120% 90% at 15% 10%,#46306a 0%,#2a1f3d 45%,#140f1f 100%)',night:'radial-gradient(120% 90% at 15% 10%,#24365e 0%,#111a33 50%,#070b17 100%)',ocean:'radial-gradient(120% 90% at 15% 10%,#0f6e7a 0%,#0b3d4f 50%,#04161f 100%)',sunset:'radial-gradient(120% 90% at 15% 10%,#c2410c 0%,#7c2d4f 50%,#2a1030 100%)',forest:'radial-gradient(120% 90% at 15% 10%,#2f6b3f 0%,#173825 50%,#08150d 100%)',black:'#000'};
 const scrPortrait=()=>{const t=screen.orientation?.type||'';if(t)return t.startsWith('portrait');return screen.height>screen.width};
@@ -746,7 +764,7 @@ function editSchool(mid,tab='plan'){const m=mem(mid);if(!m)return;const sc=S.sch
    <div class="tb">${ok?'<label class="btn p" style="cursor:pointer">📷 Stundenplan scannen<input type="file" id="scIn" accept="image/*" capture="environment" class="hide"></label><label class="btn" style="cursor:pointer">Bild wählen<input type="file" id="scIn2" accept="image/*" class="hide"></label>':''}<button type="button" class="btn" id="lAdd">+ Stunde</button></div>
    <div id="scMsg"></div>${grid()}
    <details class="cfgd" open><summary>🎒 Packliste je Fach</summary><div class="list"><p class="note">Was braucht ${esc(m.name)} bei welchem Fach? Am Vorabend erscheint „Packen für morgen“ zum Abhaken${O('sPackTime')?' und um '+O('sPackTime')+' Uhr eine Erinnerung':''}.</p>${[...new Set(lessons.map(l=>l.subject).filter(Boolean))].sort().map(sub=>`<label class="l">${esc(sub)}<input data-packf="${esc(nrm(sub))}" value="${esc((sc.pack||{})[nrm(sub)]||'')}" placeholder="z. B. Sportzeug, Turnschuhe"></label>`).join('')||'<p class="empty">Erst Stundenplan eintragen.</p>'}</div></details><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th>Tag</th><th>Von</th><th>Bis</th><th>Fach</th><th>Raum</th><th></th></tr></thead><tbody>${planRows()}</tbody></table></div>`
-  :`<p class="note">${ok?'Fotografiere den Klausurplan – Claude liest die Termine aus. ':''}Ab ${O('sLearnDays')} Tagen vorher erscheint bei ${esc(m.name)} in „Heute“ eine Lern-Aufgabe, und ${O('sNotify')?'um '+O('sNotify')+' Uhr kommt ein Hinweis, falls noch nicht gelernt wurde':'es kommt kein täglicher Hinweis (Anpassen → Schule)'}.</p>
+  :`<p class="note">${ok?'Fotografiere den Klausurplan – Claude liest die Termine aus. ':''}Ab ${O('sLearnDays')} Tagen vorher erscheint bei ${esc(m.name)} in „Heute“ eine Lern-Aufgabe, und ${O('sNotify')?'um '+O('sNotify')+' Uhr kommt ein Hinweis, falls noch nicht gelernt wurde':'es kommt kein täglicher Hinweis (Anpassen → Schule & Prüfungen)'}.</p>
    <div class="tb">${ok?'<label class="btn p" style="cursor:pointer">📷 Klausurplan scannen<input type="file" id="exIn" accept="image/*" capture="environment" class="hide"></label><label class="btn" style="cursor:pointer">Bild wählen<input type="file" id="exIn2" accept="image/*" class="hide"></label>':''}<button type="button" class="btn" id="exAdd">+ Prüfung</button></div><div id="scMsg"></div>
    <div class="list" id="exList">${exams.map(e=>`<div class="row"><span class="ic">${EXK[e.kind]||'📝'}</span><span class="tx"><b>${esc(e.subject)}</b><small>${esc(e.kind||'Prüfung')} · ${parse(e.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}${e.time?' · '+esc(e.time):''}${e.note?' · '+esc(e.note):''}</small></span><button type="button" class="btn" data-exe="${esc(e.id)}">Bearbeiten</button></div>`).join('')||'<p class="empty">Noch keine Prüfungen eingetragen.</p>'}</div>`}
   <div class="da"><button class="btn" value="cancel" formnovalidate>Schließen</button>${tab==='plan'?'<button class="btn p" value="ok">Stundenplan speichern</button>':''}</div>`,
@@ -1093,7 +1111,7 @@ function wHtml(id,n,d){switch(id){
     return`<div class="tbig">${ts.map(t=>{const m=t.who?mem(t.who):null,pct=t.dur?Math.max(0,Math.min(100,100*leftMs(t)/(t.dur*1000))):0;return`<div class="tb1${t.end?'':' paused'}">${m?'':''}<div class="lb">${m?avatar(m,1):'⏱'} ${esc(t.label||'Timer')}${t.end?'':' · Pause'}</div><div class="tt" data-left="${esc(t.id)}">${fmtLeft(t)}</div><div class="bar"><i data-bar="${esc(t.id)}" style="width:${pct}%"></i></div></div>`}).join('')}</div>`}
   case'count':{let nb=null;mems().forEach(m=>{if(!m.birth)return;const b=parse(m.birth);let x=new Date(d.getFullYear(),b.getMonth(),b.getDate());if(x<d)x.setFullYear(x.getFullYear()+1);const days=Math.round((x-d)/864e5);if(!nb||days<nb.days)nb={m,days}});
     return nb?`<h2>${L('w.count')}</h2><div style="font-size:clamp(16px,1.7vw,22px)">${nb.days===0?'🎂 Heute hat '+esc(nb.m.name)+' Geburtstag!':'Noch '+nb.days+' Tage bis zum Geburtstag von '+esc(nb.m.name)}</div>`:''}
-  case'where':{if(!O('lOn'))return ambEditing?'<h2>Wo ist wer</h2><div style="opacity:.6">Ortung unter Anpassen → Ortung einschalten</div>':'';const ms=mems().filter(m=>S.places[m.id]);if(!ms.length)return ambEditing?'<h2>Wo ist wer</h2><div style="opacity:.6">noch keine Orte gemeldet</div>':'';
+  case'where':{if(!O('lOn'))return ambEditing?'<h2>Wo ist wer</h2><div style="opacity:.6">Ortung einschalten: Familie → Ortung</div>':'';const ms=mems().filter(m=>S.places[m.id]);if(!ms.length)return ambEditing?'<h2>Wo ist wer</h2><div style="opacity:.6">noch keine Orte gemeldet</div>':'';
     return`<h2>${L('w.where')}</h2><div class="fam">`+ms.map(m=>{const p=S.places[m.id],z=zoneOf(p.zone),old=Date.now()-(p.since||0)>O('lStale')*3600e3;const pt=placeText(p);return`<span class="chip" style="${old||pt.guess?'opacity:.55':''}">${avatar(m,1)}<span>${esc(m.name)} · ${pt.i} ${esc(pt.t)}</span></span>`}).join('')+'</div>'}
   case'exams':{const EL=examsFor().filter(e=>{const k=daysTo(e.date,d);return k>=0&&k<=14});if(!EL.length)return ambEditing?'<h2>Prüfungen</h2><div style="opacity:.6">erscheint bei anstehenden Prüfungen</div>':'';
     return`<h2>${L('w.exams')}</h2>`+EL.slice(0,4).map(e=>{const k=daysTo(e.date,d),m=mem(e.who),hot=k<=2;return`<div class="ev"><b style="${hot?'color:#ff8787;opacity:1':''}">${k===0?'Heute':k===1?'Morgen':'in '+k+' T.'}</b><span><span style="color:${esc(m?.color||'#fff')}">●</span> ${esc(m?.name||'')}: ${esc(e.kind||'')} ${esc(e.subject)}${hot&&!e.learned?.[ymd(d)]&&k>0?' – <b style="color:#ff8787">lernen!</b>':''}</span></div>`}).join('')}
@@ -1102,7 +1120,7 @@ function wHtml(id,n,d){switch(id){
   case'board':{const ns=notesSorted().filter(x=>x.pinned||Date.now()-x.at<3*864e5).slice(0,2);if(!ns.length)return ambEditing?`<h2>${L('w.board')}</h2><div style="opacity:.6">Nachrichten der letzten 3 Tage und angeheftete Zettel</div>`:'';return ns.map(x=>postIt(x,false)).join('')}
   case'shop':{const it=Object.values(S.shop).filter(x=>!x.done);if(!it.length)return ambEditing?`<h2>${L('w.shop')}</h2><div style="opacity:.6">leer</div>`:'';return`<h2>${L('w.shop')} (${it.length})</h2><div style="font-size:clamp(15px,1.5vw,20px)">${esc(it.slice(0,8).map(x=>x.title).join(' · '))}${it.length>8?' …':''}</div>`}
   case'due':{const ds=dueList().filter(x=>x.left<=x.remind&&x.left>=0).slice(0,4);if(!ds.length)return ambEditing?`<h2>${L('w.due')}</h2><div style="opacity:.6">erscheint, wenn eine Frist näher rückt</div>`:'';return`<h2>${L('w.due')}</h2>`+ds.map(x=>`<div class="ev"><b style="${x.left<=7?'color:#ff8787;opacity:1':''}">${x.left===0?L('today'):'in '+x.left+' T.'}</b><span>⏳ ${esc(x.title)}${x.who?' ('+esc(mem(x.who)?.name||'')+')':''}</span></div>`).join('')}
-  case'photo':{const ps=photoList();if(!ps.length)return ambEditing?'<h2>Bilderrahmen</h2><div style="opacity:.6">Fotos unter Familie → Fotos hinzufügen</div>':'';return`<div class="wframe"><img id="aFrame" alt="Familienfoto" src="${esc(ps[photoIdx%ps.length].url)}"></div>`}
+  case'photo':{const ps=photoList();if(!ps.length)return ambEditing?'<h2>Bilderrahmen</h2><div style="opacity:.6">Fotos hinzufügen: Familie → Fotos im Ruhebild</div>':'';return`<div class="wframe"><img id="aFrame" alt="Familienfoto" src="${esc(ps[photoIdx%ps.length].url)}"></div>`}
 }return''}
 function renderAmb(){if(!$('#ambGrid'))return;const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());const cols=ambCols();$('#amb').style.setProperty('--cq',O('aSec')?'20cqi':'33cqi');const L=layout();
   const g=$('#ambGrid');g.style.setProperty('--cols',cols);$('#amb').classList.toggle('editing',ambEditing);
@@ -1302,7 +1320,7 @@ function vTime(){const ts=Object.values(S.timers).sort((a,b)=>(a.created||0)-(b.
   <div class="quick">${String(O('wQuick')).split(/[,; ]+/).map(Number).filter(n=>n>0&&n<=600).map(n=>`<button class="btn" data-qt="${n}">${n} Min</button>`).join('')}<input id="tMin" type="number" min="1" max="600" placeholder="Min" style="width:90px"><button class="btn p" id="tGo">Start</button></div>
   <div class="tgrid" style="margin-top:16px" id="tList">${ts.map(t=>`<div class="tcard" style="--c:${esc(t.who?memColor(t.who):'#ff6b4a')}"><b>${esc(t.label||'Timer')}</b>${t.who?' · '+esc(mem(t.who)?.name||''):''}<div class="big" data-left="${esc(t.id)}">${fmtLeft(t)}</div><div class="acts">${t.end?`<button class="btn" data-tp="${esc(t.id)}">Pause</button>`:`<button class="btn p" data-tr="${esc(t.id)}">Weiter</button>`}<button class="btn" data-ta="${esc(t.id)}">+1 Min</button><button class="btn d" data-td="${esc(t.id)}">Löschen</button></div></div>`).join('')}</div>
   <div class="sec">Wecker & Erinnerungen</div><div class="list"><button class="btn p" id="aNew" style="align-self:start">+ Wecker</button>${al.map(a=>`<div class="row"><span class="f" style="font-size:34px;width:100px">${esc(a.time)}</span><span class="tx"><b>${esc(a.label||'Wecker')}</b><small>${a.days?.length?a.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(x=>WD[x]).join(', '):'einmalig'}${a.who?' · '+esc(mem(a.who)?.name||''):''}</small></span><button class="btn" data-ae="${esc(a.id)}">Bearbeiten</button><button class="sw" role="switch" aria-checked="${!!a.on}" aria-label="Wecker an/aus" data-as="${esc(a.id)}"></button></div>`).join('')}</div>
-  <p class="note" style="max-width:920px;margin-top:20px">Timer und Wecker klingeln auf jedem Gerät, auf dem PlanMyFamily geöffnet ist und „Dieses Gerät klingelt“ an ist (unter Familie). Im Browser klingelt es nur bei eingeschaltetem Bildschirm – beim Wandtablet ist das der Normalfall.</p>`;
+  <p class="note" style="max-width:920px;margin-top:20px">Timer und Wecker klingeln auf jedem Gerät, auf dem PlanMyFamily geöffnet ist und „Dieses Gerät klingelt“ an ist (Familie → Timer & Wecker). Im Browser klingelt es nur bei eingeschaltetem Bildschirm – beim Wandtablet ist das der Normalfall.</p>`;
   $('#view').innerHTML=h;
   const start=min=>{if(!min)return;unlockAudio();const id=uid();Store.set('timers',id,{label:$('#tLabel').value.trim(),who:$('#tWho').value||null,dur:min*60,end:Date.now()+min*60000,created:Date.now()});$('#tLabel').value='';toast('Timer läuft: '+min+' Min')};
   $$('[data-qt]').forEach(b=>b.onclick=()=>start(+b.dataset.qt));$('#tGo').onclick=()=>start(+$('#tMin').value);
@@ -1434,22 +1452,19 @@ function moveMember(id,dir){const L=mems(),i=L.findIndex(m=>m.id===id),j=i+dir;i
 const byOrder=ids=>(ids||[]).slice().sort((a,b)=>(mem(a)?.order??99)-(mem(b)?.order??99));
 let mPhoto=null;
 async function squarePhoto(file,px){const bmp=await createImageBitmap(file);const s0=Math.min(bmp.width,bmp.height);const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.drawImage(bmp,(bmp.width-s0)/2,(bmp.height-s0)/2,s0,s0,0,0,px,px);return c.toDataURL('image/jpeg',.82)}
-function editMember(id){const m=id?S.members[id]:{name:'',color:COLORS[mems().length%COLORS.length],role:'kind',today:true,order:mems().length};mPhoto=m.photo||null;const nid=id||uid();let mFace=Faces.data[nid]||null,mFaceCh=false;
+function editMember(id){const m=id?S.members[id]:{name:'',color:COLORS[mems().length%COLORS.length],role:'kind',today:true,order:mems().length};mPhoto=m.photo||null;const nid=id||uid();
   openDlg(`<h2>${id?esc(m.name)+' bearbeiten':'Neues Familienmitglied'}</h2><div class="r2"><label class="l">Name<input id="mN" required value="${esc(m.name)}"></label><label class="l">Geburtstag<input type="date" id="mB" value="${esc(m.birth||'')}"></label></div>
   <div class="r2"><label class="l">Rolle<select id="mR"><option value="eltern">Elternteil</option><option value="kind">Kind</option></select></label><label class="l">Kürzel/Emoji im Kreis<input id="mE" maxlength="2" value="${esc(m.emoji||'')}" placeholder="${esc(initials(m))}"></label></div>
   <label class="l">Profilbild</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span id="mPv">${avatar(m).replace('class="av"','class="av xl"')}</span><label class="btn p" style="cursor:pointer">📷 Foto aufnehmen<input type="file" id="mPh" accept="image/*" capture="user" class="hide"></label><label class="btn" style="cursor:pointer">Bild wählen<input type="file" id="mPh2" accept="image/*" class="hide"></label><button type="button" class="btn d" id="mPx" ${m.photo?'':'hidden'}>Bild entfernen</button></div>
-  ${FACE_OK?`<label class="l">Gesichtserkennung (freiwillig)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="mFs"></span><button type="button" class="btn" id="mFa"></button><button type="button" class="btn d" id="mFx" data-confirm="Gesichtsdaten${m.name?' von '+esc(m.name):''}">Gesicht löschen</button></div><p id="mFn" style="margin:0;font-weight:700" class="hide" role="status"></p><p class="note">Gespeichert werden nur Zahlenwerte, kein Foto. Sie bleiben auf diesem Gerät und kommen weder in die Sicherung noch in die Synchronisation.</p>`:''}
   <label class="l">Farbe</label><div class="picks" data-pick="col">${COLORS.map(c=>`<button type="button" data-id="${c}" aria-pressed="${m.color===c}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
   <label class="l">Sprache der Oberfläche<select id="mL"><option value="">wie Familie</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="en">English</option></select></label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mT" ${m.today!==false?'checked':''} style="width:22px;height:22px"> Eigene Spalte in „Heute“ zeigen</label>
   <div class="da">${id?'<button type="button" class="btn d" id="mDel">Entfernen</button>':''}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern</button></div>`,
-  ()=>{if(mFaceCh)faceSet(nid,mFace);Store.set('members',nid,{...m,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
+  ()=>{Store.set('members',nid,{...m,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
   ()=>{$('#mR').value=m.role||'kind';$('#mL').value=m.lang||'';
     const pv=()=>{$('#mPv').innerHTML=avatar({...m,photo:mPhoto,color:getPick('col')[0]||m.color}).replace('class="av"','class="av xl"');$('#mPx').hidden=!mPhoto};
     const take=async f=>{if(!f)return;try{mPhoto=await squarePhoto(f,192);pv()}catch{notify('Bild nicht lesbar','Bitte JPG oder PNG verwenden (HEIC geht im Browser oft nicht)','warn')}};
-    $('#mPh').onchange=e=>take(e.target.files[0]);$('#mPh2').onchange=e=>take(e.target.files[0]);$('#mPx').onclick=()=>{mPhoto=null;pv()};bindPicks(['col']);if(id)$('#mDel').onclick=()=>{faceSet(id,null);Store.del('members',id);dlg.close()};
-    if(FACE_OK){const fs=(t='')=>{$('#mFn').textContent=t;$('#mFn').classList.toggle('hide',!t);$('#mFs').textContent=mFace?'✓ '+faceAge(mFace):'Noch nicht aufgenommen';$('#mFa').textContent=mFace?'🙂 Neu aufnehmen':'🙂 Gesicht aufnehmen';$('#mFx').hidden=!mFace};fs();
-      $('#mFa').onclick=async()=>{const v=await faceEnroll($('#mN').value.trim()||m.name,nid);if(v&&$('#mFs')){mFace={v:v.v,at:v.at};mFaceCh=true;fs('Aufgenommen. Bitte unten noch „Speichern“ tippen.'+(v.twin?' '+v.twin:''))}};$('#mFx').onclick=()=>{mFace=null;mFaceCh=true;fs('Wird gelöscht, sobald du unten „Speichern“ tippst.')}}})}
+    $('#mPh').onchange=e=>take(e.target.files[0]);$('#mPh2').onchange=e=>take(e.target.files[0]);$('#mPx').onclick=()=>{mPhoto=null;pv()};bindPicks(['col']);if(id)$('#mDel').onclick=()=>{faceSet(id,null);Store.del('members',id);dlg.close()};})}
 
 /* Eltern-PIN */
 let pinOk=0;function guard(fn){const p=cfg().pin;if(!p||Date.now()-pinOk<5*60000)return fn();
@@ -1526,14 +1541,44 @@ async function faceEnroll(name,id){faceStop();const g=fGen,d=$('#fdlg'),v=$('#fd
     if(g!==fGen)return null;const twin=new Set();out.forEach(x=>faceMatch(x,id).near.forEach(i=>twin.add(i)));
     d.close();return{v:out,at:Date.now(),twin:twin.size?`Achtung: ${name||'Diese Person'} und ${[...twin].map(i=>mem(i).name).join(', ')} sehen sich ähnlich. Bei Verwechslungen die Genauigkeit auf „streng“ stellen.`:''}}
   catch(e){if(g!==fGen)return null;faceStop();const [t,h]=faceError(e);$('#fdT').textContent=t;hint(h);$('#fdX').textContent='Schließen';return null}}
-function faceBlock(){const k=faceKnown();return`<p class="note">Beim Antippen des Ruhebilds schaltet sich die Kamera kurz ein und erkennt, wer davorsteht. Dann erscheinen die eigenen Aufgaben, und neue Einträge gehören gleich dieser Person. Abhaken tippt jeder weiter selbst. Belohnungen und Einstellungen brauchen weiter die Eltern-PIN, denn Geschwister können verwechselt werden.</p>
-  <div class="row"><span class="tx"><b>Gesichtserkennung</b><small>${k.length?'Aufgenommen: '+esc(k.map(m=>m.name).join(', ')):'Noch kein Gesicht aufgenommen: oben eine Person antippen → „Gesicht aufnehmen“'}</small></span><button type="button" class="sw" role="switch" aria-checked="${!!O('fOn')}" data-ok="fOn" aria-label="Gesichtserkennung"></button></div>
-  <div class="tb"><button type="button" class="btn" id="fTest" ${faceReady()?'':'disabled style="opacity:.4"'}>Jetzt testen</button><button type="button" class="btn" id="fCfg">⚙ Anpassen</button>${Object.keys(Faces.data).length?'<button type="button" class="btn d" id="fDelAll" data-confirm="Alle Gesichtsdaten">Alle Gesichter löschen</button>':''}</div>`}
-function bindFace(){if(!$('#faceSec'))return;$('#fTest').onclick=()=>faceScan(true);$('#fCfg').onclick=()=>openCfg('face');$('#fDelAll')&&($('#fDelAll').onclick=()=>{Faces.data={};Faces.save();faceClear();toast('Alle Gesichter gelöscht')})}
+function faceBlock(){const rest=['fView','fHold','fGreet','fSpeak'],sub=t=>`<div class="sec">${t}</div>`;
+  return`<p class="note">Beim Antippen des Ruhebilds wird klar, wer davorsteht: ${FACE_OK?'per Kamera (Gesichtserkennung) oder durch Antippen der Person („Wer bist du?“)':'Person antippen'}. Dann erscheinen die eigenen Aufgaben, und neue Einträge gehören gleich dieser Person. Abhaken tippt jeder weiter selbst.</p>
+  ${optRows(['askWho','fOn','fWake'])}
+  ${O('askWho')&&faceReady()&&O('fWake')?'<p class="note">„Wer bist du?“ ruht gerade, weil die Gesichtserkennung beim Antippen selbst erkennt.</p>':''}
+  ${FACE_OK?`${sub('Aufgenommene Gesichter')}
+  ${mems().map(m=>{const f=Faces.data[m.id],n=esc(m.name);return`<div class="row" style="flex-wrap:wrap">${avatar(m)}<span class="tx" style="min-width:150px"><b>${n}</b><small>${f?'✓ '+faceAge(f):'Noch nicht aufgenommen'}</small></span><button type="button" class="btn" data-fadd="${esc(m.id)}" aria-label="${n}: Gesicht ${f?'neu ':''}aufnehmen">${f?'Neu aufnehmen':'🙂 Aufnehmen'}</button>${f?`<button type="button" class="btn d" data-fdel="${esc(m.id)}" data-confirm="Gesichtsdaten von ${n}" aria-label="Gesicht von ${n} löschen">✕</button>`:''}</div>`}).join('')}
+  <div class="tb"><button type="button" class="btn" id="fTest" ${faceReady()?'':'disabled style="opacity:.4"'}>Jetzt testen</button>${Object.keys(Faces.data).length?'<button type="button" class="btn d" id="fDelAll" data-confirm="Alle Gesichtsdaten">Alle Gesichter löschen</button>':''}</div>
+  <p class="note">Freiwillig für jede Person. Gespeichert werden nur Zahlenwerte, kein Foto. Sie bleiben auf diesem Gerät und kommen weder in die Sicherung noch in die Synchronisation. Belohnungen und Einstellungen brauchen weiter die Eltern-PIN, denn Geschwister können verwechselt werden.</p>`:''}
+  ${sub('Danach')}${optRows(rest)}
+  ${FACE_OK?sub('Kamera')+optRows(['fSecs','fStrict','fAsk','fPrev']):''}`}
+function bindFace(){if(!$('#fTest'))return;$('#fTest').onclick=()=>faceScan(true);
+  $$('[data-fadd]').forEach(b=>b.onclick=async()=>{const id=b.dataset.fadd,v=await faceEnroll(mem(id).name,id);if(!v||!S.members[id])return;faceSet(id,{v:v.v,at:v.at});toast('Gesicht von '+mem(id).name+' gespeichert');if(v.twin)notify('Ähnliche Gesichter',v.twin,'warn',{ms:12000})});
+  $$('[data-fdel]').forEach(b=>b.onclick=()=>{faceSet(b.dataset.fdel,null);toast('Gesicht gelöscht')});
+  $('#fDelAll')&&($('#fDelAll').onclick=()=>{Faces.data={};Faces.save();faceClear();toast('Alle Gesichter gelöscht')})}
 function faceStart(){if(!FACE_OK)return;Faces.load();document.addEventListener('visibilitychange',()=>{if(document.hidden)faceStop()});setTimeout(()=>{if(faceReady())faceLib().catch(()=>{})},4000)}
 window.__pmfStop=()=>faceStop();
 
 /* ====== Familie & Einstellungen ====== */
+/* Inhalt eines Themas: Optionen aus OPTS plus alles, was nur auf dieser Seite geht */
+function secBody(id){const c=cfg();switch(id){
+  case'general':return optSection(id)+`<div class="tb"><button type="button" class="btn" data-act="full">Vollbild</button><button class="btn d" id="sReset">Anzeige zurücksetzen</button></div>`;
+  case'photos':return`<p class="note">Ein Foto oder viele: Mehrere Fotos wechseln sich ab, mit „Nur dieses“ bleibt ein Bild fest stehen. Anzeige als Hintergrund und/oder als Bilderrahmen.${isArtifact&&ASSETS?' Fotos werden in deinem Claude-Artifact gespeichert und erscheinen auf allen Geräten.':isArtifact?' Hochladen geht nur für Bearbeiter des Artifacts.':' Fotos werden auf diesem Gerät gespeichert.'}</p>
+  <div class="tb"><label class="btn p" style="cursor:pointer">Fotos hinzufügen<input type="file" id="phIn" accept="image/*" multiple class="hide"></label>${O('aPhotoOne')?'<button class="btn" id="phAll">Wieder alle zeigen</button>':''}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${photoList().length||!O('aPhotoOne')?'':''}${(Object.values(S.photos||{}).filter(p=>p.url).concat(localPhotos)).map(p=>`<div style="background:var(--soft);border-radius:14px;overflow:hidden;${O('aPhotoOne')===p.id?'outline:3px solid var(--acc)':''}"><img src="${esc(p.url)}" alt="" style="width:100%;height:110px;object-fit:cover;display:block"><div style="display:flex;gap:4px;padding:6px"><button class="btn" data-pone="${esc(p.id)}" style="flex:1;min-height:38px;padding:6px;font-size:13px">${O('aPhotoOne')===p.id?'✓ Nur dieses':'Nur dieses'}</button><button class="btn d" data-pdel="${esc(p.id)}" style="min-height:38px;padding:6px 10px;font-size:13px" aria-label="Foto löschen">✕</button></div></div>`).join('')}</div>
+  ${optSection(id)}`;
+  case'cal':return optSection(id)+`<div class="sec">Google Kalender</div>${gBlock()}`;
+  case'face':return faceBlock();
+  case'loc':return locBlock()+(O('lOn')?`<div class="sec">Anzeige</div>${optSection(id,['lOn'])}`:'');
+  case'faith':return optSection(id);
+  case'prayer':return prayerBlock()+`<div class="sec">Berechnung und Anzeige</div>${optSection(id,['prMosque','prCity'])}`;
+  case'notes':return optSection(id)+actRow(id)+(canNotify()?`<div class="sec">Benachrichtigungen aufs Gerät</div><div class="tb"><button class="btn" id="nPerm">${Notification.permission==='granted'?'✓ Erlaubt':'Benachrichtigungen erlauben'}</button><span class="note">Zeigt Hinweise als Systemmeldung, wenn PlanMyFamily im Hintergrund offen ist. Bei ganz geschlossener App braucht es die Server-Funktion (V3).</span></div>`:'');
+  case'pin':return`<div class="r2"><label class="l">${c.pin?'Neue PIN (leer = PIN entfernen)':'PIN festlegen'}<input id="sPin" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="l">&nbsp;<button type="button" class="btn" id="sPinSave">PIN speichern</button></label></div>
+  ${optSection(id)}`;
+  case'data':return`<div class="note">${Store.mode==='claude'?'Läuft als Claude-Artifact: Alle Geräte, auf denen du (oder eingeladene Familienmitglieder) diese Seite bei claude.ai öffnest, sind automatisch live synchron.':Store.mode==='sb'?'Verbunden mit deiner Supabase-Datenbank – alle angemeldeten Geräte sind live synchron.':'Daten liegen nur auf diesem Gerät. Für Sync zwischen Tablet und Handys unten Supabase verbinden.'}</div>
+  ${isArtifact?'':sbBlock()}
+  <div class="sec">Sicherung</div>
+  <div class="tb"><button class="btn" id="sExp">Daten kopieren (JSON)</button><button class="btn" id="sImp">Daten einfügen …</button></div>`;
+  default:return optSection(id)+actRow(id)}}
 function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').innerHTML='<div class="list"><p>Dieser Bereich ist mit der Eltern-PIN geschützt.</p><button class="btn p" id="unl" style="align-self:start">Entsperren</button></div>';$('#unl').onclick=()=>guard(render);return}
   let h=`<div class="list"><div class="sec" style="margin-top:0">Familie</div>
   <label class="l">Familienname<input id="sFam" value="${esc(c.family||'')}" placeholder="z. B. Kalkan"></label>
@@ -1543,51 +1588,17 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   <button class="btn" id="mAdd" style="align-self:start">+ Person hinzufügen</button>
   <p class="note">Profilbild: Person antippen → „Foto aufnehmen“ oder „Bild wählen“. Das Bild wird klein und quadratisch gespeichert.</p>
 
-  <div class="sec">Anzeige & Funktionen</div>
-  <p class="note">Jedes Element lässt sich hier einstellen – oder direkt in jeder Ansicht oben über „⚙ Anpassen“. Einstellungen mit „nur dieses Gerät“ gelten nur hier (z. B. Tablet laut, Handy leise), alle anderen für die ganze Familie.</p>
-  ${OPTS.filter(([id])=>optVisible(id)).map(([id,t])=>`<details class="cfgd" data-sec="${id}"${openSecs.has(id)?' open':''}><summary>${esc(t)}</summary><div class="list">${optSection(id)}</div></details>`).join('')}
-  <div class="tb"><button type="button" class="btn" id="sTest">Klingelton testen</button><button class="btn" id="sFull">Vollbild</button><button class="btn d" id="sReset">Anzeige zurücksetzen</button></div>
-
-  <div class="sec" id="photoSec">Fotos fürs Ruhebild</div>
-  <p class="note">Ein Foto oder viele: Mehrere Fotos wechseln sich ab, mit „Nur dieses“ bleibt ein Bild fest stehen. Anzeige als Hintergrund und/oder als Bilderrahmen-Widget unter Anpassen → Ruhebild.${isArtifact&&ASSETS?' Fotos werden in deinem Claude-Artifact gespeichert und erscheinen auf allen Geräten.':isArtifact?' Hochladen geht nur für Bearbeiter des Artifacts.':' Fotos werden auf diesem Gerät gespeichert.'}</p>
-  <div class="tb"><label class="btn p" style="cursor:pointer">Fotos hinzufügen<input type="file" id="phIn" accept="image/*" multiple class="hide"></label>${O('aPhotoOne')?'<button class="btn" id="phAll">Wieder alle zeigen</button>':''}<button class="btn" id="phBg">${O('aPhotoBg')?'Hintergrund: an':'Als Hintergrund: aus'}</button></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${photoList().length||!O('aPhotoOne')?'':''}${(Object.values(S.photos||{}).filter(p=>p.url).concat(localPhotos)).map(p=>`<div style="background:var(--card);border-radius:14px;overflow:hidden;${O('aPhotoOne')===p.id?'outline:3px solid var(--acc)':''}"><img src="${esc(p.url)}" alt="" style="width:100%;height:110px;object-fit:cover;display:block"><div style="display:flex;gap:4px;padding:6px"><button class="btn" data-pone="${esc(p.id)}" style="flex:1;min-height:38px;padding:6px;font-size:13px">${O('aPhotoOne')===p.id?'✓ Nur dieses':'Nur dieses'}</button><button class="btn d" data-pdel="${esc(p.id)}" style="min-height:38px;padding:6px 10px;font-size:13px" aria-label="Foto löschen">✕</button></div></div>`).join('')}</div>
-
-  <div class="sec">🕊 Glaube &amp; Religion</div>
-  <p class="note">Optionale Module – nur sichtbar, wenn eingeschaltet. Weitere Module (z. B. für christliche oder jüdische Feiertage und Gebetszeiten) können später dazukommen.</p>
-  <div class="row"><span class="tx"><b>🕌 Islamische Gebetszeiten</b><small>Gebetszeiten, Gebetsalarme (auch mit eigener MP3), Moschee/Mawaqit, Hijri-Datum, Gebete als Aufgaben</small></span><button type="button" class="sw" role="switch" aria-checked="${!!O('prOn')}" data-ok="prOn" aria-label="Modul Islamische Gebetszeiten"></button></div>
-  ${O('prOn')?`<div class="sec" id="prSec">🕌 Islamische Gebetszeiten</div>${prayerBlock()}`:''}
-
-  <div class="sec" id="locSec">Ortung – Wo ist wer</div>
-  ${locBlock()}
-
-  <div class="sec">👋 „Wer bist du?“ beim Antippen</div>
-  <div class="row"><span class="tx"><b>Beim Antippen des Ruhebilds nach der Person fragen</b><small>${faceReady()&&O('fWake')?'Ruht gerade, weil die Gesichtserkennung eingeschaltet ist':'Statt der Gesichtserkennung: Person auswählen, dann öffnet sich die App für sie'}</small></span><button type="button" class="sw" role="switch" aria-checked="${!!O('askWho')}" data-ok="askWho" aria-label="Beim Antippen nach der Person fragen"></button></div>
-  ${FACE_OK?`<div class="sec" id="faceSec">🙂 Gesichtserkennung</div>${faceBlock()}`:''}
-
-  <div class="sec">Eltern-PIN</div>
-  <div class="r2"><label class="l">${c.pin?'Neue PIN (leer = PIN entfernen)':'PIN festlegen (schützt die Einstellungen; unter Allgemein auch das Bearbeiten)'}<input id="sPin" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="l">&nbsp;<button type="button" class="btn" id="sPinSave">PIN speichern</button></label></div>
-
-  ${!isArtifact&&'Notification' in window?`<div class="sec">Benachrichtigungen aufs Gerät</div><div class="tb"><button class="btn" id="nPerm">${Notification.permission==='granted'?'✓ Erlaubt':'Benachrichtigungen erlauben'}</button><span class="note">Zeigt Hinweise als Systemmeldung, wenn PlanMyFamily im Hintergrund offen ist. Bei ganz geschlossener App braucht es die Server-Funktion (V3).</span></div>`:''}
-  <div class="sec">Synchronisation</div>
-  <div class="note">${Store.mode==='claude'?'Läuft als Claude-Artifact: Alle Geräte, auf denen du (oder eingeladene Familienmitglieder) diese Seite bei claude.ai öffnest, sind automatisch live synchron.':Store.mode==='sb'?'Verbunden mit deiner Supabase-Datenbank – alle angemeldeten Geräte sind live synchron.':'Daten liegen nur auf diesem Gerät. Für Sync zwischen Tablet und Handys unten Supabase verbinden.'}</div>
-  ${isArtifact?'':sbBlock()}
-
-  <div class="sec" id="gSec">Google Kalender</div>${gBlock()}
-
-  <div class="sec">Sicherung</div>
-  <div class="tb"><button class="btn" id="sExp">Daten kopieren (JSON)</button><button class="btn" id="sImp">Daten einfügen …</button></div>
+  <p class="note">Jedes Thema steht hier genau einmal, mit allem, was dazugehört. Die Optionen gibt es auch in jeder Ansicht oben über „⚙ Anpassen“. Einstellungen mit „nur dieses Gerät“ gelten nur hier (z. B. Tablet laut, Handy leise), alle anderen für die ganze Familie.</p>
+  ${SEC_GROUPS.map(([t,ids])=>`<div class="sec">${esc(t)}</div>${ids.filter(optVisible).map(id=>id==='faith'?secBody(id):`<details class="cfgd" data-sec="${id}"${openSecs.has(id)?' open':''}><summary>${esc(secTitle(id))}</summary><div class="list">${secBody(id)}</div></details>`).join('')}`).join('')}
   </div>`;
   $('#view').innerHTML=h;
   $('#sFam').onchange=e=>setCfg({family:e.target.value.trim()});
   $$('[data-em]').forEach(b=>b.onclick=()=>editMember(b.dataset.em));$$('[data-mup]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mup,-1));$$('[data-mdn]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mdn,1));$$('[data-school]').forEach(b=>b.onclick=()=>editSchool(b.dataset.school));$('#mAdd').onclick=()=>editMember(null);
-  $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));$('#phBg').onclick=()=>{setO('aPhotoBg',!O('aPhotoBg'))};
+  $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));
   $$('[data-pone]').forEach(b=>b.onclick=()=>setO('aPhotoOne',O('aPhotoOne')===b.dataset.pone?'':b.dataset.pone));$$('[data-pdel]').forEach(b=>b.onclick=()=>delPhoto(b.dataset.pdel));
   bindPrayer();bindLoc();bindFace();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
-  bindOpts($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
-  $('#sTest').onclick=()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)};
+  bindOpts($('#view'));bindActs($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
   $('#sReset').onclick=()=>{Object.keys(OMAP).forEach(k=>{if(OMAP[k].scope==='dev')delete dev[k]});saveDev();setCfg({ui:{}});toast('Anzeige zurückgesetzt')};
-  $('#sFull').onclick=()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}};
   $('#sPinSave').onclick=()=>{setCfg({pin:$('#sPin').value.trim()||null});pinOk=Date.now();toast('PIN gespeichert')};
   $('#sExp').onclick=async()=>{const d={};COLLS.forEach(c=>d[c]=S[c]);try{await navigator.clipboard.writeText(JSON.stringify(d));toast('In die Zwischenablage kopiert')}catch{openDlg(`<h2>Sicherung</h2><textarea rows="10">${esc(JSON.stringify(d))}</textarea><div class="da"><button class="btn p" value="cancel">Schließen</button></div>`,()=>{})}};
   $('#sImp').onclick=()=>openDlg(`<h2>Daten einfügen</h2><p class="note">Ersetzt gleichnamige Einträge. Füge eine zuvor kopierte Sicherung ein.</p><textarea id="impT" rows="8"></textarea><div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Einfügen</button></div>`,()=>{try{const d=JSON.parse($('#impT').value);COLLS.forEach(c=>Object.entries(d[c]||{}).forEach(([k,v])=>Store.set(c,k,v)));toast('Eingefügt')}catch{toast('Keine gültige Sicherung');return false}});
@@ -1631,10 +1642,9 @@ function prayerBlock(){const pt=prayerTimes(new Date(new Date().setHours(0,0,0,0
   <div class="note"><b>Heute:</b> ${PKEYS.map(k=>`${esc(pName(k))} ${pt[k]}`).join(' · ')}${adj.src?`<br>Abgeglichen mit: ${esc(adj.src)}`:''}</div>
   <details class="cfgd" data-sec="prAdj"${openSecs.has('prAdj')?' open':''}><summary>Minuten anpassen (an den Kalender der Moschee)</summary><div class="list"><p class="note">Plus = später, minus = früher. Wird bei „Mit Zeiten der Moschee abgleichen“ automatisch gesetzt.</p><div class="r2">${PKEYS.map(k=>`<label class="l">${esc(pName(k))}<input type="number" data-padj="${k}" value="${+adj[k]||0}" min="-60" max="60"></label>`).join('')}</div><button type="button" class="btn" id="prAdjSave" style="align-self:start">Minuten speichern</button></div></details>
   <details class="cfgd" data-sec="prTask"${openSecs.has('prTask')?' open':''}><summary>Gebete als Aufgaben</summary><div class="list">${prayerTasksBlock()}</div></details>
-  <details class="cfgd" data-sec="prAl"${openSecs.has('prAl')?' open':''}><summary>⏰ Gebetsalarme</summary><div class="list">${prAlarmBlock()}</div></details>
-  <p class="note">Methode, Asr, Vollbild-Alarm und Freitagsgebet: ⚙ Anpassen → Islamische Gebetszeiten.</p>`:''}`}
+  <details class="cfgd" data-sec="prAl"${openSecs.has('prAl')?' open':''}><summary>⏰ Gebetsalarme</summary><div class="list">${prAlarmBlock()}</div></details>`:''}`}
 let mwLastRes=[],mwLastQ='';
-function bindPrayer(){bindPrAlarms();if(!$('#prSec'))return;
+function bindPrayer(){bindPrAlarms();if(!$('#prMq'))return;
   $('#mwGo')&&($('#mwGo').onclick=async()=>{const q=$('#mwQ').value.trim();if(!q&&isArtifact)return;mwLastQ=q;openSecs.add('prMw');$('#mwRes').innerHTML='<p class="note">Suche auf Mawaqit …</p>';try{mwLastRes=await mwSearch(q);if(!mwLastRes.length)throw new Error('Keine Moschee gefunden');render()}catch(e){$('#mwRes').innerHTML=`<p class="note" style="color:#e03131">${esc(e.message||e)}</p>`}});
   $('#mwLGo')&&($('#mwLGo').onclick=()=>{openSecs.add('prMw');mwUseLink($('#mwL').value)});
   $('#mwQ')&&($('#mwQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#mwGo').click()}});
@@ -1672,7 +1682,7 @@ function locBlock(){const on=O('lOn'),c=LS.get('ha',{})||{},fail=LS.get('haLastF
    ${mems().map(m=>`<label class="l">${esc(m.name)}: Person oder Tracker in HA<input data-hamap="${esc(m.id)}" value="${esc(c.map?.[m.id]||'')}" placeholder="z. B. person.${esc(nrm(m.name))} (leer = nicht über HA)"></label>`).join('')}
    <div class="r2"><label class="l">Findmykids-Meldungen: Sensor „Letzte Benachrichtigung“<input id="haN" value="${esc(c.notif||'')}" placeholder="z. B. sensor.pixel_8_last_notification"></label><label class="l">Paketname von Findmykids (optional)<input id="haP" value="${esc(c.pkg||'')}" placeholder="aus der App-Info, z. B. org.findmykids…"></label></div>
    <div class="tb"><button type="button" class="btn p" id="haSave">Speichern &amp; testen</button>${haErr?`<span style="color:#e03131">${esc(haErr)}</span>`:''}</div>`}</div></details>`:''}`}
-function bindLoc(){if(!$('#locSec'))return;$('#nfAcc')&&($('#nfAcc').onclick=()=>NATIVE.openNotificationAccess());$('#nfFlt')&&($('#nfFlt').onchange=e=>{NATIVE.setNotifFilter(e.target.value);toast('Gespeichert')});$$('[data-setloc]').forEach(b=>b.onclick=()=>{const [mid,z]=b.dataset.setloc.split('|');setPlace(mid,z,'manual')});
+function bindLoc(){if(!$('#view [data-sec=loc]'))return;$('#nfAcc')&&($('#nfAcc').onclick=()=>NATIVE.openNotificationAccess());$('#nfFlt')&&($('#nfFlt').onchange=e=>{NATIVE.setNotifFilter(e.target.value);toast('Gespeichert')});$$('[data-setloc]').forEach(b=>b.onclick=()=>{const [mid,z]=b.dataset.setloc.split('|');setPlace(mid,z,'manual')});
   const zs=()=>{const Z=zones().map(z=>({...z}));$$('[data-zi]').forEach(i=>{if(Z[+i.dataset.zi])Z[+i.dataset.zi][i.dataset.zf]=i.value.trim()});return Z};
   $('#zAdd')&&($('#zAdd').onclick=()=>setCfg({zones:[...zs(),{id:'z'+uid(),n:'Neuer Ort',i:'📍',a:''}]}));$('#zSave')&&($('#zSave').onclick=()=>{setCfg({zones:zs().filter(z=>z.n)});toast('Orte gespeichert')});
   $$('[data-zdel]').forEach(b=>b.onclick=()=>{const Z=zs();Z.splice(+b.dataset.zdel,1);setCfg({zones:Z})});
@@ -1794,9 +1804,9 @@ function voiceWhy(r){r=String(r||'');if(!NATIVE)return'';
 /* „Mikrofon prüfen“: trennt Mikrofon, Rechte und Spracherkennung voneinander */
 function micCheck(){const out=$('#micOut');if(!out)return;let i={};try{i=JSON.parse(NATIVE.micInfo())}catch{}
   const line=(ok,t)=>`<div style="padding:4px 0">${ok?'✅':'❌'} ${esc(t)}</div>`;
-  $('#cfgM').disabled=true;out.innerHTML='<b>Bitte jetzt 3 Sekunden laut sprechen …</b>';
+  $('#dlg [data-act=mic]').disabled=true;out.innerHTML='<b>Bitte jetzt 3 Sekunden laut sprechen …</b>';
   const t=setTimeout(()=>window.__pmfMic(-1),8000);
-  window.__pmfMic=p=>{clearTimeout(t);window.__pmfMic=null;if(!out.isConnected)return;$('#cfgM').disabled=false;
+  window.__pmfMic=p=>{clearTimeout(t);window.__pmfMic=null;if(!out.isConnected)return;$('#dlg [data-act=mic]').disabled=false;
     out.innerHTML=line(i.app,i.app?'PlanMyFamily darf das Mikrofon benutzen':'PlanMyFamily darf das Mikrofon nicht benutzen')
       +line(p>=300,p<0?'Das Mikrofon lässt sich nicht öffnen – vielleicht benutzt es gerade eine andere App':p<300?`Es kommt fast kein Ton an (Pegel ${p})`:`Das Mikrofon liefert Ton (Pegel ${p})`)
       +line(!!i.service,i.service?'Spracherkennung: '+i.service:'Keine Spracherkennung gefunden – bitte die Google-App installieren oder aktivieren')
@@ -1954,7 +1964,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
     if(o.type==='bool')v=v===true||/^(true|an|ja|ein|1)$/i.test(String(v));else if(o.type==='sel'){if(!(String(v) in o.opts))throw new Error(o.label+': ungültiger Wert');if(typeof o.def==='number')v=+v}else if(o.type==='num')v=Math.max(o.opts[0],Math.min(o.opts[1],+v));
     undo.push(['opt',a.key,O(a.key)]);setO(a.key,v);return`${o.label}: ${o.type==='bool'?(v?'an':'aus'):o.type==='sel'?o.opts[v]:v}`}
   case'add_exam':{const who=whoIds(a.who)[0];if(!who)throw new Error('Prüfung: für welches Kind?');if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Prüfung ohne Datum');const id=uid();Store.set('exams',id,{who,date:a.date,subject:a.subject||'Prüfung',kind:a.kind||'Klausur',time:a.time||'',note:a.note||'',learned:{}});undo.push(['exams',id,null]);return`${a.kind||'Klausur'} ${a.subject} für ${mem(who)?.name} am ${parse(a.date).toLocaleDateString('de-DE')}`}
-  case'set_place':{if(!O('lOn'))throw new Error('Ortung ist ausgeschaltet (Anpassen → Ortung)');const who=whoIds(a.who)[0];if(!who)throw new Error('Für wen?');const z=zones().find(z=>z.id===a.zone)||matchZone(String(a.zone));if(!z)throw new Error('Ort unbekannt');undo.push(['places',who,S.places[who]?{...S.places[who]}:null]);setPlace(who,z.id,'voice');return`${mem(who)?.name}: ${z.i} ${z.n}`}
+  case'set_place':{if(!O('lOn'))throw new Error('Ortung ist ausgeschaltet (Familie → Ortung)');const who=whoIds(a.who)[0];if(!who)throw new Error('Für wen?');const z=zones().find(z=>z.id===a.zone)||matchZone(String(a.zone));if(!z)throw new Error('Ort unbekannt');undo.push(['places',who,S.places[who]?{...S.places[who]}:null]);setPlace(who,z.id,'voice');return`${mem(who)?.name}: ${z.i} ${z.n}`}
   case'add_shopping':{const its=(a.items||[]).map(x=>typeof x==='string'?{title:x}:x).filter(x=>x.title);if(!its.length)throw new Error('Was soll auf die Liste?');its.forEach(x=>{const id=addShop(x.title,x.qty);if(id)undo.push(['shop',id,null])});return'Einkaufsliste: '+its.map(x=>(x.qty?x.qty+' ':'')+x.title).join(', ')}
   case'check_shopping':{const ts=(a.titles||[]).map(nrm);let n=0;Object.values(S.shop).forEach(x=>{if(!x.done&&ts.some(t=>nrm(x.title).includes(t)||t.includes(nrm(x.title)))){undo.push(['shop',x.id,{...x}]);Store.set('shop',x.id,{...x,done:true,doneAt:Date.now()});n++}});return n+' Dinge abgehakt'}
   case'add_meal':{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Essen ohne Datum');const sl=mealSlots().includes(a.slot)?a.slot:mealSlots().slice(-1)[0];const k=a.date+'_'+sl;undo.push(['meals',k,S.meals[k]?{...S.meals[k]}:null]);Store.set('meals',k,{date:a.date,slot:sl,title:a.title,ingredients:a.ingredients||[]});return`${SLOTN[sl]} ${parse(a.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}: ${a.title}`}

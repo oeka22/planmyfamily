@@ -30,9 +30,9 @@ Bei jeder neuen Version reicht es, `index.html` (bzw. geänderte Dateien) hochzu
 
 ## 3. Einrichten in der App
 - **Gerät zuordnen:** oben auf das Personen-Symbol → „Alle (gemeinsames Gerät)“.
-- **Google Kalender:** Familie → Google Kalender → „Zugriff auf Kalender erlauben“ → Kalender einschalten, Personen zuordnen, Zielkalender wählen.
+- **Google Kalender:** Familie → Kalender → „Zugriff auf Kalender erlauben“ → Kalender einschalten, Personen zuordnen, Zielkalender wählen.
 - **Findmykids:** Findmykids-Eltern-App auf dem Tablet installieren und mit deinem Konto anmelden. Dann Familie → Ortung → „Ortung verwenden“ → „Zugriff erlauben“ → PlanMyFamily einschalten.
-- **Sync mit den Handys:** Familie → Synchronisation → Supabase (siehe EINRICHTUNG.md, Abschnitt 2). Ohne Supabase bleiben die Daten nur auf dem Tablet.
+- **Sync mit den Handys:** Familie → Synchronisation & Sicherung → Supabase (siehe EINRICHTUNG.md, Abschnitt 2). Ohne Supabase bleiben die Daten nur auf dem Tablet.
 - **Ausrichtung:** ⚙ Anpassen → Allgemein → Ausrichtung (Quer-/Hochformat wird gesperrt).
 - **Kiosk:** Home-Taste drücken → „PlanMyFamily“ → „Immer“. Dann startet PlanMyFamily statt des normalen Startbildschirms,
   auch nach dem Einschalten. Zurück zum normalen Startbildschirm: Android-Einstellungen → Apps → Standard-Apps → Startbildschirm.
