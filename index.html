@@ -25,7 +25,7 @@ input,select,textarea{font-size:16px;padding:10px 12px;border:1.5px solid var(--
 .btn.p{background:var(--acc);color:#fff}.btn.d{background:transparent;color:#d6336c}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.seg.ttabs button{flex:none}@media(max-width:560px){.seg.ttabs button{padding-left:9px;padding-right:9px;font-size:13.5px}}
+.seg.ttabs{max-width:100%;overflow-x:auto}.seg.ttabs button{flex:none}@media(max-width:560px){.seg.ttabs button{padding-left:9px;padding-right:9px;font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -540,6 +540,7 @@ const OPTS=[
   ['kStars','Sterne-System','bool',true,null,'fam','Aus = keine Punkte in Heute, Familie und Editor'],
   ['kIcons','Symbole bei Aufgaben','bool',true,null,'fam'],
   ['kStd','Standardaufgaben anbieten','bool',true,null,'fam','Fertige Liste unter „Aufgaben“, nur noch Personen antippen'],
+  ['kHist','Verlauf anbieten','bool',true,null,'fam','Unter „Aufgaben“ nachsehen, wer an welchem Tag was erledigt hat (letzte 60 Tage)'],
  ]],
  ['voice','Sprache',[
   ['vOn','Sprachassistent-Knopf anzeigen','bool',true,null,'fam'],
@@ -878,8 +879,8 @@ function vBoard(){const ns=notesSorted();
 const RICONS=['📱','🎮','📺','🍦','🍕','🎬','⚽','🎁','💶','🛝','🌙','🧸'];
 const spent=m=>Object.values(S.redeem).filter(r=>r.who===m).reduce((a,r)=>a+(+r.cost||0),0);
 const stars=m=>points(m)-spent(m);
-const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
-function bindTabs(){$$('[data-ttab]').forEach(b=>b.onclick=()=>{tasksTab=b.dataset.ttab;render()})}
+const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}${O('kHist')?`<button data-ttab="hist" aria-pressed="${tasksTab==='hist'}">Verlauf</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
+function bindTabs(){$$('[data-ttab]').forEach(b=>b.onclick=()=>{tasksTab=b.dataset.ttab;if(tasksTab==='hist')histDay=null;render()})}
 function vRewards(){const rw=Object.values(S.rewards).sort((a,b)=>a.cost-b.cost),kids=mems().filter(m=>m.today!==false);
   let h=`<div class="tb">${tasksTabs()}<button class="btn p" id="rwAdd">+ Belohnung</button></div>
   <div class="cols" style="margin-bottom:18px">${kids.map(m=>`<div class="col" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3><small><span class="pts" style="font-size:18px">★ ${stars(m.id)}</span> verfügbar</small></div></div></div>`).join('')}</div>
@@ -1259,7 +1260,25 @@ function vStd(){const ms=mems().filter(m=>m.today!==false);let h=`<div class="tb
   ['morning','day','evening'].forEach(r=>{h+=`<div class="sec">${RT[r]}</div>`+Object.keys(STD).filter(k=>((stdTask(k)||stdNew(k)).routine||'day')===r).map(k=>{const t=stdTask(k)||stdNew(k);
     return`<div class="row" style="flex-wrap:wrap">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx" style="min-width:200px"><b>${esc(t.title)}</b><small>${esc(repLabel(t))}${t.rotate?' · wechselt':''}</small></span><div class="picks t">${ms.map(m=>`<button type="button" data-std="${k}" data-m="${esc(m.id)}" aria-pressed="${(t.who||[]).includes(m.id)}" style="border-left:5px solid ${esc(m.color)}">${esc(m.name)}</button>`).join('')}</div></div>`}).join('')});
   $('#view').innerHTML=h+'</div>';$$('[data-std]').forEach(b=>b.onclick=()=>stdToggle(b.dataset.std,b.dataset.m));bindCommon();bindTabs()}
-function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
+/* Verlauf: wer hat an welchem Tag was erledigt. Quelle sind die Haken (t.done), sie bleiben 60 Tage gespeichert */
+const HIST=60;let histDay=null;
+const day0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+function histItems(m,d){const s=ymd(d),out=[];
+  Object.values(S.tasks).forEach(t=>{const ts=t.done?.[dkey(t,d,m)],on=!!ts&&(t.repeat!=='once'||(t.date||ymd(new Date(ts)))===s);
+    if(on)out.push({t,ts,done:true});else if(!ts&&(t.repeat!=='once'||t.date)&&taskDue(t,d)&&assignees(t,d).includes(m)&&wkOpen(t,d,m))out.push({t,done:false})});
+  Object.values(S.exams).forEach(e=>{if(e.who===m&&e.learned?.[s])out.push({title:'Lernen: '+e.subject,icon:'📚',ts:e.learned[s],done:true})});
+  return out.map(x=>({...x,title:x.title||(x.t.prayer?pName(x.t.prayer):x.t.title),icon:x.icon||x.t.icon||'✔️',at:!x.done?'':ymd(new Date(x.ts))===s?hm(new Date(x.ts)):'nachgetragen'})).sort((a,b)=>b.done-a.done||(a.ts||0)-(b.ts||0)||a.title.localeCompare(b.title))}
+function histToggle(tid,m){const t=S.tasks[tid],d=histDay?parse(histDay):day0();if(!t)return;
+  (ymd(d)===ymd(day0())?f=>f():guard)(()=>{const on=isDone(t,d,m);openDlg(`<h2>${on?'Haken entfernen?':'Haken nachtragen?'}</h2><p style="margin:0">${esc(t.prayer?pName(t.prayer):t.title)} · ${esc(mem(m)?.name||'')} · ${esc(fmtDateL(d))}</p><div class="da"><button class="btn" value="cancel">Abbrechen</button><button class="btn p" value="ok">${on?'Entfernen':'Nachtragen'}</button></div>`,()=>{toggle(tid,m,d)})})}
+function vHist(){const d0=day0(),min=ymd(addD(d0,-HIST));if(!histDay||histDay>ymd(d0)||histDay<min)histDay=ymd(d0);const d=parse(histDay),now=histDay===ymd(d0);
+  let h=`<div class="tb">${tasksTabs()}</div><div class="tb"><button class="btn" data-hd="-1" aria-label="Tag zurück" ${histDay===min?'disabled':''}>‹</button><input type="date" id="hDate" value="${histDay}" min="${min}" max="${ymd(d0)}" aria-label="Tag wählen" style="width:auto"><button class="btn" data-hd="1" aria-label="Tag vor" ${now?'disabled':''}>›</button>${now?'':'<button class="btn" data-hd="0">Heute</button>'}<b class="f" style="font-size:20px">${esc(fmtDateL(d))}</b></div><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">`;
+  mems().filter(showCol).forEach(m=>{const it=histItems(m.id,d),n=it.filter(x=>x.done).length,p=it.reduce((a,x)=>a+(x.done&&x.t?x.t.points||0:0),0);
+    h+=`<section class="col" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3><small>${n} erledigt${O('kStars')&&p?` · <span class="pts">+${p} ★</span>`:''}</small></div></div>`+
+      [[true,''],[false,now?'Noch offen':'Nicht abgehakt']].map(([dn,g])=>{const l=it.filter(x=>x.done===dn);return l.length?(g?`<div class="grp">${g}</div>`:'')+l.map(x=>`<${x.t?`button data-ht="${esc(x.t.id)}" data-m="${esc(m.id)}"`:'div'} class="it">${O('kIcons')?`<span class="ic">${esc(x.icon)}</span>`:''}<span class="tx">${esc(x.title)}${x.at?`<small>${esc(x.at)}</small>`:''}</span><span class="ck"${dn?' style="background:var(--c)"':''}>${dn?CK:''}</span></${x.t?'button':'div'}>`).join(''):''}).join('')+(it.length?'':'<div class="empty">Keine Aufgaben an diesem Tag.</div>')+'</section>'});
+  $('#view').innerHTML=h+`</div><p class="note" style="max-width:920px;margin-top:16px">Tippe auf eine Aufgabe, um einen Haken nachzutragen oder zu entfernen. Der Verlauf reicht ${HIST} Tage zurück. Offene Aufgaben richten sich nach den heutigen Einstellungen, gelöschte Aufgaben erscheinen nicht mehr.</p>`;
+  $$('[data-hd]').forEach(b=>b.onclick=()=>{histDay=+b.dataset.hd?ymd(addD(d,+b.dataset.hd)):null;render()});$('#hDate').onchange=e=>{if(e.target.value){histDay=e.target.value;render()}};
+  $$('[data-ht]').forEach(b=>b.onclick=()=>histToggle(b.dataset.ht,b.dataset.m));bindCommon();bindTabs()}
+function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='hist'&&O('kHist'))return vHist();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
   ['morning','day','evening'].forEach(r=>{const g=ts.filter(t=>(t.routine||'day')===r).sort((a,b)=>a.title.localeCompare(b.title));if(!g.length)return;
     h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
   if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Unter „Standardaufgaben“ findest du eine fertige Liste.</p>';
@@ -1822,6 +1841,7 @@ ${meId()?`Es spricht gerade: ${mem(meId()).name} („ich“, „mir“, „mein�
 Termine nächste 31 Tage:\n${ev.join('\n')||'keine'}
 Aufgaben:\n${tasks.join('\n')||'keine'}
 Heutiger Stand:\n${today}
+Erledigt an den letzten 7 Tagen:\n${O('kHist')?[1,2,3,4,5,6,7].map(i=>{const x=addD(d0,-i);return ymd(x)+': '+(mems().map(m=>{const l=histItems(m.id,x).filter(y=>y.done);return l.length?m.name+': '+l.map(y=>y.title).join(', '):''}).filter(Boolean).join('; ')||'nichts')}).join('\n'):'ausgeschaltet'}
 Wetter ${O('wxCity')}: ${(WX()?.days||[]).slice(0,7).map(x=>`${x.date} ${WXN[x.code]||x.code} ${Math.round(x.tmin)}-${Math.round(x.tmax)}°C${x.rain!=null?' Regen '+x.rain+'%':''}`).join('; ')||'keine Daten'}
 Prüfungen: ${examsFor().filter(e=>e.date>=ymd(new Date())).map(e=>`${e.date} ${mem(e.who)?.name} ${e.kind} ${e.subject}`).join('; ')||'keine'}
 Stundenpläne: ${mems().filter(m=>S.school[m.id]?.lessons?.length).map(m=>m.name+': '+[1,2,3,4,5].map(dd=>WD[dd]+' '+S.school[m.id].lessons.filter(l=>+l.day===dd).map(l=>l.subject).join('/')).join(', ')).join(' | ')||'keine'}
@@ -1847,7 +1867,7 @@ Aktionen:
 {"type":"add_timer","minutes":Zahl,"label":"...","who":"Name oder null"}
 {"type":"add_alarm","time":"HH:MM","label":"...","days":[0-6] (leer = einmalig; Schultage = 1-5),"who":"Name oder null"}
 {"type":"set_option","key":"Schlüssel aus der Liste","value":Wert passend zum Typ}
-{"type":"navigate","view":"today|cal|tasks|time|set|ambient|widgets"} (widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
+{"type":"navigate","view":"today|cal|tasks|history|time|set|ambient|widgets","date":"YYYY-MM-DD (nur bei history)"} (history = Verlauf, wer an welchem Tag was erledigt hat; widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
 {"type":"weather_refresh"}
 {"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
 {"type":"prayer_alarm","prayers":["fajr"],"on":true,"before":0} (Gebetsalarm ein/aus, Minuten vorher)
@@ -1935,7 +1955,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'prayer_tasks':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const who=whoIds(a.who);const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PR_ROUT[k]);Object.values(S.tasks).filter(t=>t.prayer).forEach(t=>undo.push(['tasks',t.id,{...t}]));ks.forEach(k=>{if(!S.tasks['pr_'+k])undo.push(['tasks','pr_'+k,null])});applyPrayerTasks(who,ks,1);return who.length?`Gebete als Aufgaben für ${who.map(i=>mem(i)?.name).join(', ')}`:'Gebets-Aufgaben entfernt'}
   case'face_scan':{if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
-  case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
+  case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
     const ms=(who.length?who:assignees(t,day)).filter(m=>assignees(t,day).includes(m)&&!isDone(t,day,m)&&wkOpen(t,day,m));if(!ms.length)return`„${t.title}“ war schon erledigt`;
     undo.push(['tasks',t.id,{...t}]);ms.forEach(m=>toggle(t.id,m,day));return`„${t.title}“ erledigt für ${name(ms)}`}
@@ -1993,6 +2013,7 @@ function ruleParse(raw){const note=noteRun(raw);if(note)return note;const t=raw.
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
   if(/ruhe(modus|bild)|bildschirmschoner/.test(t))A.push({type:'navigate',view:'ambient'});
   else if(/wer bin ich|erkenn\S* mich|gesicht erkennen/.test(t))A.push({type:'face_scan'});
+  else if(/verlauf|was (hat|haben|habe) .*(gemacht|erledigt|geschafft)/.test(t))A.push({type:'navigate',view:'history',date:ymd(addD(new Date(),/vorgestern/.test(t)?-2:/gestern/.test(t)?-1:0))});
   else if(/widget/.test(t))A.push({type:'navigate',view:'widgets'});
   else if(/dunkel|dark|nachtmodus an/.test(t))A.push({type:'set_option',key:'theme',value:'dark'});
   else if(/hell(en)?\s*modus|hell machen|light/.test(t))A.push({type:'set_option',key:'theme',value:'light'});
