@@ -707,9 +707,10 @@ function toggleSub(tid,sid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t
 function tasksFor(m,d){const s=ymd(d);return Object.values(S.tasks).filter(t=>{if(!taskDue(t,d)||!assignees(t,d).includes(m)||!wkOpen(t,d,m))return false;if(t.repeat==='once'&&!t.date)return !t.done?.['x|'+m]||t.doneDay===s;return true})}
 function toggle(tid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{});
   const subs=t.subs||[];if(done[k]){delete done[k];subs.forEach(x=>delete done[k+'#'+x.id])}else{done[k]=Date.now();subs.forEach(x=>done[k+'#'+x.id]=done[k+'#'+x.id]||Date.now());if(O('tSound'))cheer();if(t.points&&O('kStars'))toast(`+${t.points} ★ für ${mem(m)?.name||''}`)}
-  const lim=ymd(addD(new Date(),-60));Object.keys(done).forEach(x=>{const dd=x.split('|')[0];if(dd!=='x'&&dd<lim)delete done[x]});
-  Store.set('tasks',tid,Object.assign({},t,{done,doneDay:ymd(d)}))}
-function points(m){let p=0;Object.values(S.tasks).forEach(t=>Object.keys(t.done||{}).forEach(k=>{if(k.endsWith('|'+m))p+=t.points||0}));return p+(mem(m)?.bonus||0)}
+  /* Haken älter als 60 Tage aufräumen, ihre Anzahl je Person in t.kept merken, damit die Sterne bleiben */
+  const lim=ymd(addD(new Date(),-60)),kept=Object.assign({},t.kept||{});Object.keys(done).forEach(x=>{const [dd,who]=x.split('|');if(dd!=='x'&&dd<lim){if(!who.includes('#'))kept[who]=(kept[who]||0)+1;delete done[x]}});
+  Store.set('tasks',tid,Object.assign({},t,{done,kept,doneDay:ymd(d)}))}
+function points(m){let p=0;Object.values(S.tasks).forEach(t=>{Object.keys(t.done||{}).forEach(k=>{if(k.endsWith('|'+m))p+=t.points||0});p+=(t.kept?.[m]||0)*(t.points||0)});return p+(mem(m)?.bonus||0)}
 function cheer(){try{beep([880,1320],.12)}catch{}}
 
 /* ====== Schule: Stundenplan & Prüfungen ====== */
