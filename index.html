@@ -134,7 +134,7 @@ header .clk{font-family:Fredoka;font-size:26px}
 <style>
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:start}
 .cols.fit{gap:clamp(6px,1vw,16px)}.cols.fit .col{container-type:inline-size;padding:clamp(6px,4cqi,14px)}
-@container (max-width:190px){.col .hd{flex-wrap:wrap;gap:6px}.col .hd h3{font-size:17px}.col .ring{width:36px;height:36px}.it{gap:6px;padding:8px 6px;min-height:50px}.it .ic{font-size:20px;width:24px}.it .tx{font-size:14px}.it .ck{width:26px;height:26px}.it.ev .tm{width:38px;font-size:13px}.grp{font-size:11.5px}.sub{font-size:13px;padding:5px 4px}}
+@container (max-width:190px){.col .hd{flex-wrap:wrap;gap:6px}.col .hd h3{font-size:17px}.col .ring{width:36px;height:36px}.it{gap:6px;padding:8px 6px;min-height:50px}.it .ic{font-size:20px;width:24px}.it .tx{font-size:14px}.it .ck{width:26px;height:26px}.itw{position:relative}.itw .it{align-items:flex-start;min-height:86px}.itw .pz{position:absolute;right:2px;bottom:4px;width:34px;height:34px;border-radius:10px;background:var(--card)}.it.ev .tm{width:38px;font-size:13px}.grp{font-size:11.5px}.sub{font-size:13px;padding:5px 4px}}
 @container (max-width:140px){.it .ic{display:none}.col .hd .av{width:32px;height:32px;font-size:14px}}
 [data-orient=portrait] .cols{gap:12px}
 .col{background:var(--card);border-radius:22px;padding:14px;border-top:6px solid var(--c);box-shadow:0 1px 0 var(--line)}
@@ -153,6 +153,9 @@ header .clk{font-family:Fredoka;font-size:26px}
 .it.done .ck{background:var(--c)}
 .it.ev{background:transparent;border:1.5px dashed var(--line);min-height:48px}
 .it.ev .tm{font-family:Fredoka;font-size:15px;color:var(--c);width:46px;flex:none}
+.itw{display:flex;gap:6px;margin-bottom:6px}.itw .it{flex:1;min-width:0;width:auto;margin-bottom:0}
+.pz{flex:none;width:44px;border-radius:14px;background:var(--soft);color:var(--mute);display:grid;place-items:center}.pz:active{transform:scale(.94)}
+.it.pzd{background:transparent;border:1.5px dashed var(--line)}.it.pzd .tx{color:var(--mute)}
 .empty{color:var(--mute);font-size:14px;padding:8px 4px}
 .pts{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:13px;color:#e8a100}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -353,13 +356,13 @@ const isArtifact=!NATIVE&&(/claude|anthropic|claudeusercontent/.test(location.ho
 const I18N={
  de:{'nav.today':'Heute','nav.cal':'Kalender','nav.tasks':'Aufgaben','nav.shop':'Einkauf','nav.meals':'Essen','nav.board':'Pinnwand','nav.time':'Timer','nav.info':'Infos','nav.set':'Familie','nav.amb':'Ruhebild','b.amb':'Ruhemodus','b.cfg':'⚙ Anpassen','tap':'Antippen zum Öffnen',
   'g.m':'Guten Morgen','g.d':'Hallo','g.e':'Guten Abend','g.n':'Gute Nacht','fam':'Familie {f}','r.morning':'Morgenroutine','r.day':'Tagsüber','r.evening':'Abendroutine','learn':'Lernen!','empty':'Heute nichts geplant.','alldone':'Alles erledigt ✓','pack':'Packen für morgen','school':'Schule','tomorrow':'Morgen','today':'Heute',
-  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen','f.look':'Wer ist da?','f.prep':'Kamera startet …','f.left':'Noch offen: {n}','f.all':'Alle zeigen','f.ask':'Wer bist du?','f.none':'Niemand erkannt','f.other':'Keiner davon','wk':'diese Woche','wk.must':'heute nötig'},
+  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen','f.look':'Wer ist da?','f.prep':'Kamera startet …','f.left':'Noch offen: {n}','f.all':'Alle zeigen','f.ask':'Wer bist du?','f.none':'Niemand erkannt','f.other':'Keiner davon','wk':'diese Woche','wk.must':'heute nötig','pz':'Pausiert','pz.b':'Pausieren','pz.par':'Eltern','pz.end':'Fertig','pz.day':'nur heute','pz.to':'bis {d}','pz.inf':'bis auf Weiteres'},
  tr:{'nav.today':'Bugün','nav.cal':'Takvim','nav.tasks':'Görevler','nav.shop':'Alışveriş','nav.meals':'Yemek','nav.board':'Pano','nav.time':'Zamanlayıcı','nav.info':'Bilgiler','nav.set':'Aile','nav.amb':'Ekran','b.amb':'Ekran modu','b.cfg':'⚙ Ayarlar','tap':'Açmak için dokun',
   'g.m':'Günaydın','g.d':'Merhaba','g.e':'İyi akşamlar','g.n':'İyi geceler','fam':'{f} Ailesi','r.morning':'Sabah rutini','r.day':'Gün içinde','r.evening':'Akşam rutini','learn':'Ders çalış!','empty':'Bugün plan yok.','alldone':'Hepsi tamam ✓','pack':'Yarın için çanta','school':'Okul','tomorrow':'Yarın','today':'Bugün',
-  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan','f.look':'Kim var?','f.prep':'Kamera açılıyor …','f.left':'Kalan: {n}','f.all':'Herkesi göster','f.ask':'Sen kimsin?','f.none':'Kimse tanınmadı','f.other':'Hiçbiri','wk':'bu hafta','wk.must':'bugün gerekli'},
+  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan','f.look':'Kim var?','f.prep':'Kamera açılıyor …','f.left':'Kalan: {n}','f.all':'Herkesi göster','f.ask':'Sen kimsin?','f.none':'Kimse tanınmadı','f.other':'Hiçbiri','wk':'bu hafta','wk.must':'bugün gerekli','pz':'Ara verildi','pz.b':'Ara ver','pz.par':'Ebeveyn','pz.end':'Bitti','pz.day':'yalnız bugün','pz.to':'{d} dahil','pz.inf':'süresiz'},
  en:{'nav.today':'Today','nav.cal':'Calendar','nav.tasks':'Tasks','nav.shop':'Shopping','nav.meals':'Meals','nav.board':'Board','nav.time':'Timer','nav.info':'Info','nav.set':'Family','nav.amb':'Screen','b.amb':'Screen mode','b.cfg':'⚙ Customize','tap':'Tap to open',
   'g.m':'Good morning','g.d':'Hello','g.e':'Good evening','g.n':'Good night','fam':'{f} family','r.morning':'Morning routine','r.day':'During the day','r.evening':'Evening routine','learn':'Study!','empty':'Nothing planned today.','alldone':'All done ✓','pack':'Pack for tomorrow','school':'School','tomorrow':'Tomorrow','today':'Today',
-  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem','f.look':'Who is there?','f.prep':'Camera is starting …','f.left':'Still open: {n}','f.all':'Show everyone','f.ask':'Who are you?','f.none':'Nobody recognised','f.other':'None of these','wk':'this week','wk.must':'needed today'}};
+  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem','f.look':'Who is there?','f.prep':'Camera is starting …','f.left':'Still open: {n}','f.all':'Show everyone','f.ask':'Who are you?','f.none':'Nobody recognised','f.other':'None of these','wk':'this week','wk.must':'needed today','pz':'Paused','pz.b':'Pause','pz.par':'Parents','pz.end':'Done','pz.day':'today only','pz.to':'until {d}','pz.inf':'until further notice'}};
 const meId=()=>{const m=faceId()||dev.me;return m&&S.members[m]?m:null};
 const lang=()=>(meId()&&mem(meId())?.lang)||O('uiLang')||'de';
 const L=(k,v={})=>String((I18N[lang()]||I18N.de)[k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
@@ -534,6 +537,8 @@ const OPTS=[
   ['tDoneBottom','Erledigte nach unten','bool',false,null,'fam'],
   ['tSubCollapse','Unteraufgaben einklappen, wenn erledigt','bool',true,null,'fam'],
   ['tWeek','Wochenstand bei Wochenaufgaben','bool',true,null,'fam','Zeigt z. B. „1/2 diese Woche“ und wann es heute nötig ist'],
+  ['tPause','Aufgaben pausieren (nur Eltern)','bool',true,null,'fam','Knopf neben dem Haken: heute auslassen oder Ferien. Braucht die Eltern-PIN. Aus = alle Pausen ruhen, die Aufgaben sind wieder da'],
+  ['tPauseShow','Pausierte Aufgaben allen zeigen','bool',false,null,'fam','Aus = nur Eltern sehen, was gerade pausiert ist'],
   ['tSound','Ton beim Abhaken','bool',true,null,'dev'],
   ['tCol','Spaltenbreite','sel',0,{0:'automatisch – alle Personen in einer Reihe',170:'schmal (umbrechen)',210:'normal (umbrechen)',260:'breit (umbrechen)'},'fam','Automatisch: Spalten passen sich an, so dass alle Personen nebeneinander stehen'],
  ]],
@@ -716,18 +721,29 @@ function taskDue(t,d){const s=ymd(d);if(t.start&&s<t.start)return false;
 function assignees(t,d){const w=t.who||[];if(!w.length)return[];if(t.rotate&&w.length>1){const n=t.repeat==='daily'?Math.floor((d-new Date(2024,0,1))/864e5):weekNo(d);return[w[((n%w.length)+w.length)%w.length]]}return w}
 const dkey=(t,d,m)=>(t.repeat==='once'?'x':ymd(d))+'|'+m;
 const isDone=(t,d,m)=>!!t.done?.[dkey(t,d,m)];
+/* Pause durch Eltern: t.pause = {Person: [{from,to}]}, beide Tage einschließlich, to null = bis auf Weiteres.
+   Beendete Pausen bleiben 60 Tage stehen, damit der Verlauf sie nicht als „nicht abgehakt“ zeigt */
+const pzRange=(t,d,m)=>{if(!O('tPause'))return null;const s=ymd(d);return(t.pause?.[m]||[]).find(r=>r.from<=s&&(!r.to||s<=r.to))||null};
+const pzOff=(t,d,m)=>!isDone(t,d,m)&&!!pzRange(t,d,m);
+const pzShort=s=>parse(s).toLocaleDateString(LOC[lang()]||'de-DE',{day:'2-digit',month:'2-digit'});
+const pzLabel=r=>!r.to?L('pz.inf'):r.to===ymd(new Date())?L('pz.day'):L('pz.to',{d:pzShort(r.to)});
+/* Neue Pause ab heute bis „to“ (null = offen); to===false beendet die laufende */
+function pzWith(t,ms,to){const n=new Date(),s=ymd(n),y=ymd(addD(n,-1)),lim=ymd(addD(n,-60)),pause={...(t.pause||{})};
+  ms.forEach(m=>{const l=(pause[m]||[]).filter(r=>r.from<s&&(!r.to||r.to>=lim)).map(r=>!r.to||r.to>=s?{...r,to:y}:r);if(to!==false)l.push({from:s,to});if(l.length)pause[m]=l;else delete pause[m]});return{...t,pause}}
 /* Wochenaufgabe (repeat 'perweek'): t.times-mal pro Woche (Mo–So), Tage egal, höchstens einmal am Tag. Bleibt jeden Tag stehen, bis die Zahl erreicht ist */
 const wkTimes=t=>Math.min(6,Math.max(1,Math.round(+t.times)||1));
 const wkDone=(t,d,m)=>{const mo=monday(d);let n=0;for(let i=0;i<7;i++)if(isDone(t,addD(mo,i),m))n++;return n};
 const wkOpen=(t,d,m)=>t.repeat!=='perweek'||isDone(t,d,m)||wkDone(t,d,m)<wkTimes(t);
-const wkMust=(t,d,m)=>!isDone(t,d,m)&&wkTimes(t)-wkDone(t,d,m)>=7-(d.getDay()+6)%7;
+/* Tage bis Sonntag, an denen die Aufgabe nicht pausiert ist */
+const wkLeft=(t,d,m)=>{let n=0;for(let i=(d.getDay()+6)%7,x=d;i<7;i++,x=addD(x,1))if(!pzRange(t,x,m))n++;return n};
+const wkMust=(t,d,m)=>!isDone(t,d,m)&&wkTimes(t)-wkDone(t,d,m)>=wkLeft(t,d,m);
 const wkHtml=(t,d,m)=>t.repeat==='perweek'&&O('tWeek')?`<small><b>${wkDone(t,d,m)}/${wkTimes(t)}</b> ${L('wk')}${wkMust(t,d,m)?` <b style="color:#e03131">${L('wk.must')}</b>`:''}</small>`:'';
 const isSubDone=(t,d,m,sid)=>!!t.done?.[dkey(t,d,m)+'#'+sid];
 function toggleSub(tid,sid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{}),sk=k+'#'+sid;
   if(done[sk])delete done[sk];else{done[sk]=Date.now();if(O('tSound'))beep([1046],.08)}
   const all=(t.subs||[]).every(x=>done[k+'#'+x.id]);if(all&&!done[k]){done[k]=Date.now();if(O('tSound'))cheer();toast(`„${t.title}“ komplett erledigt${t.points&&O('kStars')?' · +'+t.points+' ★':''}`)}else if(!all&&done[k])delete done[k];
   Store.set('tasks',tid,Object.assign({},t,{done,doneDay:ymd(d)}))}
-function tasksFor(m,d){const s=ymd(d);return Object.values(S.tasks).filter(t=>{if(!taskDue(t,d)||!assignees(t,d).includes(m)||!wkOpen(t,d,m))return false;if(t.repeat==='once'&&!t.date)return !t.done?.['x|'+m]||t.doneDay===s;return true})}
+function tasksFor(m,d){const s=ymd(d);return Object.values(S.tasks).filter(t=>{if(!taskDue(t,d)||!assignees(t,d).includes(m)||!wkOpen(t,d,m)||pzOff(t,d,m))return false;if(t.repeat==='once'&&!t.date)return !t.done?.['x|'+m]||t.doneDay===s;return true})}
 function toggle(tid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{});
   const subs=t.subs||[];if(done[k]){delete done[k];subs.forEach(x=>delete done[k+'#'+x.id])}else{done[k]=Date.now();subs.forEach(x=>done[k+'#'+x.id]=done[k+'#'+x.id]||Date.now());if(O('tSound'))cheer();if(t.points&&O('kStars'))toast(`+${t.points} ★ für ${mem(m)?.name||''}`)}
   /* Haken älter als 60 Tage aufräumen, ihre Anzahl je Person in t.kept merken, damit die Sterne bleiben */
@@ -1200,7 +1216,7 @@ async function wxUpdate(force){const city=O('wxCity');if(!city||wxBusy)return;co
     if(!data.days.length)throw new Error('keine Tage');
     Store.set('config','weather',{...data,city,fetched:Date.now(),trying:null})}
   catch(e){wxFail=Date.now();if(force)notify('Wetter nicht geladen',String(e?.message||e),'warn')}finally{wxBusy=false;changed()}}
-function showAmb(on){ambOn=on;if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){faceStop();if(faceWho){faceWho=null;changed()}renderAmb();wxUpdate()}}
+function showAmb(on){ambOn=on;if(on&&parentOn){parentOn=0;changed()}if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){faceStop();if(faceWho){faceWho=null;changed()}renderAmb();wxUpdate()}}
 function ambOpen(){showAmb(false);const sv=O('startView');if(sv!==view){view=sv;render()}}
 $('#amb').addEventListener('click',()=>{if(ambEditing)return;unlockAudio();wake();if(askWhoOn())return askWho();ambOpen();faceWake()});
 /* „Wer bist du?“ als Ersatz für die Gesichtserkennung: Das Ruhebild bleibt dahinter stehen, bis jemand gewählt hat */
@@ -1233,9 +1249,52 @@ const CK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f
 const RT={get morning(){return L('r.morning')},get day(){return L('r.day')},get evening(){return L('r.evening')}};
 function subHtml(t,d,m,dn){if(!t.subs?.length||(dn&&O('tSubCollapse')))return'';return`<div class="subs" style="--c:${esc(m.color)}">${t.subs.map(x=>{const sd=isSubDone(t,d,m.id,x.id);return`<button class="sub${sd?' done':''}" data-sub="${esc(t.id)}" data-sid="${esc(x.id)}" data-m="${esc(m.id)}" aria-pressed="${sd}"><span class="sck">${sd?'✓':''}</span><span>${esc(x.t)}</span></button>`}).join('')}</div>`}
 
+/* ====== Elternmodus: Aufgaben pausieren ======
+   Den Knopf sieht, wer als Elternteil erkannt bzw. gewählt ist oder über „🔒 Eltern“ die PIN eingegeben hat. Weil sich ein Kind
+   bei „Wer bist du?“ als Elternteil ausgeben kann, fragt jede Änderung zusätzlich die PIN ab (gilt 5 Minuten). */
+const PZ='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';
+let parentOn=0;const PARENT_MS=5*60000;
+const parentMe=()=>mem(meId())?.role==='eltern';
+const parentMode=()=>O('tPause')&&(parentMe()||Date.now()-parentOn<PARENT_MS);
+function pzGuard(fn){if(cfg().pin)return guard(fn);
+  openDlg(`<h2>Zuerst eine Eltern-PIN festlegen</h2><p style="margin:0">Damit nur ihr Eltern Aufgaben pausieren könnt, braucht die App eine PIN.</p><div class="da"><button class="btn" value="cancel">Abbrechen</button><button class="btn p" value="ok">PIN festlegen</button></div>`,()=>{setTimeout(()=>goSec('pin'),0)})}
+function parentToggle(){if(parentMode()){parentOn=0;pinOk=0;return changed()}
+  pinOk=0;pzGuard(()=>{parentOn=Date.now();setTimeout(changed,PARENT_MS+500);changed()})}
+/* Aufgaben, die für die Person noch anstehen können (ohne erledigte oder abgelaufene einmalige) */
+const pzTasks=m=>Object.values(S.tasks).filter(t=>(t.who||[]).includes(m)&&!(t.repeat==='once'&&(t.done?.['x|'+m]||(t.date&&t.date<ymd(new Date()))))).sort((a,b)=>a.title.localeCompare(b.title));
+/* Pausierte Aufgaben; all = auch die, die heute gar nicht dran wären */
+const pzList=(m,d,all)=>pzTasks(m).filter(t=>pzOff(t,d,m)&&(all||(taskDue(t,d)&&assignees(t,d).includes(m)&&wkOpen(t,d,m))));
+const pzChips=(ts,sel)=>ts.map(t=>`<button type="button" data-id="${esc(t.id)}" aria-pressed="${sel.includes(t.id)}">${O('kIcons')?esc(t.icon||'✔️')+' ':''}${esc(t.prayer?pName(t.prayer):t.title)}</button>`).join('');
+const pzWho=(ms,sel)=>`<div class="picks t" data-pick="pzw">${ms.map(m=>`<button type="button" data-id="${esc(m.id)}" aria-pressed="${sel.includes(m.id)}" style="border-left:5px solid ${esc(m.color)}">${esc(m.name)}</button>`).join('')}</div>`;
+/* Auswahl der Aufgaben passend zu den gewählten Personen; listOf(Person) liefert die Aufgaben */
+function pzBind(sel,listOf){let chosen=new Set(sel);const box=$('[data-pick=pzt]'),all=$('#pzAll');
+  const lab=()=>{const b=[...box.children];all.textContent=b.length&&b.every(x=>x.getAttribute('aria-pressed')==='true')?'Keine auswählen':'Alle auswählen'};
+  const draw=()=>{const ts=[...new Map(getPick('pzw').flatMap(listOf).map(t=>[t.id,t])).values()];box.innerHTML=pzChips(ts,[...chosen])||'<span class="empty">Keine Aufgaben</span>';bindPicks(['pzd']);lab()};
+  box.addEventListener('change',()=>{const on=getPick('pzt');[...box.children].forEach(b=>on.includes(b.dataset.id)?chosen.add(b.dataset.id):chosen.delete(b.dataset.id));lab()});
+  $('[data-pick=pzw]').addEventListener('change',draw);
+  all.onclick=()=>{const b=[...box.querySelectorAll('button')],on=!b.every(x=>x.getAttribute('aria-pressed')==='true');b.forEach(x=>x.setAttribute('aria-pressed',on));box.dispatchEvent(new Event('change'))};draw()}
+const PZ_LIST='<div style="display:flex;align-items:center;gap:10px"><label class="l" style="flex:1">Welche Aufgaben?</label><button type="button" class="btn" id="pzAll"></button></div><div class="picks t" data-pick="pzt"></div>';
+/* Ausgewählte Aufgaben für die gewählten Personen ändern; liefert die Anzahl oder false */
+function pzSave(to,ok){const who=getPick('pzw'),ids=getPick('pzt');if(!who.length){toast('Bitte mindestens eine Person wählen');return false}
+  let n=0;ids.forEach(id=>{const t=S.tasks[id],ms=who.filter(m=>(t?.who||[]).includes(m)&&ok(t,m));if(ms.length){n++;Store.set('tasks',id,pzWith(t,ms,to))}});
+  if(!n){toast('Bitte mindestens eine Aufgabe wählen');return false}return n}
+/* o: tasks (Kennungen), who (Personen), dur day|week|date|open, to (Datum) */
+function pzDlg(o){const n=new Date(),s=ymd(n),sun=ymd(addD(monday(n),6)),dur=o.dur||'day',ms=mems().filter(m=>pzTasks(m.id).length);
+  openDlg(`<h2>Aufgaben pausieren</h2><label class="l">Für wen?</label>${pzWho(ms,o.who)}
+  <label class="l">Wie lange?</label><div class="picks t" data-pick="pzd">${[['day','Nur heute auslassen'],...(sun===s?[]:[['week','Bis Sonntag']]),['date','Ferien bis …'],['open','Bis auf Weiteres']].map(([k,x])=>`<button type="button" data-id="${k}" aria-pressed="${k===dur}">${x}</button>`).join('')}</div>
+  <label class="l" id="pzDW">Letzter Tag der Pause<input type="date" id="pzD" min="${s}" value="${esc(o.to||ymd(addD(n,14)))}"></label>
+  ${PZ_LIST}<p class="note" style="margin:0">Pausierte Aufgaben verschwinden aus „Heute“ und gelten im Verlauf nicht als verpasst. Danach kommen sie von selbst wieder. Wechselt eine Aufgabe zwischen den Kindern, springt niemand ein.</p>
+  <div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Pausieren</button></div>`,
+  ()=>{const k=getPick('pzd')[0];if(!k){toast('Bitte wählen, wie lange');return false}const to=k==='day'?s:k==='week'?sun:k==='open'?null:$('#pzD').value;if(to===''||(to&&to<s)){toast('Bitte ein Datum ab heute wählen');return false}
+    const c=pzSave(to,()=>true);if(c===false)return false;if(!parentMe())parentOn=Date.now();toast(`${c===1?'1 Aufgabe':c+' Aufgaben'} pausiert, ${pzLabel({to})}`)},
+  ()=>{pzBind(o.tasks,pzTasks);const up=()=>$('#pzDW').classList.toggle('hide',getPick('pzd')[0]!=='date');$('[data-pick=pzd]').addEventListener('change',up);up()})}
+function pzEndDlg(ids,who){const d=day0(),ms=mems().filter(m=>pzList(m.id,d,true).length);
+  openDlg(`<h2>Pause beenden</h2><label class="l">Für wen?</label>${pzWho(ms,who)}${PZ_LIST}<p class="note" style="margin:0">Die Aufgaben stehen ab heute wieder da.</p><div class="da"><button class="btn" value="cancel">Abbrechen</button><button class="btn p" value="ok">Pause beenden</button></div>`,
+  ()=>{const c=pzSave(false,(t,m)=>pzOff(t,d,m));if(c===false)return false;toast(c===1?'1 Aufgabe ist wieder da':c+' Aufgaben sind wieder da')},()=>pzBind(ids,m=>pzList(m,d,true)))}
+
 function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
-  const hol=holidays(d.getFullYear())[ymd(d)], allEv=eventsOn(d).filter(e=>!e.who?.length&&e.kind!=='hol');
-  let h=`<div class="banner">${faceId()?`<button class="btn" id="fAll" style="border-left:5px solid ${esc(memColor(faceId()))}">🙂 ${esc(mem(faceId()).name)} · ${L('f.all')}</button>`:''}${O('tBanner')&&hol?`<span class="pill">🎉 ${esc(hol)}</span>`:''}${(O('tBanner')?allEv:[]).map(e=>`<span class="pill" style="border-left:4px solid ${esc(evColor(e))}">${e.start?'<b>'+esc(e.start)+'</b> ':''}${esc(e.title)}</span>`).join('')}<button class="btn" data-addev="${ymd(d)}" style="margin-left:auto">${L('b.event')}</button><button class="btn p" data-addtask>${L('b.task')}</button></div><div class="cols${+O('tCol')?'':' fit'}" style="grid-template-columns:${+O('tCol')?`repeat(auto-fit,minmax(${+O('tCol')}px,1fr))`:`repeat(${Math.max(1,mems().filter(showCol).length)},minmax(0,1fr))`}">`;
+  const hol=holidays(d.getFullYear())[ymd(d)], allEv=eventsOn(d).filter(e=>!e.who?.length&&e.kind!=='hol'),pa=parentMode();
+  let h=`<div class="banner">${faceId()?`<button class="btn" id="fAll" style="border-left:5px solid ${esc(memColor(faceId()))}">🙂 ${esc(mem(faceId()).name)} · ${L('f.all')}</button>`:''}${O('tBanner')&&hol?`<span class="pill">🎉 ${esc(hol)}</span>`:''}${(O('tBanner')?allEv:[]).map(e=>`<span class="pill" style="border-left:4px solid ${esc(evColor(e))}">${e.start?'<b>'+esc(e.start)+'</b> ':''}${esc(e.title)}</span>`).join('')}${O('tPause')&&!parentMe()?`<button class="btn" id="paBtn" aria-pressed="${pa}">${pa?'🔓':'🔒'} ${L('pz.par')}${pa?' · '+L('pz.end'):''}</button>`:''}<button class="btn" data-addev="${ymd(d)}" style="margin-left:auto">${L('b.event')}</button><button class="btn p" data-addtask>${L('b.task')}</button></div><div class="cols${+O('tCol')?'':' fit'}" style="grid-template-columns:${+O('tCol')?`repeat(auto-fit,minmax(${+O('tCol')}px,1fr))`:`repeat(${Math.max(1,mems().filter(showCol).length)},minmax(0,1fr))`}">`;
   mems().filter(showCol).forEach(m=>{let ts=tasksFor(m.id,d);const done=ts.filter(t=>isDone(t,d,m.id)).length,total=ts.length,evs=O('tEvents')?eventsOn(d,new Set([m.id])).filter(e=>e.who?.includes(m.id)):[];
     if(O('tHideDone'))ts=ts.filter(t=>!isDone(t,d,m.id));if(O('tDoneBottom'))ts=ts.slice().sort((a,b)=>isDone(a,d,m.id)-isDone(b,d,m.id));
     h+=`<section class="col${m.id===faceId()&&O('fView')==='mark'?' me':''}" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3>${O('kStars')?`<small><span class="pts">★ ${stars(m.id)}</span></small>`:''}${O('lToday')?`<div>${placeChip(m.id)}</div>`:''}</div>${total&&O('tRing')?ringSvg(done/total,m.color):''}</div>`;
@@ -1245,11 +1304,13 @@ function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.g
     evs.forEach(e=>h+=`<button class="it ev" ${e.kind==='app'?`data-ev="${esc(e.id)}"`:''}><span class="tm">${esc(e.start||'')}</span><span class="tx">${esc(e.icon||'')} ${esc(e.title)}</span></button>`);
     const ptd=O('prOn')?prayerTimes(d):null;const tk=t=>t.prayer&&ptd?ptd[t.prayer]:'99';
     (O('tGroups')?['morning','day','evening']:['all']).forEach(r=>{const g=(r==='all'?ts:ts.filter(t=>(t.routine||'day')===r)).slice().sort((a,b)=>tk(a).localeCompare(tk(b)));if(!g.length)return;
-      h+=(r==='all'?'':`<div class="grp">${RT[r]}</div>`)+g.map(t=>{const dn=isDone(t,d,m.id);return`<button class="it${dn?' done':''}" data-tg="${esc(t.id)}" data-m="${esc(m.id)}" aria-pressed="${dn}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx">${esc(t.prayer?pName(t.prayer):t.title)}${t.prayer&&ptd?`<small>🕐 ${t.prayer==='dhuhr'&&d.getDay()===5&&O('prJumua')?O('prJumua')+' · '+pName('jumua'):ptd[t.prayer]}${O('prArabic')?' · '+PA[t.prayer]:''}</small>`:''}${wkHtml(t,d,m.id)}${t.rotate||(t.points&&O('kStars'))||t.subs?.length?'<small>'+(t.subs?.length?'<b>'+t.subs.filter(x=>isSubDone(t,d,m.id,x.id)).length+'/'+t.subs.length+'</b> ':'')+(t.points&&O('kStars')?'<span class="pts">+'+t.points+' ★</span> ':'')+(t.rotate?'wechselt '+(t.repeat==='daily'?'täglich':'wöchentlich'):'')+'</small>':''}</span><span class="ck">${dn?CK:''}</span></button>${subHtml(t,d,m,dn)}`}).join('')});
+      h+=(r==='all'?'':`<div class="grp">${RT[r]}</div>`)+g.map(t=>{const dn=isDone(t,d,m.id);return`${pa?'<div class="itw">':''}<button class="it${dn?' done':''}" data-tg="${esc(t.id)}" data-m="${esc(m.id)}" aria-pressed="${dn}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx">${esc(t.prayer?pName(t.prayer):t.title)}${t.prayer&&ptd?`<small>🕐 ${t.prayer==='dhuhr'&&d.getDay()===5&&O('prJumua')?O('prJumua')+' · '+pName('jumua'):ptd[t.prayer]}${O('prArabic')?' · '+PA[t.prayer]:''}</small>`:''}${wkHtml(t,d,m.id)}${t.rotate||(t.points&&O('kStars'))||t.subs?.length?'<small>'+(t.subs?.length?'<b>'+t.subs.filter(x=>isSubDone(t,d,m.id,x.id)).length+'/'+t.subs.length+'</b> ':'')+(t.points&&O('kStars')?'<span class="pts">+'+t.points+' ★</span> ':'')+(t.rotate?'wechselt '+(t.repeat==='daily'?'täglich':'wöchentlich'):'')+'</small>':''}</span><span class="ck">${dn?CK:''}</span></button>${pa?`<button class="pz" data-pz="${esc(t.id)}" data-m="${esc(m.id)}" aria-label="${esc(L('pz.b')+': '+(t.prayer?pName(t.prayer):t.title))}">${PZ}</button></div>`:''}${subHtml(t,d,m,dn)}`}).join('')});
+    if(pa||O('tPauseShow')){const pl=pzList(m.id,d,pa);if(pl.length)h+=`<div class="grp">${L('pz')}</div>`+pl.map(t=>`<${pa?`button data-pzx="${esc(t.id)}" data-m="${esc(m.id)}"`:'div'} class="it pzd">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx">${esc(t.prayer?pName(t.prayer):t.title)}<small>${esc(pzLabel(pzRange(t,d,m.id)))}</small></span></${pa?'button':'div'}>`).join('')}
     if(!total&&!evs.length&&!li.length)h+=`<div class="empty">${L('empty')}</div>`;else if(!ts.length&&!evs.length)h+=`<div class="empty">${L('alldone')}</div>`;
     h+='</section>'});
   $('#view').innerHTML=h+'</div>';
-  $('#fAll')&&($('#fAll').onclick=faceClear);
+  $('#fAll')&&($('#fAll').onclick=()=>{if(parentMe())parentOn=Date.now();faceClear()});
+  $('#paBtn')&&($('#paBtn').onclick=parentToggle);$$('[data-pz]').forEach(b=>b.onclick=()=>pzGuard(()=>pzDlg({tasks:[b.dataset.pz],who:[b.dataset.m]})));$$('[data-pzx]').forEach(b=>b.onclick=()=>pzGuard(()=>pzEndDlg([b.dataset.pzx],[b.dataset.m])));
   $$('[data-tg]').forEach(b=>b.onclick=()=>toggle(b.dataset.tg,b.dataset.m,d));$$('[data-learn]').forEach(b=>b.onclick=()=>toggleLearn(b.dataset.learn,d));$$('[data-sub]').forEach(b=>b.onclick=()=>toggleSub(b.dataset.sub,b.dataset.sid,b.dataset.m,d));$$('[data-pack]').forEach(b=>b.onclick=()=>togglePack(b.dataset.pack,b.dataset.item,addD(d,1)));
   bindCommon();}
 
@@ -1273,6 +1334,7 @@ function vCal(){if(!calMode)calMode=O('cView');const flt=calFilter,we=O('cWeeken
   bindCommon();if(S.gToken)gRefresh(false);if(O('cWeather'))wxUpdate()}
 
 function repLabel(t){return t.repeat==='daily'?'täglich':t.repeat==='days'?(t.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>WD[x]).join(', '):t.repeat==='weekly'?'jeden '+WDL[t.weekday??6]:t.repeat==='perweek'?wkTimes(t)+'× pro Woche, Tage egal':(t.date?'einmalig am '+parse(t.date).toLocaleDateString('de-DE'):'einmalig')}
+const pzInfo=t=>{const l=byOrder(t.who).map(m=>[mem(m)?.name,pzRange(t,new Date(),m)]).filter(x=>x[0]&&x[1]);return l.length?' · ⏸ '+l.map(([n,r])=>n+' '+pzLabel(r)).join(', '):''};
 let tasksTab='tasks';
 /* Standardaufgaben: Kennung → Titel, Symbol (aus ICONS), Tageszeit, Wiederholung (daily | Wochentage | {w:Wochentag} | {n:Anzahl pro Woche}) */
 const SCHULE=[1,2,3,4,5],VORABEND=[0,1,2,3,4];
@@ -1293,7 +1355,7 @@ const HIST=60;let histDay=null;
 const day0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 function histItems(m,d){const s=ymd(d),out=[];
   Object.values(S.tasks).forEach(t=>{const ts=t.done?.[dkey(t,d,m)],on=!!ts&&(t.repeat!=='once'||(t.date||ymd(new Date(ts)))===s);
-    if(on)out.push({t,ts,done:true});else if(!ts&&(t.repeat!=='once'||t.date)&&taskDue(t,d)&&assignees(t,d).includes(m)&&wkOpen(t,d,m))out.push({t,done:false})});
+    if(on)out.push({t,ts,done:true});else if(!ts&&(t.repeat!=='once'||t.date)&&taskDue(t,d)&&assignees(t,d).includes(m)&&wkOpen(t,d,m))out.push({t,done:false,pz:!!pzRange(t,d,m)})});
   Object.values(S.exams).forEach(e=>{if(e.who===m&&e.learned?.[s])out.push({title:'Lernen: '+e.subject,icon:'📚',ts:e.learned[s],done:true})});
   return out.map(x=>({...x,title:x.title||(x.t.prayer?pName(x.t.prayer):x.t.title),icon:x.icon||x.t.icon||'✔️',at:!x.done?'':ymd(new Date(x.ts))===s?hm(new Date(x.ts)):'nachgetragen'})).sort((a,b)=>b.done-a.done||(a.ts||0)-(b.ts||0)||a.title.localeCompare(b.title))}
 function histToggle(tid,m){const t=S.tasks[tid],d=histDay?parse(histDay):day0();if(!t)return;
@@ -1302,13 +1364,13 @@ function vHist(){const d0=day0(),min=ymd(addD(d0,-HIST));if(!histDay||histDay>ym
   let h=`<div class="tb">${tasksTabs()}</div><div class="tb"><button class="btn" data-hd="-1" aria-label="Tag zurück" ${histDay===min?'disabled':''}>‹</button><input type="date" id="hDate" value="${histDay}" min="${min}" max="${ymd(d0)}" aria-label="Tag wählen" style="width:auto"><button class="btn" data-hd="1" aria-label="Tag vor" ${now?'disabled':''}>›</button>${now?'':'<button class="btn" data-hd="0">Heute</button>'}<b class="f" style="font-size:20px">${esc(fmtDateL(d))}</b></div><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">`;
   mems().filter(showCol).forEach(m=>{const it=histItems(m.id,d),n=it.filter(x=>x.done).length,p=it.reduce((a,x)=>a+(x.done&&x.t?x.t.points||0:0),0);
     h+=`<section class="col" style="--c:${esc(m.color)}"><div class="hd">${avatar(m)}<div><h3>${esc(m.name)}</h3><small>${n} erledigt${O('kStars')&&p?` · <span class="pts">+${p} ★</span>`:''}</small></div></div>`+
-      [[true,''],[false,now?'Noch offen':'Nicht abgehakt']].map(([dn,g])=>{const l=it.filter(x=>x.done===dn);return l.length?(g?`<div class="grp">${g}</div>`:'')+l.map(x=>`<${x.t?`button data-ht="${esc(x.t.id)}" data-m="${esc(m.id)}"`:'div'} class="it">${O('kIcons')?`<span class="ic">${esc(x.icon)}</span>`:''}<span class="tx">${esc(x.title)}${x.at?`<small>${esc(x.at)}</small>`:''}</span><span class="ck"${dn?' style="background:var(--c)"':''}>${dn?CK:''}</span></${x.t?'button':'div'}>`).join(''):''}).join('')+(it.length?'':'<div class="empty">Keine Aufgaben an diesem Tag.</div>')+'</section>'});
+      [[true,''],[false,now?'Noch offen':'Nicht abgehakt'],[false,L('pz'),true]].map(([dn,g,pz])=>{const l=it.filter(x=>x.done===dn&&!!x.pz===!!pz);return l.length?(g?`<div class="grp">${g}</div>`:'')+l.map(x=>`<${x.t?`button data-ht="${esc(x.t.id)}" data-m="${esc(m.id)}"`:'div'} class="it">${O('kIcons')?`<span class="ic">${esc(x.icon)}</span>`:''}<span class="tx">${esc(x.title)}${x.at?`<small>${esc(x.at)}</small>`:''}</span><span class="ck"${dn?' style="background:var(--c)"':''}>${dn?CK:''}</span></${x.t?'button':'div'}>`).join(''):''}).join('')+(it.length?'':'<div class="empty">Keine Aufgaben an diesem Tag.</div>')+'</section>'});
   $('#view').innerHTML=h+`</div><p class="note" style="max-width:920px;margin-top:16px">Tippe auf eine Aufgabe, um einen Haken nachzutragen oder zu entfernen. Der Verlauf reicht ${HIST} Tage zurück. Offene Aufgaben richten sich nach den heutigen Einstellungen, gelöschte Aufgaben erscheinen nicht mehr.</p>`;
   $$('[data-hd]').forEach(b=>b.onclick=()=>{histDay=+b.dataset.hd?ymd(addD(d,+b.dataset.hd)):null;render()});$('#hDate').onchange=e=>{if(e.target.value){histDay=e.target.value;render()}};
   $$('[data-ht]').forEach(b=>b.onclick=()=>histToggle(b.dataset.ht,b.dataset.m));bindCommon();bindTabs()}
 function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='hist'&&O('kHist'))return vHist();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
   ['morning','day','evening'].forEach(r=>{const g=ts.filter(t=>(t.routine||'day')===r).sort((a,b)=>a.title.localeCompare(b.title));if(!g.length)return;
-    h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
+    h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}${esc(pzInfo(t))}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
   if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Unter „Standardaufgaben“ findest du eine fertige Liste.</p>';
   $('#view').innerHTML=h+'</div>';$$('[data-et]').forEach(b=>b.onclick=()=>editTask(b.dataset.et));bindCommon();bindTabs()}
 
@@ -1855,7 +1917,7 @@ const toDay=x=>typeof x==='number'?x:DAYMAP[nrm(x).slice(0,2)];
 
 function agContext(){const n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate());const ev=[];
   for(let i=0;i<31;i++){const d=addD(d0,i);eventsOn(d).forEach(e=>{if(e.kind!=='hol'||i<14)ev.push(`${ymd(d)} ${e.start||'ganztägig'}${e.end?'-'+e.end:''} ${e.title}${e.who?.length?' ('+e.who.map(w=>mem(w)?.name).join(', ')+')':''}${e.kind==='g'?' [Google]':''}`)})}
-  const tasks=Object.values(S.tasks).map(t=>`${t.title}${t.subs?.length?' ['+t.subs.map(x=>x.t).join('; ')+']':''} | ${repLabel(t)} | ${(t.who||[]).map(w=>mem(w)?.name).join(', ')}${t.rotate?' (Rotation)':''}`);
+  const tasks=Object.values(S.tasks).map(t=>`${t.title}${t.subs?.length?' ['+t.subs.map(x=>x.t).join('; ')+']':''} | ${repLabel(t)} | ${(t.who||[]).map(w=>mem(w)?.name).join(', ')}${t.rotate?' (Rotation)':''}${pzInfo(t)}`);
   const today=mems().map(m=>m.name+': '+tasksFor(m.id,d0).map(t=>t.title+(isDone(t,d0,m.id)?' ✓':' offen')).join(', ')).join('\n');
   const opts=Object.values(OMAP).map(o=>`${o.k} (${o.label}; ${o.type}${o.opts&&o.type==='sel'?': '+Object.entries(o.opts).map(([a,b])=>a+'='+b).join(', '):o.type==='num'?' '+o.opts.join('-'):''}) aktuell=${JSON.stringify(O(o.k))}`).join('\n');
   return `Heute: ${fmtDate(n)}, ${hm(n)} Uhr (${ymd(n)}). Zeitzone Europe/Berlin.
@@ -1909,6 +1971,8 @@ Aktionen:
 Arzttermine (Kinderarzt, Zahnarzt, U-Untersuchung …) als add_event mit klarem Titel wie „Kinderarzt U7 Semá“ oder „Zahnarzt Elyas“; Bestätigung fragt die App selbst – frag NICHT „soll ich eintragen?“, sondern liefere die Aktion.
 Widgets im Ruhebild ein/aus über set_option (aClock, aDate, aGreet, aFam, aWeather, aEvents, aTimers, aCount, aPhotoW, aPhotoBg).
 {"type":"complete_task","title":"Titel einer heutigen Aufgabe","who":"Name"}
+{"type":"pause_task","titles":["Titel"],"all":false,"who":["Name"],"until":"YYYY-MM-DD letzter Tag, heutiges Datum = nur heute auslassen, null = bis auf Weiteres"} (Aufgaben ignorieren, auslassen oder Ferien; all true = alle Aufgaben der Personen; die App öffnet ein Fenster mit Eltern-PIN zum Bestätigen)
+{"type":"resume_task","titles":["Titel"],"all":false,"who":["Name"]} (Pause oder Ferien beenden)
 {"type":"stop_timers"}
 {"type":"delete_task","title":"..."} / {"type":"delete_event","title":"...","date":"YYYY-MM-DD"} (werden erst nach Bestätigung ausgeführt)
 Regeln: Relative Angaben (morgen, nächsten Freitag, in 2 Stunden) in konkrete Daten umrechnen. "Dunkelmodus" = set_option theme dark. "Schrift größer" = nächste Stufe von scale. Fragen (z. B. "Was steht morgen an?") nur mit reply beantworten, actions leer. Fehlen Pflichtangaben (z. B. Dauer eines Timers, Datum eines Termins, für wen), stelle EINE kurze Rückfrage mit ask:true und führe noch nichts aus; die nächste Nachricht ist die Antwort darauf – kombiniere sie mit dem Verlauf. Optionale Angaben nicht erfragen (Timer ohne Person = für alle). Keine Aktion erfinden, die nicht verlangt wurde.`;
@@ -1924,7 +1988,7 @@ async function agRun(text){if(agBusy)return;
     else res=ruleParse(text)}
   catch(e){res={actions:[],reply:e?.code==='not_granted'?'Ohne Zustimmung kann ich keine Sätze verstehen. Einfache Befehle gehen trotzdem.':'Das hat gerade nicht geklappt. Bitte nochmal versuchen.'};if(e?.code==='not_granted')SAMPLE=null}
   agBusy=false;
-  const needs=a=>O('vConfirm')==='all'?!['navigate','set_option','weather_refresh','add_shopping','check_shopping'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
+  const needs=a=>O('vConfirm')==='all'?!['navigate','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
   const acts=res.actions||[];if(acts.some(needs)){agPending={res,actions:acts};const q=acts.map(confirmText).join(' und ');const out=$('#agOut');
     out.innerHTML=`<div class="msg"></div><div class="tb"><button class="btn p" id="agYes">Ja, eintragen</button><button class="btn" id="agNo">Nein</button></div>`;out.querySelector('.msg').textContent=q;
     $('#agYes').onclick=()=>{const p=agPending;agPending=null;try{TTS?.stop();speechSynthesis.cancel()}catch{}Voice.stop();agShowResult(p.res,p.actions,'',true)};$('#agNo').onclick=()=>{agPending=null;agFollow=false;Voice.stop();out.innerHTML='<div class="msg">Okay, nichts eingetragen.</div>'};
@@ -1982,6 +2046,10 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
     const ms=(who.length?who:assignees(t,day)).filter(m=>assignees(t,day).includes(m)&&!isDone(t,day,m)&&wkOpen(t,day,m));if(!ms.length)return`„${t.title}“ war schon erledigt`;
     undo.push(['tasks',t.id,{...t}]);ms.forEach(m=>toggle(t.id,m,day));return`„${t.title}“ erledigt für ${name(ms)}`}
+  case'pause_task':case'resume_task':{if(!O('tPause'))throw new Error('Das Pausieren ist ausgeschaltet (Einstellungen → Heute)');const end=a.type==='resume_task',d=day0(),s=ymd(d),of=m=>end?pzList(m,d,true):pzTasks(m);
+    let who=whoIds(a.who).filter(m=>of(m).length);const all=who.length?who:mems().map(m=>m.id).filter(m=>of(m).length),ids=a.all?all.flatMap(of).map(t=>t.id):(a.titles||[a.title]).filter(Boolean).map(findTask).filter(Boolean).map(t=>t.id);
+    if(!who.length)who=all.filter(m=>of(m).some(t=>ids.includes(t.id)));if(!ids.length||!who.length)throw new Error(end?'Dazu ist gerade nichts pausiert':'Welche Aufgabe soll ich pausieren? Bitte den Namen der Aufgabe dazusagen');
+    const to=/^\d{4}-\d{2}-\d{2}$/.test(a.until||'')&&a.until>=s?a.until:null;Voice.close();$('#micFab').classList.remove('live');ag.classList.add('hide');pzGuard(()=>end?pzEndDlg(ids,who):pzDlg({tasks:ids,who,dur:a.dur||(!to?'open':to===s?'day':'date'),to:to===s?null:to}));return'Bitte im Fenster bestätigen'}
   case'add_subtask':{const t=findTask(a.task);if(!t)throw new Error('Aufgabe „'+a.task+'“ nicht gefunden');undo.push(['tasks',t.id,{...t}]);const add=(a.titles||[a.title]).filter(Boolean).map(x=>({id:uid(),t:String(x)}));Store.set('tasks',t.id,{...t,subs:[...(t.subs||[]),...add]});return`${add.length} Unteraufgabe(n) zu „${t.title}“`}
   case'complete_subtask':{const t=findTask(a.task);if(!t)throw new Error('Aufgabe nicht gefunden');const k=nrm(a.sub),x=(t.subs||[]).find(x=>nrm(x.t).includes(k)||k.includes(nrm(x.t)));if(!x)throw new Error('Unteraufgabe nicht gefunden');const d=new Date(),day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const ms=whoIds(a.who).length?whoIds(a.who):assignees(t,day);undo.push(['tasks',t.id,{...t}]);ms.forEach(m=>{if(!isSubDone(t,day,m,x.id))toggleSub(t.id,x.id,m,day)});return`„${x.t}“ erledigt`}
   case'stop_timers':{Object.values(S.timers).forEach(t=>{undo.push(['timers',t.id,{...t}]);Store.del('timers',t.id)});return'Alle Timer gestoppt'}
@@ -2030,19 +2098,23 @@ function noteRun(raw){
   const n=noteParse(raw);if(!n)return null;if(n.type==='navigate')return{actions:[n],reply:'Hier ist die Pinnwand.'};
   if(!n.text){agNote=n;return{actions:[],reply:'Was soll auf dem Zettel stehen?',ask:true}}
   return{actions:[n],reply:noteReply(n)}}
+const PZ_RE=/pausier|\bpause\b|\bferien(modus)?\b|ignorier|auslassen|überspring|\baussetzen/;
 function ruleParse(raw){const note=noteRun(raw);if(note)return note;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
   if(/ruhe(modus|bild)|bildschirmschoner/.test(t))A.push({type:'navigate',view:'ambient'});
   else if(/wer bin ich|erkenn\S* mich|gesicht erkennen/.test(t))A.push({type:'face_scan'});
+  else if(PZ_RE.test(t)&&!/termin|timer|wecker|minute|stunde|aufgabe[^:]*:/.test(t)){const n=' '+nrm(raw)+' ',titles=Object.values(S.tasks).filter(x=>n.includes(nrm(x.title))).map(x=>x.title),who=mems().filter(m=>n.includes(' '+nrm(m.name)+' ')).map(m=>m.name),fer=/ferien/.test(t),end=/beend|vorbei|zu ?ende|aufheben|fortsetzen/.test(t),s=ymd(new Date());
+    let u=/heute/.test(t)?s:dateOf();if(u&&u<s)u=ymd(new Date(parse(u).getFullYear()+1,parse(u).getMonth(),parse(u).getDate()));if(!who.length&&/kinder/.test(t))who.push('Kinder');
+    A.push({type:end?'resume_task':'pause_task',titles,all:!titles.length&&(fer||end||/alle/.test(t)),who,until:u,...(u||end?{}:{dur:fer?'date':'day'})});return{actions:A,reply:'Bitte im Fenster bestätigen.'}}
   else if(/verlauf|was (hat|haben|habe) .*(gemacht|erledigt|geschafft)/.test(t))A.push({type:'navigate',view:'history',date:ymd(addD(new Date(),/vorgestern/.test(t)?-2:/gestern/.test(t)?-1:0))});
   else if(/widget/.test(t))A.push({type:'navigate',view:'widgets'});
   else if(/dunkel|dark|nachtmodus an/.test(t))A.push({type:'set_option',key:'theme',value:'dark'});
   else if(/hell(en)?\s*modus|hell machen|light/.test(t))A.push({type:'set_option',key:'theme',value:'light'});
   else if(/schrift.*(größer|groß)/.test(t))A.push({type:'set_option',key:'scale',value:({100:115,115:130,130:150,150:150})[O('scale')]});
   else if(/schrift.*(kleiner|normal)/.test(t))A.push({type:'set_option',key:'scale',value:({150:130,130:115,115:100,100:100})[O('scale')]});
-  else if(/timer/.test(t)&&/(stopp|aus|beend|lösch)/.test(t))A.push({type:'stop_timers'});
+  else if(/timer/.test(t)&&/(stopp|(^|[^p])aus|beend|lösch)/.test(t))A.push({type:'stop_timers'});
   else if(/timer|stell.*(minute|stunde)/.test(t)){const m=t.match(/(\d+|[a-zäöüß]+)\s*(minute|min|stunde|sekunde)/);const n=m?num(m[1]):null;if(n){const mul=/stunde/.test(m[2])?60:/sekunde/.test(m[2])?1/60:1;const lab=(t.match(/(?:minuten?|stunden?)\s+(?:für\s+)?(.+)$/)||[])[1]||'';{const L=lab.replace(/^für\s+/,'').trim();A.push({type:'add_timer',minutes:n*mul,label:L.charAt(0).toUpperCase()+L.slice(1)})}}}
   else if(/wecker/.test(t)){const m=t.match(/(\d{1,2})(?::(\d{2}))?\s*uhr|um\s+(\d{1,2})(?::(\d{2}))?/);if(m){const h=m[1]||m[3],mi=m[2]||m[4]||'00';A.push({type:'add_alarm',time:pad(h)+':'+mi,label:'',days:/schultag|wochentag|werktag/.test(t)?[1,2,3,4,5]:/jeden tag|täglich/.test(t)?[0,1,2,3,4,5,6]:[]})}}
   else if(/(gehe|geh|zeig|öffne|wechsel).*(kalender|heute|aufgaben|timer|wecker|familie|einstellung|ruhebild)/.test(t)){const v=t.match(/(kalender|heute|aufgaben|timer|wecker|familie|einstellung|ruhebild)/)[1];A.push({type:'navigate',view:{kalender:'cal',heute:'today',aufgaben:'tasks',timer:'time',wecker:'time',familie:'set',einstellung:'set',ruhebild:'ambient'}[v]})}
