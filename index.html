@@ -157,6 +157,9 @@ header .clk{font-family:Fredoka;font-size:26px}
 .pz{position:absolute;right:13px;top:47px;width:26px;height:26px;border-radius:50%;border:2px solid var(--mute);color:var(--mute);display:grid;place-items:center}
 .pz::after{content:"";position:absolute;top:-3px;right:-12px;bottom:-9px;left:-12px}.pz:active{transform:scale(.9)}
 .pzr{display:block;width:100%;text-align:left;color:var(--mute);font-size:13px;font-weight:700;padding:10px 4px;min-height:40px}
+.gbar{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--c) 22%,transparent);overflow:hidden;margin-top:5px}.gbar i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.it .tx small.gl{display:inline-block;width:100%}@container (max-width:140px){.it .tx small.gl{font-size:11px}}
+.gp{display:block;margin-top:8px;font-size:15px}.gp b{font-weight:800}
 .empty{color:var(--mute);font-size:14px;padding:8px 4px}
 .pts{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:13px;color:#e8a100}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -352,7 +355,7 @@ let clockText=d=>hm(d);
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const LS={get(k,f){try{const v=localStorage.getItem('fh.'+k);return v==null?f:JSON.parse(v)}catch{return f}},set(k,v){try{localStorage.setItem('fh.'+k,JSON.stringify(v))}catch{}}};
 const toast=(t,k='ok')=>notify(t,'',k,{ms:2600,small:true});
-const ICONS=['🦷','🛏️','👕','🎒','📚','🍽️','🧺','🗑️','🐱','🪴','🚿','🧹','🧽','🛒','🥣','💊','🕌','📖','⚽','🎹','🧸','🚗','✏️','⭐'];
+const ICONS=['🦷','🛏️','👕','🎒','📚','🍽️','🧺','🗑️','🐱','🪴','🚿','🧹','🧽','🛒','🥣','💊','🕌','📖','⚽','🎹','🧸','🚗','✏️','🎯','🌙','⭐'];
 const COLORS=['#3b82f6','#e64980','#9c36b5','#f08c00','#12b886','#e0a800','#e03131','#495057'];
 const NATIVE=window.AndroidPMF||null;
 const isArtifact=!NATIVE&&(/claude|anthropic|claudeusercontent/.test(location.hostname)||!!window.claude);
@@ -361,13 +364,13 @@ const isArtifact=!NATIVE&&(/claude|anthropic|claudeusercontent/.test(location.ho
 const I18N={
  de:{'nav.today':'Heute','nav.cal':'Kalender','nav.tasks':'Aufgaben','nav.shop':'Einkauf','nav.meals':'Essen','nav.board':'Pinnwand','nav.time':'Timer','nav.info':'Infos','nav.set':'Familie','nav.amb':'Ruhebild','b.amb':'Ruhemodus','b.cfg':'⚙ Anpassen','tap':'Antippen zum Öffnen',
   'g.m':'Guten Morgen','g.d':'Hallo','g.e':'Guten Abend','g.n':'Gute Nacht','fam':'Familie {f}','r.morning':'Morgenroutine','r.day':'Tagsüber','r.evening':'Abendroutine','learn':'Lernen!','empty':'Heute nichts geplant.','alldone':'Alles erledigt ✓','pack':'Packen für morgen','school':'Schule','tomorrow':'Morgen','today':'Heute',
-  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen','f.look':'Wer ist da?','f.prep':'Kamera startet …','f.left':'Noch offen: {n}','f.all':'Alle zeigen','f.ask':'Wer bist du?','f.none':'Niemand erkannt','f.other':'Keiner davon','wk':'diese Woche','wk.must':'heute nötig','pz':'Entfernt','pz.b':'Entfernen','pz.back':'{n} entfernt · zurückholen','pz.on':'Elternmodus an','pz.par':'Eltern','pz.end':'Fertig','pz.day':'nur heute','pz.to':'bis {d}','pz.inf':'bis auf Weiteres'},
+  'w.next':'Als Nächstes','w.weather':'Wetter','w.exams':'Prüfungen','w.where':'Wo ist wer','w.count':'Countdown','w.meal':'Heute essen wir','w.board':'Pinnwand','w.shop':'Einkaufsliste','w.due':'Fristen','w.timer':'Timer','open':'offen','free':'frei','done':'alles erledigt ✓','b.event':'+ Termin','b.task':'+ Aufgabe','noev':'Keine Termine in nächster Zeit','stars':'Sterne','rewards':'Belohnungen','redeem':'Einlösen','f.look':'Wer ist da?','f.prep':'Kamera startet …','f.left':'Noch offen: {n}','f.all':'Alle zeigen','f.ask':'Wer bist du?','f.none':'Niemand erkannt','f.other':'Keiner davon','wk':'diese Woche','wk.must':'heute nötig','goal':'<b>Noch {n}</b> von {t} Tagen','goal.s':'<b>Noch {n}</b> Tage','goal.1':'<b>Noch 1</b> Tag','goal.ok':'Ziel geschafft!','pz':'Entfernt','pz.b':'Entfernen','pz.back':'{n} entfernt · zurückholen','pz.on':'Elternmodus an','pz.par':'Eltern','pz.end':'Fertig','pz.day':'nur heute','pz.to':'bis {d}','pz.inf':'bis auf Weiteres'},
  tr:{'nav.today':'Bugün','nav.cal':'Takvim','nav.tasks':'Görevler','nav.shop':'Alışveriş','nav.meals':'Yemek','nav.board':'Pano','nav.time':'Zamanlayıcı','nav.info':'Bilgiler','nav.set':'Aile','nav.amb':'Ekran','b.amb':'Ekran modu','b.cfg':'⚙ Ayarlar','tap':'Açmak için dokun',
   'g.m':'Günaydın','g.d':'Merhaba','g.e':'İyi akşamlar','g.n':'İyi geceler','fam':'{f} Ailesi','r.morning':'Sabah rutini','r.day':'Gün içinde','r.evening':'Akşam rutini','learn':'Ders çalış!','empty':'Bugün plan yok.','alldone':'Hepsi tamam ✓','pack':'Yarın için çanta','school':'Okul','tomorrow':'Yarın','today':'Bugün',
-  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan','f.look':'Kim var?','f.prep':'Kamera açılıyor …','f.left':'Kalan: {n}','f.all':'Herkesi göster','f.ask':'Sen kimsin?','f.none':'Kimse tanınmadı','f.other':'Hiçbiri','wk':'bu hafta','wk.must':'bugün gerekli','pz':'Kaldırıldı','pz.b':'Kaldır','pz.back':'{n} kaldırıldı · geri al','pz.on':'Ebeveyn modu açık','pz.par':'Ebeveyn','pz.end':'Bitti','pz.day':'yalnız bugün','pz.to':'{d} dahil','pz.inf':'süresiz'},
+  'w.next':'Sıradaki','w.weather':'Hava durumu','w.exams':'Sınavlar','w.where':'Kim nerede','w.count':'Geri sayım','w.meal':'Bugünün yemeği','w.board':'Pano','w.shop':'Alışveriş listesi','w.due':'Son tarihler','w.timer':'Zamanlayıcı','open':'açık','free':'boş','done':'hepsi tamam ✓','b.event':'+ Etkinlik','b.task':'+ Görev','noev':'Yakında etkinlik yok','stars':'Yıldız','rewards':'Ödüller','redeem':'Kullan','f.look':'Kim var?','f.prep':'Kamera açılıyor …','f.left':'Kalan: {n}','f.all':'Herkesi göster','f.ask':'Sen kimsin?','f.none':'Kimse tanınmadı','f.other':'Hiçbiri','wk':'bu hafta','wk.must':'bugün gerekli','goal':'<b>{n} gün kaldı</b> (toplam {t})','goal.s':'<b>{n} gün</b> kaldı','goal.1':'<b>1 gün</b> kaldı','goal.ok':'Hedef tamamlandı!','pz':'Kaldırıldı','pz.b':'Kaldır','pz.back':'{n} kaldırıldı · geri al','pz.on':'Ebeveyn modu açık','pz.par':'Ebeveyn','pz.end':'Bitti','pz.day':'yalnız bugün','pz.to':'{d} dahil','pz.inf':'süresiz'},
  en:{'nav.today':'Today','nav.cal':'Calendar','nav.tasks':'Tasks','nav.shop':'Shopping','nav.meals':'Meals','nav.board':'Board','nav.time':'Timer','nav.info':'Info','nav.set':'Family','nav.amb':'Screen','b.amb':'Screen mode','b.cfg':'⚙ Customize','tap':'Tap to open',
   'g.m':'Good morning','g.d':'Hello','g.e':'Good evening','g.n':'Good night','fam':'{f} family','r.morning':'Morning routine','r.day':'During the day','r.evening':'Evening routine','learn':'Study!','empty':'Nothing planned today.','alldone':'All done ✓','pack':'Pack for tomorrow','school':'School','tomorrow':'Tomorrow','today':'Today',
-  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem','f.look':'Who is there?','f.prep':'Camera is starting …','f.left':'Still open: {n}','f.all':'Show everyone','f.ask':'Who are you?','f.none':'Nobody recognised','f.other':'None of these','wk':'this week','wk.must':'needed today','pz':'Removed','pz.b':'Remove','pz.back':'{n} removed · bring back','pz.on':'Parent mode on','pz.par':'Parents','pz.end':'Done','pz.day':'today only','pz.to':'until {d}','pz.inf':'until further notice'}};
+  'w.next':'Up next','w.weather':'Weather','w.exams':'Exams','w.where':'Who is where','w.count':'Countdown','w.meal':'Today we eat','w.board':'Board','w.shop':'Shopping list','w.due':'Deadlines','w.timer':'Timers','open':'open','free':'free','done':'all done ✓','b.event':'+ Event','b.task':'+ Task','noev':'No upcoming events','stars':'Stars','rewards':'Rewards','redeem':'Redeem','f.look':'Who is there?','f.prep':'Camera is starting …','f.left':'Still open: {n}','f.all':'Show everyone','f.ask':'Who are you?','f.none':'Nobody recognised','f.other':'None of these','wk':'this week','wk.must':'needed today','goal':'<b>{n}</b> of {t} days left','goal.s':'<b>{n}</b> days left','goal.1':'<b>1</b> day left','goal.ok':'Goal reached!','pz':'Removed','pz.b':'Remove','pz.back':'{n} removed · bring back','pz.on':'Parent mode on','pz.par':'Parents','pz.end':'Done','pz.day':'today only','pz.to':'until {d}','pz.inf':'until further notice'}};
 const meId=()=>{const m=faceId()||dev.me;return m&&S.members[m]?m:null};
 const lang=()=>(meId()&&mem(meId())?.lang)||O('uiLang')||'de';
 const L=(k,v={})=>String((I18N[lang()]||I18N.de)[k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
@@ -551,6 +554,7 @@ const OPTS=[
   ['tDoneBottom','Erledigte nach unten','bool',false,null,'fam'],
   ['tSubCollapse','Unteraufgaben einklappen, wenn erledigt','bool',true,null,'fam'],
   ['tWeek','Wochenstand bei Wochenaufgaben','bool',true,null,'fam','Zeigt z. B. „1/2 diese Woche“ und wann es heute nötig ist'],
+  ['tGoal','Resttage bei Zielen','bool',true,null,'fam','Zeigt z. B. „Noch 34 Tage“ mit Balken'],
   ['tPause','Aufgaben vorübergehend entfernen (nur Eltern)','bool',true,null,'fam','Kleines ✕ unter dem Haken: für heute, ein paar Tage oder die Ferien. Braucht die Eltern-PIN. Aus = entfernte Aufgaben sind wieder da'],
   ['tSound','Ton beim Abhaken','bool',true,null,'dev'],
   ['tCol','Spaltenbreite','sel',0,{0:'automatisch – alle Personen in einer Reihe',170:'schmal (umbrechen)',210:'normal (umbrechen)',260:'breit (umbrechen)'},'fam','Automatisch: Spalten passen sich an, so dass alle Personen nebeneinander stehen'],
@@ -567,6 +571,7 @@ const OPTS=[
   ['kStars','Sterne-System','bool',true,null,'fam','Aus = keine Punkte in Heute, Familie und Editor'],
   ['kIcons','Symbole bei Aufgaben','bool',true,null,'fam'],
   ['kStd','Standardaufgaben anbieten','bool',true,null,'fam','Fertige Liste unter „Aufgaben“, nur noch Personen antippen'],
+  ['kGoals','Ziele anbieten','bool',true,null,'fam','Tage abarbeiten, z. B. 35 Tage Fasten: jeden Tag ein Haken, die Resttage zählen herunter'],
   ['kHist','Verlauf anbieten','bool',true,null,'fam','Unter „Aufgaben“ nachsehen, wer an welchem Tag was erledigt hat (letzte 60 Tage)'],
  ]],
  ['voice','Sprache',[
@@ -731,7 +736,7 @@ const evColor=e=>e.color||(e.who?.length===1?memColor(e.who[0]):e.who?.length>1?
 /* ====== Aufgaben ====== */
 const weekNo=d=>Math.floor((monday(d)-new Date(2024,0,1))/(7*864e5));
 function taskDue(t,d){const s=ymd(d);if(t.start&&s<t.start)return false;
-  switch(t.repeat){case'once':return t.date?t.date===s:true;case'daily':return true;case'days':return (t.days||[]).includes(d.getDay());case'weekly':return d.getDay()===(t.weekday??6);case'perweek':return true;default:return false}}
+  switch(t.repeat){case'once':return t.date?t.date===s:true;case'daily':return true;case'days':return (t.days||[]).includes(d.getDay());case'weekly':return d.getDay()===(t.weekday??6);case'perweek':case'goal':return true;default:return false}}
 function assignees(t,d){const w=t.who||[];if(!w.length)return[];if(t.rotate&&w.length>1){const n=t.repeat==='daily'?Math.floor((d-new Date(2024,0,1))/864e5):weekNo(d);return[w[((n%w.length)+w.length)%w.length]]}return w}
 const dkey=(t,d,m)=>(t.repeat==='once'?'x':ymd(d))+'|'+m;
 const isDone=(t,d,m)=>!!t.done?.[dkey(t,d,m)];
@@ -747,19 +752,30 @@ function pzWith(t,ms,to){const n=new Date(),s=ymd(n),y=ymd(addD(n,-1)),lim=ymd(a
 /* Wochenaufgabe (repeat 'perweek'): t.times-mal pro Woche (Mo–So), Tage egal, höchstens einmal am Tag. Bleibt jeden Tag stehen, bis die Zahl erreicht ist */
 const wkTimes=t=>Math.min(6,Math.max(1,Math.round(+t.times)||1));
 const wkDone=(t,d,m)=>{const mo=monday(d);let n=0;for(let i=0;i<7;i++)if(isDone(t,addD(mo,i),m))n++;return n};
-const wkOpen=(t,d,m)=>t.repeat!=='perweek'||isDone(t,d,m)||wkDone(t,d,m)<wkTimes(t);
+const wkOpen=(t,d,m)=>t.repeat==='goal'?isDone(t,d,m)||goalLeft(t,m)>0:t.repeat!=='perweek'||isDone(t,d,m)||wkDone(t,d,m)<wkTimes(t);
 /* Tage bis Sonntag, an denen die Aufgabe nicht pausiert ist */
 const wkLeft=(t,d,m)=>{let n=0;for(let i=(d.getDay()+6)%7,x=d;i<7;i++,x=addD(x,1))if(!pzRange(t,x,m))n++;return n};
 const wkMust=(t,d,m)=>!isDone(t,d,m)&&wkTimes(t)-wkDone(t,d,m)>=wkLeft(t,d,m);
 const wkHtml=(t,d,m)=>t.repeat==='perweek'&&O('tWeek')?`<small><b>${wkDone(t,d,m)}/${wkTimes(t)}</b> ${L('wk')}${wkMust(t,d,m)?` <b style="color:#e03131">${L('wk.must')}</b>`:''}</small>`:'';
+/* Ziel (repeat 'goal'): t.goal Tage abarbeiten, je Person, höchstens einer am Tag; ausgelassene Tage ändern nichts. Gezählt werden die Haken (auch aufgeräumte in t.kept).
+   t.goalPre = Tage, die beim Anlegen schon geschafft waren; t.goalBase = Haken je Person aus der Zeit, bevor die Aufgabe ein Ziel wurde */
+const goalN=t=>Math.min(999,Math.max(1,Math.round(+t.goal)||1));
+const goalTicks=(t,m)=>Object.keys(t.done||{}).filter(k=>k.endsWith('|'+m)&&!k.startsWith('x|')).length+(t.kept?.[m]||0);
+const goalLeft=(t,m)=>Math.max(0,goalN(t)-(+t.goalPre||0)-Math.max(0,goalTicks(t,m)-(t.goalBase?.[m]||0)));
+const goalText=(t,m)=>goalLeft(t,m)?L('goal',{n:goalLeft(t,m),t:goalN(t)}):`<b>🎉 ${L('goal.ok')}</b>`;
+const goalBar=(t,m)=>`<span class="gbar"><i style="width:${Math.round((1-goalLeft(t,m)/goalN(t))*100)}%"></i></span>`;
+const goalHtml=(t,m)=>t.repeat==='goal'&&O('tGoal')?`<small class="gl">${goalLeft(t,m)>1?L('goal.s',{n:goalLeft(t,m)}):goalLeft(t,m)?L('goal.1'):goalText(t,m)}</small>${goalBar(t,m)}`:'';
+/* Meldung nach dem Abhaken eines Tages */
+function goalSay(t,m){const n=goalLeft(t,m),who=mem(m)?.name||'',st=t.points&&O('kStars')?` · +${t.points} ★`:'';
+  if(n)toast(`${who}: noch ${n} ${n===1?'Tag':'Tage'} „${t.title}“${st}`);else{notify('🎉 Ziel geschafft!',`${who} hat „${t.title}“ geschafft: ${goalN(t)} Tage${st}`,'ok',{ms:8000});if(O('tSound'))setTimeout(cheer,350)}}
 const isSubDone=(t,d,m,sid)=>!!t.done?.[dkey(t,d,m)+'#'+sid];
 function toggleSub(tid,sid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{}),sk=k+'#'+sid;
   if(done[sk])delete done[sk];else{done[sk]=Date.now();if(O('tSound'))beep([1046],.08)}
-  const all=(t.subs||[]).every(x=>done[k+'#'+x.id]);if(all&&!done[k]){done[k]=Date.now();if(O('tSound'))cheer();toast(`„${t.title}“ komplett erledigt${t.points&&O('kStars')?' · +'+t.points+' ★':''}`)}else if(!all&&done[k])delete done[k];
+  const all=(t.subs||[]).every(x=>done[k+'#'+x.id]);if(all&&!done[k]){done[k]=Date.now();if(O('tSound'))cheer();if(t.repeat==='goal')goalSay({...t,done},m);else toast(`„${t.title}“ komplett erledigt${t.points&&O('kStars')?' · +'+t.points+' ★':''}`)}else if(!all&&done[k])delete done[k];
   Store.set('tasks',tid,Object.assign({},t,{done,doneDay:ymd(d)}))}
 function tasksFor(m,d){const s=ymd(d);return Object.values(S.tasks).filter(t=>{if(!taskDue(t,d)||!assignees(t,d).includes(m)||!wkOpen(t,d,m)||pzOff(t,d,m))return false;if(t.repeat==='once'&&!t.date)return !t.done?.['x|'+m]||t.doneDay===s;return true})}
 function toggle(tid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{});
-  const subs=t.subs||[];if(done[k]){delete done[k];subs.forEach(x=>delete done[k+'#'+x.id])}else{done[k]=Date.now();subs.forEach(x=>done[k+'#'+x.id]=done[k+'#'+x.id]||Date.now());if(O('tSound'))cheer();if(t.points&&O('kStars'))toast(`+${t.points} ★ für ${mem(m)?.name||''}`)}
+  const subs=t.subs||[];if(done[k]){delete done[k];subs.forEach(x=>delete done[k+'#'+x.id])}else{done[k]=Date.now();subs.forEach(x=>done[k+'#'+x.id]=done[k+'#'+x.id]||Date.now());if(O('tSound'))cheer();if(t.repeat==='goal')goalSay({...t,done},m);else if(t.points&&O('kStars'))toast(`+${t.points} ★ für ${mem(m)?.name||''}`)}
   /* Haken älter als 60 Tage aufräumen, ihre Anzahl je Person in t.kept merken, damit die Sterne bleiben */
   const lim=ymd(addD(new Date(),-60)),kept=Object.assign({},t.kept||{});Object.keys(done).forEach(x=>{const [dd,who]=x.split('|');if(dd!=='x'&&dd<lim){if(!who.includes('#'))kept[who]=(kept[who]||0)+1;delete done[x]}});
   Store.set('tasks',tid,Object.assign({},t,{done,kept,doneDay:ymd(d)}))}
@@ -937,7 +953,7 @@ function vBoard(){const ns=notesSorted();
 const RICONS=['📱','🎮','📺','🍦','🍕','🎬','⚽','🎁','💶','🛝','🌙','🧸'];
 const spent=m=>Object.values(S.redeem).filter(r=>r.who===m).reduce((a,r)=>a+(+r.cost||0),0);
 const stars=m=>points(m)-spent(m);
-const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}${O('kHist')?`<button data-ttab="hist" aria-pressed="${tasksTab==='hist'}">Verlauf</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
+const tasksTabs=()=>`<div class="seg ttabs" style="margin-right:8px"><button data-ttab="tasks" aria-pressed="${tasksTab==='tasks'}">Aufgaben</button>${O('kStd')?`<button data-ttab="std" aria-pressed="${tasksTab==='std'}">Standardaufgaben</button>`:''}${O('kGoals')?`<button data-ttab="goals" aria-pressed="${tasksTab==='goals'}">Ziele</button>`:''}${O('kHist')?`<button data-ttab="hist" aria-pressed="${tasksTab==='hist'}">Verlauf</button>`:''}<button data-ttab="rewards" aria-pressed="${tasksTab==='rewards'}">${L('rewards')}</button></div>`;
 function bindTabs(){$$('[data-ttab]').forEach(b=>b.onclick=()=>{tasksTab=b.dataset.ttab;if(tasksTab==='hist')histDay=null;render()})}
 function vRewards(){const rw=Object.values(S.rewards).sort((a,b)=>a.cost-b.cost),kids=mems().filter(m=>m.today!==false);
   let h=`<div class="tb">${tasksTabs()}<button class="btn p" id="rwAdd">+ Belohnung</button></div>
@@ -1290,7 +1306,7 @@ function pzGuard(fn){if(cfg().pin)return guard(fn);
 function parentToggle(){if(parentMode()){parentOn=0;pinOk=0;return changed()}
   pinOk=0;pzGuard(()=>{parentOn=Date.now();setTimeout(changed,PARENT_MS+500);changed();toast(L('pz.on'))})}
 /* Aufgaben, die für die Person noch anstehen können (ohne erledigte oder abgelaufene einmalige) */
-const pzTasks=m=>Object.values(S.tasks).filter(t=>(t.who||[]).includes(m)&&!(t.repeat==='once'&&(t.done?.['x|'+m]||(t.date&&t.date<ymd(new Date()))))).sort((a,b)=>a.title.localeCompare(b.title));
+const pzTasks=m=>Object.values(S.tasks).filter(t=>(t.who||[]).includes(m)&&!(t.repeat==='goal'&&!goalLeft(t,m))&&!(t.repeat==='once'&&(t.done?.['x|'+m]||(t.date&&t.date<ymd(new Date()))))).sort((a,b)=>a.title.localeCompare(b.title));
 /* Gerade entfernte Aufgaben, auch die, die heute gar nicht dran wären */
 const pzList=(m,d)=>pzTasks(m).filter(t=>pzOff(t,d,m));
 const pzChips=(ts,sel)=>ts.map(t=>`<button type="button" data-id="${esc(t.id)}" aria-pressed="${sel.includes(t.id)}">${O('kIcons')?esc(t.icon||'✔️')+' ':''}${esc(t.prayer?pName(t.prayer):t.title)}</button>`).join('');
@@ -1335,7 +1351,7 @@ function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.g
     evs.forEach(e=>h+=`<button class="it ev" ${e.kind==='app'?`data-ev="${esc(e.id)}"`:''}><span class="tm">${esc(e.start||'')}</span><span class="tx">${esc(e.icon||'')} ${esc(e.title)}</span></button>`);
     const ptd=O('prOn')?prayerTimes(d):null;const tk=t=>t.prayer&&ptd?ptd[t.prayer]:'99';
     (O('tGroups')?['morning','day','evening']:['all']).forEach(r=>{const g=(r==='all'?ts:ts.filter(t=>(t.routine||'day')===r)).slice().sort((a,b)=>tk(a).localeCompare(tk(b)));if(!g.length)return;
-      h+=(r==='all'?'':`<div class="grp">${RT[r]}</div>`)+g.map(t=>{const dn=isDone(t,d,m.id);return`${pa?'<div class="itw">':''}<button class="it${dn?' done':''}" data-tg="${esc(t.id)}" data-m="${esc(m.id)}" aria-pressed="${dn}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx">${esc(t.prayer?pName(t.prayer):t.title)}${t.prayer&&ptd?`<small>🕐 ${t.prayer==='dhuhr'&&d.getDay()===5&&O('prJumua')?O('prJumua')+' · '+pName('jumua'):ptd[t.prayer]}${O('prArabic')?' · '+PA[t.prayer]:''}</small>`:''}${wkHtml(t,d,m.id)}${t.rotate||(t.points&&O('kStars'))||t.subs?.length?'<small>'+(t.subs?.length?'<b>'+t.subs.filter(x=>isSubDone(t,d,m.id,x.id)).length+'/'+t.subs.length+'</b> ':'')+(t.points&&O('kStars')?'<span class="pts">+'+t.points+' ★</span> ':'')+(t.rotate?'wechselt '+(t.repeat==='daily'?'täglich':'wöchentlich'):'')+'</small>':''}</span><span class="ck">${dn?CK:''}</span></button>${pa?`<button class="pz" data-pz="${esc(t.id)}" data-m="${esc(m.id)}" aria-label="${esc(L('pz.b')+': '+(t.prayer?pName(t.prayer):t.title))}">${PZ}</button></div>`:''}${subHtml(t,d,m,dn)}`}).join('')});
+      h+=(r==='all'?'':`<div class="grp">${RT[r]}</div>`)+g.map(t=>{const dn=isDone(t,d,m.id);return`${pa?'<div class="itw">':''}<button class="it${dn?' done':''}" data-tg="${esc(t.id)}" data-m="${esc(m.id)}" aria-pressed="${dn}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx">${esc(t.prayer?pName(t.prayer):t.title)}${t.prayer&&ptd?`<small>🕐 ${t.prayer==='dhuhr'&&d.getDay()===5&&O('prJumua')?O('prJumua')+' · '+pName('jumua'):ptd[t.prayer]}${O('prArabic')?' · '+PA[t.prayer]:''}</small>`:''}${wkHtml(t,d,m.id)}${goalHtml(t,m.id)}${t.rotate||(t.points&&O('kStars'))||t.subs?.length?'<small>'+(t.subs?.length?'<b>'+t.subs.filter(x=>isSubDone(t,d,m.id,x.id)).length+'/'+t.subs.length+'</b> ':'')+(t.points&&O('kStars')?'<span class="pts">+'+t.points+' ★</span> ':'')+(t.rotate?'wechselt '+(t.repeat==='daily'?'täglich':'wöchentlich'):'')+'</small>':''}</span><span class="ck">${dn?CK:''}</span></button>${pa?`<button class="pz" data-pz="${esc(t.id)}" data-m="${esc(m.id)}" aria-label="${esc(L('pz.b')+': '+(t.prayer?pName(t.prayer):t.title))}">${PZ}</button></div>`:''}${subHtml(t,d,m,dn)}`}).join('')});
     if(pa){const n=pzList(m.id,d).length;if(n)h+=`<button class="pzr" data-pzx="${esc(m.id)}">↩ ${L('pz.back',{n})}</button>`}
     if(!total&&!evs.length&&!li.length)h+=`<div class="empty">${L('empty')}</div>`;else if(!ts.length&&!evs.length)h+=`<div class="empty">${L('alldone')}</div>`;
     h+='</section>'});
@@ -1345,7 +1361,7 @@ function vToday(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.g
   $$('[data-tg]').forEach(b=>b.onclick=()=>toggle(b.dataset.tg,b.dataset.m,d));$$('[data-learn]').forEach(b=>b.onclick=()=>toggleLearn(b.dataset.learn,d));$$('[data-sub]').forEach(b=>b.onclick=()=>toggleSub(b.dataset.sub,b.dataset.sid,b.dataset.m,d));$$('[data-pack]').forEach(b=>b.onclick=()=>togglePack(b.dataset.pack,b.dataset.item,addD(d,1)));
   bindCommon();}
 
-function bindCommon(){$$('[data-addev]').forEach(b=>b.onclick=()=>editEvent(null,b.dataset.addev));$$('[data-addtask]').forEach(b=>b.onclick=()=>editTask(null));
+function bindCommon(){$$('[data-addev]').forEach(b=>b.onclick=()=>editEvent(null,b.dataset.addev));$$('[data-addtask]').forEach(b=>b.onclick=()=>editTask(null));$$('[data-addgoal]').forEach(b=>b.onclick=()=>editTask(null,'goal'));
   $$('[data-ev]').forEach(b=>b.onclick=()=>editEvent(b.dataset.ev));$$('[data-gev]').forEach(b=>b.onclick=()=>gEventInfo(b.dataset.gev))}
 
 function vCal(){if(!calMode)calMode=O('cView');const flt=calFilter,we=O('cWeekend'),showD=d=>we||(d.getDay()%6!==0);let h=`<div class="tb"><div class="seg"><button data-cm="week" aria-pressed="${calMode==='week'}">Woche</button><button data-cm="month" aria-pressed="${calMode==='month'}">Monat</button></div>
@@ -1364,7 +1380,7 @@ function vCal(){if(!calMode)calMode=O('cView');const flt=calFilter,we=O('cWeeken
   $$('[data-day]').forEach(b=>b.onclick=()=>{calRef=parse(b.dataset.day);calMode='week';render()});bindScan();
   bindCommon();if(S.gToken)gRefresh(false);if(O('cWeather'))wxUpdate()}
 
-function repLabel(t){return t.repeat==='daily'?'täglich':t.repeat==='days'?(t.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>WD[x]).join(', '):t.repeat==='weekly'?'jeden '+WDL[t.weekday??6]:t.repeat==='perweek'?wkTimes(t)+'× pro Woche, Tage egal':(t.date?'einmalig am '+parse(t.date).toLocaleDateString('de-DE'):'einmalig')}
+function repLabel(t){return t.repeat==='daily'?'täglich':t.repeat==='days'?(t.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>WD[x]).join(', '):t.repeat==='weekly'?'jeden '+WDL[t.weekday??6]:t.repeat==='perweek'?wkTimes(t)+'× pro Woche, Tage egal':t.repeat==='goal'?'Ziel: '+goalN(t)+' Tage':(t.date?'einmalig am '+parse(t.date).toLocaleDateString('de-DE'):'einmalig')}
 const pzInfo=t=>{const l=byOrder(t.who).map(m=>[mem(m)?.name,pzRange(t,new Date(),m)]).filter(x=>x[0]&&x[1]);return l.length?' · entfernt: '+l.map(([n,r])=>n+' '+pzLabel(r)).join(', '):''};
 let tasksTab='tasks';
 /* Standardaufgaben: Kennung → Titel, Symbol (aus ICONS), Tageszeit, Wiederholung (daily | Wochentage | {w:Wochentag} | {n:Anzahl pro Woche}) */
@@ -1399,7 +1415,14 @@ function vHist(){const d0=day0(),min=ymd(addD(d0,-HIST));if(!histDay||histDay>ym
   $('#view').innerHTML=h+`</div><p class="note" style="max-width:920px;margin-top:16px">Tippe auf eine Aufgabe, um einen Haken nachzutragen oder zu entfernen. Der Verlauf reicht ${HIST} Tage zurück. Offene Aufgaben richten sich nach den heutigen Einstellungen, gelöschte Aufgaben erscheinen nicht mehr.</p>`;
   $$('[data-hd]').forEach(b=>b.onclick=()=>{histDay=+b.dataset.hd?ymd(addD(d,+b.dataset.hd)):null;render()});$('#hDate').onchange=e=>{if(e.target.value){histDay=e.target.value;render()}};
   $$('[data-ht]').forEach(b=>b.onclick=()=>histToggle(b.dataset.ht,b.dataset.m));bindCommon();bindTabs()}
-function vTasks(){if(tasksTab==='rewards')return vRewards();if(tasksTab==='hist'&&O('kHist'))return vHist();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>!String(t.id).startsWith('std_')||t.who?.length);let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
+function vGoals(){const gs=Object.values(S.tasks).filter(t=>t.repeat==='goal'),d=day0(),open=t=>(t.who||[]).some(m=>goalLeft(t,m)>0);
+  const last=(t,m)=>Object.keys(t.done||{}).filter(k=>k.endsWith('|'+m)&&!k.startsWith('x|')).sort().pop()?.split('|')[0];
+  let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addgoal>+ Ziel</button></div><p class="note" style="max-width:920px;margin:0 0 10px">Ein Ziel steht jeden Tag unter „Heute“. Jeder Haken nimmt einen Tag weg. Ausgelassene Tage zählen nicht, vergessene Haken trägst du im „Verlauf“ nach.</p><div class="list">`;
+  [['',true],['Geschafft',false]].forEach(([g,on])=>{const l=gs.filter(t=>open(t)===on).sort((a,b)=>a.title.localeCompare(b.title));if(!l.length)return;
+    h+=(g?`<div class="sec">${g}</div>`:'')+l.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'🎯')}</span>`:''}<span class="tx"><b>${esc(t.title)}</b><small>${esc(repLabel(t))}${t.goalPre?' · '+(+t.goalPre)+' vorher geschafft':''}${t.points&&O('kStars')?' · '+t.points+' ★ pro Tag':''}${esc(pzInfo(t))}</small>${byOrder(t.who).filter(mem).map(m=>`<span class="gp" style="--c:${esc(memColor(m))}">${esc(mem(m).name)}: ${goalText(t,m)}${goalLeft(t,m)?(isDone(t,d,m)?' · heute ✓':''):last(t,m)?' am '+parse(last(t,m)).toLocaleDateString('de-DE'):''}${goalBar(t,m)}</span>`).join('')}</span></button>`).join('')});
+  if(!gs.length)h+='<p class="empty">Noch keine Ziele. Tippe auf „+ Ziel“, zum Beispiel für 35 Tage Fasten.</p>';
+  $('#view').innerHTML=h+'</div>';$$('[data-et]').forEach(b=>b.onclick=()=>editTask(b.dataset.et));bindCommon();bindTabs()}
+function vTasks(){if(tasksTab==='goals'&&O('kGoals'))return vGoals();if(tasksTab==='rewards')return vRewards();if(tasksTab==='hist'&&O('kHist'))return vHist();if(tasksTab==='std'&&O('kStd'))return vStd();tasksTab='tasks';const ts=Object.values(S.tasks).filter(t=>(!String(t.id).startsWith('std_')||t.who?.length)&&!(t.repeat==='goal'&&O('kGoals')));let h=`<div class="tb">${tasksTabs()}<button class="btn p" data-addtask>+ Aufgabe oder Routine</button></div><div class="list">`;
   ['morning','day','evening'].forEach(r=>{const g=ts.filter(t=>(t.routine||'day')===r).sort((a,b)=>a.title.localeCompare(b.title));if(!g.length)return;
     h+=`<div class="sec">${RT[r]}</div>`+g.map(t=>`<button class="row" data-et="${esc(t.id)}">${O('kIcons')?`<span class="ic">${esc(t.icon||'✔️')}</span>`:''}<span class="tx"><b>${esc(t.prayer?pName(t.prayer):t.title)}</b><small>${t.prayer?'Gebet · Zeit täglich aus den Gebetszeiten · ':''}${esc(repLabel(t))}${t.rotate?' · wechselt':''}${t.subs?.length?' · '+t.subs.length+' Unteraufgaben':''}${t.points&&O('kStars')?' · '+t.points+' ★':''}${t.demo?' · Beispiel':''}${esc(pzInfo(t))}</small></span><span class="avs">${byOrder(t.who).map(id=>avatar(mem(id),1)).join('')}</span></button>`).join('')});
   if(!ts.length)h+='<p class="empty">Noch keine Aufgaben. Unter „Standardaufgaben“ findest du eine fertige Liste.</p>';
@@ -1497,17 +1520,18 @@ function bindPicks(single){$$('[data-pick] button').forEach(b=>b.onclick=()=>{co
 const dayPicker=(sel,n='days')=>`<div class="picks t" data-pick="${n}">${[1,2,3,4,5,6,0].map(x=>`<button type="button" data-id="${x}" aria-pressed="${sel.includes(x)}">${WD[x]}</button>`).join('')}</div>`;
 
 function editTask(...a){if(O('pinScope')==='edit'&&cfg().pin&&Date.now()-pinOk>5*60000)return guard(()=>editTask_(...a));editTask_(...a)}
-function editTask_(id){const t=id?S.tasks[id]:{title:'',icon:'⭐',who:faceId()?[faceId()]:[],repeat:'daily',routine:'day',points:1,days:[1,2,3,4,5],weekday:6};
-  openDlg(`<h2>${id?'Aufgabe bearbeiten':'Neue Aufgabe'}</h2>
-  <label class="l">Was ist zu tun?<input id="fT" required value="${esc(t.title)}" placeholder="z. B. Zähne putzen"></label>
+function editTask_(id,rep){const t=id?S.tasks[id]:{title:'',icon:rep==='goal'?'🎯':'⭐',who:faceId()?[faceId()]:[],repeat:rep||'daily',routine:'day',points:1,days:[1,2,3,4,5],weekday:6};
+  openDlg(`<h2>${t.repeat==='goal'?(id?'Ziel bearbeiten':'Neues Ziel'):id?'Aufgabe bearbeiten':'Neue Aufgabe'}</h2>
+  <label class="l">Was ist zu tun?<input id="fT" required value="${esc(t.title)}" placeholder="z. B. ${t.repeat==='goal'?'Fasten':'Zähne putzen'}"></label>
   <label class="l">Symbol (hilft Kindern, die noch nicht lesen)</label><div class="picks" data-pick="icon">${ICONS.map(i=>`<button type="button" data-id="${i}" aria-pressed="${t.icon===i}">${i}</button>`).join('')}</div>
   <label class="l">Für wen?</label>${whoPicker(t.who||[])}
-  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="fRot" ${t.rotate?'checked':''} style="width:22px;height:22px"> Abwechselnd (Rotation zwischen den Gewählten)</label>
-  <div class="r2"><label class="l">Wiederholung<select id="fRep"><option value="daily">Täglich</option><option value="days">An bestimmten Tagen</option><option value="weekly">Einmal pro Woche</option><option value="perweek">x-mal pro Woche</option><option value="once">Einmalig</option></select></label>
+  <label id="wRot" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="fRot" ${t.rotate?'checked':''} style="width:22px;height:22px"> Abwechselnd (Rotation zwischen den Gewählten)</label>
+  <div class="r2"><label class="l">Wiederholung<select id="fRep"><option value="daily">Täglich</option><option value="days">An bestimmten Tagen</option><option value="weekly">Einmal pro Woche</option><option value="perweek">x-mal pro Woche</option>${O('kGoals')||t.repeat==='goal'?'<option value="goal">Ziel: Tage abarbeiten</option>':''}<option value="once">Einmalig</option></select></label>
   <label class="l">Tageszeit<select id="fR"><option value="morning">Morgenroutine</option><option value="day">Tagsüber</option><option value="evening">Abendroutine</option></select></label></div>
   <div id="wDays">${dayPicker(t.days||[])}</div>
   <label class="l" id="wWd">Wochentag<select id="fWd">${[1,2,3,4,5,6,0].map(x=>`<option value="${x}">${WDL[x]}</option>`).join('')}</select></label>
   <div id="wTimes"><label class="l">Wie oft pro Woche?<select id="fTimes">${[1,2,3,4,5,6].map(x=>`<option value="${x}">${x}-mal</option>`).join('')}</select></label><p class="note" style="margin:6px 0 0">Die Aufgabe steht jeden Tag da, bis sie so oft erledigt ist (höchstens einmal am Tag). Montags beginnt sie neu. Bei mehreren Personen zählt jede für sich, mit „Abwechselnd“ ist jede Woche jemand anderes dran.</p></div>
+  <div id="wGoal"><div class="r2"><label class="l">Wie viele Tage?<input type="number" inputmode="numeric" id="fGoal" value="${t.goal?goalN(t):30}"></label><label class="l">Davon schon geschafft<input type="number" inputmode="numeric" id="fPre" value="${+t.goalPre||0}"></label></div><p class="note" style="margin:6px 0 0">Das Ziel steht jeden Tag da. Jeder Haken nimmt einen Tag weg, höchstens einen am Tag. Ausgelassene Tage ändern nichts. Bei mehreren Personen zählt jede für sich.</p></div>
   <label class="l" id="wDate">Datum (leer = bis erledigt)<input type="date" id="fDate" value="${esc(t.date||'')}"></label>
   <label class="l">Unteraufgaben (optional – die Aufgabe ist erledigt, wenn alle abgehakt sind)</label>
   <div id="subL" class="list" style="gap:6px">${(t.subs||[]).map(x=>`<div style="display:flex;gap:6px;position:relative"><input data-subt value="${esc(x.t)}" data-sid="${esc(x.id)}" placeholder="Schritt"><button type="button" class="btn d" data-subx aria-label="Unteraufgabe entfernen">✕</button></div>`).join('')}</div>
@@ -1515,8 +1539,10 @@ function editTask_(id){const t=id?S.tasks[id]:{title:'',icon:'⭐',who:faceId()?
   <label class="l${O('kStars')?'':' hide'}">Sterne fürs Erledigen<input type="number" id="fP" min="0" max="50" value="${t.points??1}"></label>
   <div class="da">${id?'<button type="button" class="btn d" id="fDel">Löschen</button>':''}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern</button></div>`,
   ()=>{const who=getPick('who');if(!who.length){toast('Bitte mindestens eine Person wählen');return false}
-    Store.set('tasks',id||uid(),{...t,title:$('#fT').value.trim(),icon:getPick('icon')[0]||'⭐',who,rotate:$('#fRot').checked,repeat:$('#fRep').value,routine:$('#fR').value,days:getPick('days').map(Number),weekday:+$('#fWd').value,times:+$('#fTimes').value,date:$('#fDate').value||null,points:+$('#fP').value||0,demo:false,start:t.start||ymd(new Date()),subs:$$('#subL [data-subt]').map(i=>({id:i.dataset.sid||uid(),t:i.value.trim()})).filter(x=>x.t)})},
-  ()=>{$('#fRep').value=t.repeat||'daily';$('#fR').value=t.routine||'day';$('#fWd').value=t.weekday??6;$('#fTimes').value=wkTimes({times:t.times||2});bindPicks(['icon']);const up=()=>{const r=$('#fRep').value;$('#wDays').classList.toggle('hide',r!=='days');$('#wWd').classList.toggle('hide',r!=='weekly');$('#wTimes').classList.toggle('hide',r!=='perweek');$('#wDate').classList.toggle('hide',r!=='once')};$('#fRep').onchange=up;up();
+    const goal=$('#fRep').value==='goal',gn=Math.round(+$('#fGoal').value),gp=Math.round(+$('#fPre').value)||0;if(goal&&!(gn>=1&&gn<=999)){toast('Bitte 1 bis 999 Tage eintragen');return false}if(goal&&!(gp>=0&&gp<gn)){toast('„Schon geschafft“ muss kleiner sein als das Ziel');return false}
+    const cur=id&&S.tasks[id]||t,gx=!goal?{}:{goal:gn,goalPre:gp,...(id&&t.repeat!=='goal'?{goalBase:Object.fromEntries(mems().map(m=>[m.id,goalTicks(cur,m.id)]))}:{})};
+    Store.set('tasks',id||uid(),{...t,...gx,title:$('#fT').value.trim(),icon:getPick('icon')[0]||'⭐',who,rotate:!goal&&$('#fRot').checked,repeat:$('#fRep').value,routine:$('#fR').value,days:getPick('days').map(Number),weekday:+$('#fWd').value,times:+$('#fTimes').value,date:$('#fDate').value||null,points:+$('#fP').value||0,demo:false,start:t.start||ymd(new Date()),subs:$$('#subL [data-subt]').map(i=>({id:i.dataset.sid||uid(),t:i.value.trim()})).filter(x=>x.t)})},
+  ()=>{$('#fRep').value=t.repeat||'daily';$('#fR').value=t.routine||'day';$('#fWd').value=t.weekday??6;$('#fTimes').value=wkTimes({times:t.times||2});bindPicks(['icon']);const up=()=>{const r=$('#fRep').value;$('#wDays').classList.toggle('hide',r!=='days');$('#wWd').classList.toggle('hide',r!=='weekly');$('#wTimes').classList.toggle('hide',r!=='perweek');$('#wDate').classList.toggle('hide',r!=='once');$('#wGoal').classList.toggle('hide',r!=='goal');$('#wRot').classList.toggle('hide',r==='goal')};$('#fRep').onchange=up;up();
     const bx=()=>$$('#subL [data-subx]').forEach(b=>b.onclick=()=>b.parentElement.remove());bx();$('#subAdd').onclick=()=>{$('#subL').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:6px"><input data-subt data-sid="${uid()}" placeholder="Schritt, z. B. Schreibtisch aufräumen"></div>`);const row=$('#subL').lastElementChild;row.insertAdjacentHTML('beforeend','<button type="button" class="btn d" data-subx aria-label="Unteraufgabe entfernen">✕</button>');bx();row.querySelector('input').focus()};
     if(id)$('#fDel').onclick=()=>{Store.del('tasks',id);dlg.close()}})}
 
@@ -1950,7 +1976,7 @@ const toDay=x=>typeof x==='number'?x:DAYMAP[nrm(x).slice(0,2)];
 
 function agContext(){const n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate());const ev=[];
   for(let i=0;i<31;i++){const d=addD(d0,i);eventsOn(d).forEach(e=>{if(e.kind!=='hol'||i<14)ev.push(`${ymd(d)} ${e.start||'ganztägig'}${e.end?'-'+e.end:''} ${e.title}${e.who?.length?' ('+e.who.map(w=>mem(w)?.name).join(', ')+')':''}${e.kind==='g'?' [Google]':''}`)})}
-  const tasks=Object.values(S.tasks).map(t=>`${t.title}${t.subs?.length?' ['+t.subs.map(x=>x.t).join('; ')+']':''} | ${repLabel(t)} | ${(t.who||[]).map(w=>mem(w)?.name).join(', ')}${t.rotate?' (Rotation)':''}${pzInfo(t)}`);
+  const tasks=Object.values(S.tasks).map(t=>`${t.title}${t.subs?.length?' ['+t.subs.map(x=>x.t).join('; ')+']':''} | ${repLabel(t)} | ${(t.who||[]).map(w=>mem(w)?.name).join(', ')}${t.rotate?' (Rotation)':''}${t.repeat==='goal'?' | Resttage: '+(t.who||[]).map(w=>mem(w)?.name+' '+goalLeft(t,w)).join(', '):''}${pzInfo(t)}`);
   const today=mems().map(m=>m.name+': '+tasksFor(m.id,d0).map(t=>t.title+(isDone(t,d0,m.id)?' ✓':' offen')).join(', ')).join('\n');
   const opts=Object.values(OMAP).map(o=>`${o.k} (${o.label}; ${o.type}${o.opts&&o.type==='sel'?': '+Object.entries(o.opts).map(([a,b])=>a+'='+b).join(', '):o.type==='num'?' '+o.opts.join('-'):''}) aktuell=${JSON.stringify(O(o.k))}`).join('\n');
   return `Heute: ${fmtDate(n)}, ${hm(n)} Uhr (${ymd(n)}). Zeitzone Europe/Berlin.
@@ -1978,14 +2004,14 @@ Einstellungen (Schlüssel):\n${opts}`}
 const AG_PROMPT=`Du bist der Sprachassistent von PlanMyFamily, einem Familienplaner an der Wand. Wandle die gesprochene Anweisung (deutsch, evtl. ungenau transkribiert, evtl. türkische Namen) in Aktionen um.
 Antworte NUR mit JSON: {"actions":[...],"reply":"kurze, natürliche, warme Antwort, 1-2 Sätze, wird vorgelesen – keine Aufzählungszeichen","ask":true wenn du eine Rückfrage stellst und auf eine Antwort wartest, sonst false}
 Aktionen:
-{"type":"add_task","title":"...","icon":"ein passendes Emoji","who":["Name"|"alle"|"Kinder"|"Eltern"],"repeat":"once|daily|days|weekly|perweek","days":[0-6, 0=Sonntag],"weekday":0-6,"times":1-6 (nur bei perweek: so oft pro Woche ohne feste Tage, z. B. „zweimal die Woche duschen“ → perweek, times 2),"date":"YYYY-MM-DD oder null","routine":"morning|day|evening","points":1,"rotate":false,"subtasks":["Schritt 1","Schritt 2"] (optional)}
+{"type":"add_task","title":"...","icon":"ein passendes Emoji","who":["Name"|"alle"|"Kinder"|"Eltern"],"repeat":"once|daily|days|weekly|perweek|goal","goal":Anzahl Tage (nur bei goal: Ziel, das Tag für Tag abgearbeitet wird, z. B. „35 Tage fasten“ → goal, goal 35, title „Fasten“),"goalPre":davon schon geschafft (nur bei goal, sonst 0),"days":[0-6, 0=Sonntag],"weekday":0-6,"times":1-6 (nur bei perweek: so oft pro Woche ohne feste Tage, z. B. „zweimal die Woche duschen“ → perweek, times 2),"date":"YYYY-MM-DD oder null","routine":"morning|day|evening","points":1,"rotate":false,"subtasks":["Schritt 1","Schritt 2"] (optional)}
 {"type":"add_subtask","task":"Titel einer bestehenden Aufgabe","titles":["..."]}
 {"type":"complete_subtask","task":"Titel","sub":"Titel der Unteraufgabe","who":"Name"}
 {"type":"add_event","title":"...","date":"YYYY-MM-DD","start":"HH:MM oder leer","end":"HH:MM oder leer","who":["Name"],"repeat":"none|weekly|monthly|yearly","note":""}
 {"type":"add_timer","minutes":Zahl,"label":"...","who":"Name oder null"}
 {"type":"add_alarm","time":"HH:MM","label":"...","days":[0-6] (leer = einmalig; Schultage = 1-5),"who":"Name oder null"}
 {"type":"set_option","key":"Schlüssel aus der Liste","value":Wert passend zum Typ}
-{"type":"navigate","view":"today|cal|tasks|history|time|set|ambient|widgets","date":"YYYY-MM-DD (nur bei history)"} (history = Verlauf, wer an welchem Tag was erledigt hat; widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
+{"type":"navigate","view":"today|cal|tasks|goals|history|time|set|ambient|widgets","date":"YYYY-MM-DD (nur bei history)"} (goals = Ziele mit Resttagen; history = Verlauf, wer an welchem Tag was erledigt hat; widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
 {"type":"weather_refresh"}
 {"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
 {"type":"prayer_alarm","prayers":["fajr"],"on":true,"before":0} (Gebetsalarm ein/aus, Minuten vorher)
@@ -2052,7 +2078,8 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   switch(a.type){
   case'add_task':{const who=whoIds(a.who);if(!who.length)throw new Error('Aufgabe „'+(a.title||'')+'“: für wen?');const id=uid();
     const t={title:String(a.title||'Aufgabe').slice(0,80),icon:a.icon||'⭐',who,rotate:!!a.rotate&&who.length>1,repeat:['once','daily','days','weekly','perweek'].includes(a.repeat)?a.repeat:'once',routine:['morning','day','evening'].includes(a.routine)?a.routine:'day',days:(a.days||[]).map(toDay).filter(x=>x>=0),weekday:a.weekday!=null?toDay(a.weekday):6,times:wkTimes({times:a.times||2}),date:a.date||null,points:a.points??1,start:ymd(new Date()),done:{},subs:(a.subtasks||[]).map(x=>({id:uid(),t:String(x).slice(0,80)}))};
-    Store.set('tasks',id,t);undo.push(['tasks',id,null]);return`Aufgabe „${t.title}“ für ${name(who)} (${repLabel(t)})`}
+    if(a.repeat==='goal'){const n=Math.round(+a.goal);if(!(n>=1&&n<=999))throw new Error('Ziel „'+t.title+'“: wie viele Tage (1 bis 999)?');const pre=Math.min(n-1,Math.max(0,Math.round(+a.goalPre)||0));Object.assign(t,{repeat:'goal',rotate:false,goal:n,goalPre:pre,icon:a.icon||'🎯'})}
+    Store.set('tasks',id,t);undo.push(['tasks',id,null]);return`${t.repeat==='goal'?'':'Aufgabe '}„${t.title}“ für ${name(who)} (${repLabel(t)})`}
   case'add_event':{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Termin ohne gültiges Datum');const v={title:String(a.title||'Termin').slice(0,100),date:a.date,start:a.start||'',end:a.end||'',who:whoIds(a.who),repeat:['weekly','monthly','yearly'].includes(a.repeat)?a.repeat:'none',note:a.note||''};
     if(S.gToken&&cfg().gTarget&&!isArtifact){gCreate(v);return`Termin „${v.title}“ am ${parse(v.date).toLocaleDateString('de-DE')} ${v.start} (Google)`}
     const id=uid();Store.set('events',id,v);undo.push(['events',id,null]);return`Termin „${v.title}“ am ${parse(v.date).toLocaleDateString('de-DE')}${v.start?' um '+v.start:''}${v.who.length?' für '+name(v.who):''}`}
@@ -2078,7 +2105,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'prayer_tasks':{if(!O('prOn'))throw new Error('Modul „Islamische Gebetszeiten“ ist aus (Familie → Glaube & Religion)');const who=whoIds(a.who);const ks=(a.prayers||['fajr','dhuhr','asr','maghrib','isha']).filter(k=>PR_ROUT[k]);Object.values(S.tasks).filter(t=>t.prayer).forEach(t=>undo.push(['tasks',t.id,{...t}]));ks.forEach(k=>{if(!S.tasks['pr_'+k])undo.push(['tasks','pr_'+k,null])});applyPrayerTasks(who,ks,1);return who.length?`Gebete als Aufgaben für ${who.map(i=>mem(i)?.name).join(', ')}`:'Gebets-Aufgaben entfernt'}
   case'face_scan':{if(!faceReady()&&O('askWho')){ag.classList.add('hide');askWho();return L('f.ask')}if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
-  case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
+  case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(a.view==='goals'){if(!O('kGoals'))throw new Error('Ziele sind ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='goals';render();return'Ziele'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
     const ms=(who.length?who:assignees(t,day)).filter(m=>assignees(t,day).includes(m)&&!isDone(t,day,m)&&wkOpen(t,day,m));if(!ms.length)return`„${t.title}“ war schon erledigt`;
     undo.push(['tasks',t.id,{...t}]);ms.forEach(m=>toggle(t.id,m,day));return`„${t.title}“ erledigt für ${name(ms)}`}
@@ -2094,7 +2121,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   default:throw new Error('Unbekannte Aktion')}}
 
 /* Einfache Befehle ohne Claude (eigenständige Version) */
-const NUMW={ein:1,eine:1,einen:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,fünfzehn:15,zwanzig:20,dreißig:30,halbe:.5,vierzig:40,fünfzig:50,sechzig:60};
+const NUMW={ein:1,eine:1,einen:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,fünfzehn:15,zwanzig:20,dreißig:30,halbe:.5,vierzig:40,fünfzig:50,sechzig:60,siebzig:70,achtzig:80,neunzig:90,hundert:100};
 /* Pinnwand per Sprache: „Notiz von Özkan: …“, „Ich bin Özkan, schreib an die Pinnwand …“, „Nachricht für Emir …“, „Schreib … an die Pinnwand“ */
 const sound=x=>nrm(x).replace(/ı/g,'i').replace(/y/g,'i').replace(/sch|sh/g,'s').replace(/z/g,'s').replace(/ck/g,'k').replace(/[^a-z]/g,'').replace(/(.)\1+/g,'$1');
 function near(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)}
@@ -2150,7 +2177,17 @@ function boardParse(t){const num=w=>isNaN(+w)?NUMW[w]:+w,near=(k,n)=>Object.keys
   if((m=new RegExp('^'+P+'(?:zeige?\\s+|lass(?:e)?\\s+)?'+P+'(?:notizen|zettel)\\s+'+P+'(\\d+|[a-zäöüß]+)\\s+(tage?|wochen?|monate?)'+E).exec(t))&&num(m[1]))return[{type:'set_option',key:'aBoardDays',value:near('aBoardDays',num(m[1])*({t:1,w:7,m:30})[m[2][0]])}];
   if((m=new RegExp('^'+P+'zeige?\\s+'+P+'(\\d+|[a-zäöüß]+)\\s+(?:notizen|zettel)'+E).exec(t))&&num(m[1]))return[{type:'set_option',key:'aBoardN',value:near('aBoardN',num(m[1]))}];
   if((m=/^(?:(?:ich habe?|hab(?:e)? ich|die|alle|meine|letzte|neueste|den)\s+)*(notiz(?:en)?|zettel|nachricht(?:en)?)(?:\s+von\s+(?:der |dem )?([a-zà-ÿā-ſ]+))?(?:\s+(?:ist|sind|wurden?|habe ich|als))*\s+(?:gelesen|gesehen)(?:\s+(?:markieren|abhaken))?[.!]?$/.exec(t))&&(!m[2]||heardMem(m[2])))return[{type:'read_note',by:m[2]?heardMem(m[2]).name:null,all:/^(notizen|nachrichten)$/.test(m[1])||/\balle\b/.test(t)}];return[]}
-function ruleParse(raw){const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const note=noteRun(raw);if(note)return note;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+/* „Neues Ziel für Özkan: 35 Tage fasten“, „Zeig die Ziele“, „Wie viele Tage muss Özkan noch fasten?“ */
+function goalParse(raw){const t=raw.toLowerCase(),k=' '+nrm(raw).replace(/[\s:,.!?]+/g,' ')+' ',who=mems().filter(m=>k.includes(' '+nrm(m.name)+' '));
+  if(/wie ?viele? tage/.test(t)&&/noch|übrig|rest/.test(t)){const all=Object.values(S.tasks).filter(x=>x.repeat==='goal'),hit=all.filter(x=>k.includes(nrm(x.title))),l=(hit.length?hit:/ bis | zum /.test(t)?[]:all).flatMap(x=>(x.who||[]).filter(m=>mem(m)&&(!who.length||who.some(y=>y.id===m))).map(m=>[x,m,goalLeft(x,m)]));
+    return l.length?{actions:[],reply:l.map(([x,m,n])=>`${mem(m).name}: ${x.title}, ${n?`noch ${n} ${n===1?'Tag':'Tage'}`:'geschafft'}.`).join(' ')}:null}
+  if(!/(^|[^a-zäöüß])ziele?([^a-zäöüß]|$)/.test(t)||PZ_RE.test(t)||/lösch|termin|wecker/.test(t))return null;
+  if(/zeig|öffne|geh|wechsel/.test(t)||/^(die |meine |unsere )?ziele[.!]?$/.test(t.trim()))return{actions:[{type:'navigate',view:'goals'}],reply:'Hier sind die Ziele.'};
+  const D=/(\d+|[a-zäöüß]+)\s+tage?(?:\s+lang)?(?![a-zäöüß])/i,m=D.exec(raw);if(!m)return{actions:[],reply:'Wie viele Tage soll das Ziel haben? Sag zum Beispiel: Ziel für '+(mems()[0]?.name||'Mama')+', 35 Tage fasten.'};
+  const w=m[1].toLowerCase(),u=/^(.+)und(.+)$/.exec(w),n=isNaN(+w)?NUMW[w]||(u&&NUMW[u[1]]+NUMW[u[2]])||0:+w,grp=/(^|\s)für\s+(alle|die kinder|kinder|die eltern|eltern|mich)(?![a-zäöüß])/.exec(t)?.[2].replace('die ','');
+  let ti=raw.replace(D,' ').replace(/(^|\s)für\s+(?:(?:die\s+)?(?:alle|kinder|eltern)|mich|[A-Za-zÀ-ÿ]+(?:(?:\s*,\s*|\s+und\s+)[A-ZÀ-Þ][A-Za-zÀ-ÿ]+)*)(?=[\s:,.!]|$)/i,' ').replace(/^.*?ziele?(?=[\s:,.!]|$)/i,' ').replace(/(^|\s)(?:anlegen|erstellen|hinzufügen|eintragen)(?=[\s.!]|$)/gi,' ').replace(/[\s:,.!]+/g,' ').trim();
+  ti=ti.charAt(0).toUpperCase()+ti.slice(1);return{actions:[{type:'add_task',repeat:'goal',goal:n,title:ti||'Ziel',icon:/fasten/i.test(ti)?'🌙':'🎯',who:grp?[grp==='mich'?'ich':grp]:who.length?who.map(x=>x.name):meId()?['ich']:[]}],reply:'Okay, das Ziel steht ab heute da.'}}
+function ruleParse(raw){const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
