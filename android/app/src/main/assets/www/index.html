@@ -661,7 +661,7 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='bool')return`<div class="row">${lab}<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-ok="${o.k}" aria-label="${esc(o.label)}"></button></div>`;
   if(o.type==='sel')return`<div class="row">${lab}<select id="${id}" data-ok="${o.k}" style="max-width:220px">${Object.entries(o.opts).map(([a,b])=>`<option value="${esc(a)}" ${String(v)===a?'selected':''}>${esc(b)}</option>`).join('')}</select></div>`;
   if(o.type==='num')return`<div class="row">${lab}<input id="${id}" type="number" min="${o.opts[0]}" max="${o.opts[1]}" data-ok="${o.k}" value="${esc(v)}" style="max-width:110px"></div>`;
-  if(o.type==='time')return`<div class="row">${lab}<input id="${id}" type="time" data-ok="${o.k}" value="${esc(v)}" style="max-width:130px"></div>`;
+  if(o.type==='time')return`<div class="row">${lab}<input id="${id}" type="time" data-ok="${o.k}" value="${esc(v)}" style="max-width:160px"></div>`;
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
