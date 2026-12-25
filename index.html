@@ -76,8 +76,8 @@ input,select,textarea{font-size:16px;padding:10px 12px;border:1.5px solid var(--
 #amb.editing .w::before{content:attr(data-name);position:absolute;top:-14px;left:4px;font-size:12px;background:#ff6b4a;color:#fff;padding:2px 8px;border-radius:8px}
 #ambEdit{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(20,15,31,.92);padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #ambEdit .btn{background:rgba(255,255,255,.14);color:#fff}#ambEdit .btn.p{background:#ff6b4a}
-#night{position:fixed;inset:0;background:#000;pointer-events:none;z-index:60;opacity:0;transition:opacity 2s}
-@media(max-width:600px){#ambGrid{--cols:1!important}}
+#night{position:fixed;inset:0;background:#000;pointer-events:none;z-index:97;opacity:0;transition:opacity 2s}
+@media(max-width:600px){#ambGrid{--cols:1!important;height:auto;min-height:calc(100% - 60px)}#amb{overflow-y:auto}#amb>.hint{position:static;text-align:center;padding:0 0 24px;transform:none}}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:Fredoka;font-weight:600;color:#fff;flex:none;font-size:18px}
 .av.s{width:30px;height:30px;font-size:13px}
 .av{overflow:hidden;box-shadow:0 0 0 2px var(--avr,transparent)}.av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -257,6 +257,10 @@ label.l{font-size:13px;font-weight:800;color:var(--mute);display:flex;flex-direc
 .postit .tape{position:absolute;top:-10px;left:50%;width:90px;height:24px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .postit .pact{display:flex;gap:6px;margin-top:10px}.postit .pact .btn{background:rgba(255,255,255,.55);color:#2b2420;min-height:38px;padding:6px 12px}
 #amb .postit{min-height:0;padding:22px 16px 12px;margin:10px 4px 16px}#amb .postit .ptx{font-size:clamp(22px,7cqi,44px)}#amb .postit .pby{color:#2b2420}
+@media(max-width:560px){.row select[data-ok]{max-width:150px!important}}
+#amb .postit .rd{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #2b2420;color:#2b2420;font-size:20px;font-weight:800;opacity:.8}#amb .postit .rd.on{background:#2b2420;color:#fff}
+.postit.read .ptx{opacity:.5}.postit .rdt{font-size:13px;font-weight:700;margin-top:6px}.postit .pact{flex-wrap:wrap}
+#amb .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:start}#amb .pgrid .postit .ptx{font-size:clamp(18px,4.6cqi,30px)}
 @media (prefers-reduced-motion:reduce){.postit{transform:none}}
 input.listening,textarea.listening{outline:3px solid var(--acc,#ff6b4a);outline-offset:1px;animation:lpulse 1.4s ease-in-out infinite}@keyframes lpulse{50%{outline-color:rgba(255,107,74,.35)}}@media (prefers-reduced-motion:reduce){input.listening,textarea.listening{animation:none}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:12px 20px;border-radius:999px;z-index:90;font-weight:700;opacity:0;transition:.3s;pointer-events:none}
@@ -381,7 +385,7 @@ function notify(title,sub,kind='info',o={}){const [col,ic]=NK[kind]||NK.info;con
   const ms=o.ms??(typeof O==='function'&&cfg?(+O('nStay'))*1000:20000);if(ms>0){const bar=document.createElement('div');bar.className='bar';bar.style.width='100%';bar.style.transition=`width ${ms}ms linear`;el.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='0%'));setTimeout(close,ms)}
   if(o.sound&&O('nSound')){unlockAudio();playTune(O('wSoundNote'),O('wVol')/250)}
   if((kind==='alarm'||kind==='warn')&&!o.small&&O('vFlash')){const f=$('#flash');f.style.setProperty('--k',col);f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
-  if(!o.small&&$('#night'))$('#night').style.opacity=0;
+  if(!o.small&&$('#night')){nightHold=Date.now()+(ms>0?Math.min(ms,30000):30000);nightSet(false)}
   try{if(NATIVE&&document.hidden&&!o.small)NATIVE.showNotification(title,sub||'');else if(!isArtifact&&O('nSystem')&&document.hidden&&!o.small&&'Notification' in window&&Notification.permission==='granted')new Notification(title,{body:sub||'',tag:title})}catch{}}
 const reminded=new Set();
 function remindTick(n){const r=+O('aRemind');if(n.getSeconds()!==5)return;const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),now=hm(n);
@@ -450,7 +454,8 @@ const OPTS=[
   ['dim','Nachts abdunkeln','bool',true,null,'dev'],
   ['nightFrom','Nachtmodus ab (Uhr)','num',22,[0,23],'dev'],
   ['nightTo','Nachtmodus bis (Uhr)','num',6,[0,23],'dev'],
-  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',95:'fast schwarz'},'dev'],
+  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',90:'sehr stark',95:'fast schwarz',98:'kaum noch zu sehen',100:'ganz schwarz'},'dev','Antippen macht das Bild wieder hell'],
+  ['nightLight','Bildschirmhelligkeit in der Nacht','sel',1,{0:'wie am Tag',1:'so dunkel wie möglich',10:'10 %',25:'25 %',50:'50 %'},'dev','Dimmt die Beleuchtung des Tablets, solange nachts abgedunkelt ist'],
  ]],
  ['photos','Fotos im Ruhebild',[
   ['aPhotoBg','Fotos als Hintergrund','bool',false,null,'fam'],
@@ -486,6 +491,14 @@ const OPTS=[
  ['meals','Speiseplan',[
   ['mSlots','Mahlzeiten im Plan','sel','mittag,abend',{abend:'nur Abendessen','mittag,abend':'Mittag + Abend','frueh,mittag,abend':'Frühstück, Mittag, Abend'},'fam'],
   ['mPrefs','Vorlieben für Vorschläge','text','halal, kinderfreundlich, abwechslungsreich, türkische und deutsche Küche',null,'fam','Claude berücksichtigt das bei Wochenvorschlägen'],
+ ]],
+ ['board','Pinnwand',[
+  ['aBoardDays','Notizen im Ruhebild zeigen','sel',3,{1:'1 Tag',2:'2 Tage',3:'3 Tage',7:'1 Woche',14:'2 Wochen',30:'1 Monat',0:'bis sie gelöscht werden'},'fam','Angeheftete Zettel bleiben immer zu sehen'],
+  ['aBoardN','Anzahl der Zettel im Ruhebild','sel',2,{1:'1',2:'2',3:'3',4:'4',6:'6'},'fam','Angeheftete zuerst, danach die neuesten'],
+  ['nRead','Haken „Gelesen“ an Notizen','bool',true,null,'fam','Nochmal antippen nimmt ihn zurück; angeheftete Zettel haben keinen'],
+  ['nReadAmb','Haken „Gelesen“ auch im Ruhebild','bool',true,null,'fam'],
+  ['nReadHide','Gelesene Notizen im Ruhebild ausblenden','bool',true,null,'fam'],
+  ['nReadKeep','Gelesene Notizen löschen nach','sel',60,{10:'10 Minuten',30:'30 Minuten',60:'1 Stunde',180:'3 Stunden',720:'12 Stunden',1440:'1 Tag',0:'nie (von Hand löschen)'},'fam','Bis dahin bleiben sie auf der Pinnwand'],
  ]],
  ['loc','Ortung (Wo ist wer)',[
   ['lOn','Ortung verwenden','bool',false,null,'fam','Nur Orte wie „Zuhause“ oder „Schule“ – keine Karte, keine Koordinaten'],
@@ -598,16 +611,17 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
-const SEC_GROUPS=[['Anzeige',['general','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
+const SEC_GROUPS=[['Anzeige',['general','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
 const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät'};
-const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen']],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
+const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen']],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
+const HAS_LIGHT=!!NATIVE?.setBrightness;
 const CAM_OPTS=new Set(['fOn','fWake','fSecs','fStrict','fAsk','fPrev']);
 const secTitle=id=>id==='data'?'Synchronisation & Sicherung':id==='face'&&!FACE_OK?'„Wer bist du?“':OPTS.find(x=>x[0]===id)[1];
 const secMore=id=>id==='face'?(FACE_OK?'Gesichter aufnehmen und verwalten':''):id==='notes'&&!canNotify()?'':SEC_MORE[id];
-const optRows=keys=>keys.filter(k=>FACE_OK||!CAM_OPTS.has(k)).map(k=>optRow(OMAP[k])).join('');
+const optRows=keys=>keys.filter(k=>(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')).map(k=>optRow(OMAP[k])).join('');
 const optSection=(sec,skip=[])=>optRows(OPTS.find(x=>x[0]===sec)[2].map(x=>x[0]).filter(k=>!skip.includes(k)));
 const actRow=sec=>SEC_ACT[sec]?`<div class="tb">${SEC_ACT[sec].map(([a,t])=>`<button type="button" class="btn" data-act="${a}">${t}</button>`).join('')}</div>`:'';
-const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},
+const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},
   note:()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})},
   full:()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}}};
 const bindActs=root=>root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]());
@@ -617,7 +631,7 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
   if(e.classList.contains('sw'))e.onclick=()=>{setO(k,!O(k));e.setAttribute('aria-checked',!!O(k))};
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
-const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'general',info:'general'};
+const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'board',info:'general'};
 const optVisible=id=>id!=='prayer'||O('prOn');
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
   openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${optSection(sec)}</div>${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
@@ -900,8 +914,13 @@ async function planWeek(m0){notify('Claude plant die Woche …','Das dauert ein 
 const NOTE_COL={gelb:['#fff27a','#fde047'],rosa:['#ffc2dd','#f9a8d4'],gruen:['#c7f5b5','#a3e88f'],blau:['#bfe3ff','#93c5fd'],orange:['#ffd19a','#fdba74'],lila:['#e3ccff','#c4a4fb']};
 const noteCol=x=>NOTE_COL[x.color]||NOTE_COL.gelb;
 const tilt=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return((h%5)-2)*0.9};
-function postIt(x,big){const m=mem(x.by),[c1,c2]=noteCol(x);return`<div class="postit${big?' big':''}" style="--n1:${c1};--n2:${c2};--r:${tilt(x.id)}deg">${x.pinned?'<span class="pin" aria-label="angeheftet">📌</span>':'<span class="tape"></span>'}<div class="ptx">${esc(x.text)}</div><div class="pby">${m?avatar(m,1):''}<span>${esc(m?.name||'')} · ${ago(x.at)}</span></div>${big?`<div class="pact"><button class="btn" data-npin="${esc(x.id)}" aria-label="anheften">${x.pinned?'Lösen':'📌 Anheften'}</button><button class="btn d" data-ndel="${esc(x.id)}" aria-label="Notiz löschen">✕</button></div>`:''}</div>`}
-const notesSorted=()=>Object.values(S.notes).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.at||0)-(a.at||0));
+function postIt(x,big){const m=mem(x.by),[c1,c2]=noteCol(x);return`<div class="postit${big?' big':''}${isRead(x)?' read':''}" style="--n1:${c1};--n2:${c2};--r:${tilt(x.id)}deg">${x.pinned?'<span class="pin" aria-label="angeheftet">📌</span>':'<span class="tape"></span>'}<div class="ptx">${esc(x.text)}</div><div class="pby">${m?avatar(m,1):''}<span>${esc(m?.name||'')} · ${ago(x.at)}</span>${!big&&!ambEditing&&canRead(x)&&O('nReadAmb')?`<button type="button" class="rd${isRead(x)?' on':''}" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}" aria-label="Gelesen">✓</button>`:''}</div>${big&&isRead(x)?`<div class="rdt">✓ gelesen${readEnd(x)?' · wird '+readEnd(x)+' gelöscht':''}</div>`:''}${big?`<div class="pact">${canRead(x)?`<button class="btn" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}">${isRead(x)?'Doch nicht':'✓ Gelesen'}</button>`:''}<button class="btn" data-npin="${esc(x.id)}" aria-label="anheften">${x.pinned?'Lösen':'📌 Anheften'}</button><button class="btn d" data-ndel="${esc(x.id)}" aria-label="Notiz löschen">✕</button></div>`:''}</div>`}
+/* „Gelesen“: raus aus dem Ruhebild, noch nReadKeep Minuten auf der Pinnwand, dann gelöscht. Angeheftete Zettel sind ausgenommen */
+const canRead=x=>O('nRead')&&!x.pinned,isRead=x=>!!(canRead(x)&&x.readAt),readUntil=x=>+O('nReadKeep')?x.readAt+O('nReadKeep')*60000:0;
+const readEnd=x=>{const u=readUntil(x);if(!u)return'';const d=new Date(u);return(ymd(d)===ymd(new Date())?'':'morgen ')+'um '+hm(d)+' Uhr'};
+function noteRead(id,on){const x=S.notes[id];if(!x||!canRead(x))return;const v={...x};if(on)v.readAt=Date.now();else delete v.readAt;Store.set('notes',id,v)}
+function readTick(){if(COLLS.every(c=>loaded.has(c)))Object.values(S.notes).forEach(x=>{if(isRead(x)&&readUntil(x)&&Date.now()>=readUntil(x))Store.del('notes',x.id)})}
+const notesSorted=()=>Object.values(S.notes).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(isRead(a)?1:0)-(isRead(b)?1:0)||(b.at||0)-(a.at||0));
 function addNote(text,by,pinned,color){const id=uid();Store.set('notes',id,{text:String(text).slice(0,500),by:by||meId()||null,at:Date.now(),pinned:!!pinned,color:NOTE_COL[color]?color:'gelb'});return id}
 function ago(t){const s=(Date.now()-t)/1000;return s<60?'gerade eben':s<3600?'vor '+Math.round(s/60)+' Min.':s<86400?'vor '+Math.round(s/3600)+' Std.':new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}
 function vBoard(){const ns=notesSorted();
@@ -910,7 +929,8 @@ function vBoard(){const ns=notesSorted();
    </div><div class="notes-grid">${ns.map(x=>postIt(x,true)).join('')||'<p class="empty">Noch keine Nachrichten.</p>'}</div>`;
   $('#view').innerHTML=h;
   bindPicks(['ncol']);$('#nbGo').onclick=()=>{const t=$('#nbT').value.trim();if(!t)return;addNote(t,$('#nbBy').value,$('#nbPin').checked,getPick('ncol')[0]||'gelb');$('#nbT').value=''};
-  $$('[data-npin]').forEach(b=>b.onclick=()=>{const x=S.notes[b.dataset.npin];Store.set('notes',x.id,{...x,pinned:!x.pinned})});
+  $$('[data-npin]').forEach(b=>b.onclick=()=>{const x=S.notes[b.dataset.npin];const v={...x,pinned:!x.pinned};delete v.readAt;Store.set('notes',x.id,v)});
+  $$('#view [data-nread]').forEach(b=>b.onclick=()=>{const id=b.dataset.nread;noteRead(id,!isRead(S.notes[id]))});
   $$('[data-ndel]').forEach(b=>b.onclick=()=>Store.del('notes',b.dataset.ndel));bindFieldMics();bindScan()}
 
 /* ====== Belohnungen ====== */
@@ -1133,7 +1153,7 @@ function wHtml(id,n,d){switch(id){
     return`<h2>${L('w.exams')}</h2>`+EL.slice(0,4).map(e=>{const k=daysTo(e.date,d),m=mem(e.who),hot=k<=2;return`<div class="ev"><b style="${hot?'color:#ff8787;opacity:1':''}">${k===0?'Heute':k===1?'Morgen':'in '+k+' T.'}</b><span><span style="color:${esc(m?.color||'#fff')}">●</span> ${esc(m?.name||'')}: ${esc(e.kind||'')} ${esc(e.subject)}${hot&&!e.learned?.[ymd(d)]&&k>0?' – <b style="color:#ff8787">lernen!</b>':''}</span></div>`}).join('')}
   case'prayer':return O('prOn')?prayerWidget(n):'';
   case'meal':{const ms=mealSlots().map(sl=>S.meals[ymd(d)+'_'+sl]).filter(Boolean);if(!ms.length)return ambEditing?`<h2>${L('w.meal')}</h2><div style="opacity:.6">Speiseplan unter „Essen“ füllen</div>`:'';return`<h2>${L('w.meal')}</h2>`+ms.map(x=>`<div class="ev"><b>${esc(SLOTN[x.slot]||'')}</b><span>🍽 ${esc(x.title)}</span></div>`).join('')}
-  case'board':{const ns=notesSorted().filter(x=>x.pinned||Date.now()-x.at<3*864e5).slice(0,2);if(!ns.length)return ambEditing?`<h2>${L('w.board')}</h2><div style="opacity:.6">Nachrichten der letzten 3 Tage und angeheftete Zettel</div>`:'';return ns.map(x=>postIt(x,false)).join('')}
+  case'board':{const days=+O('aBoardDays'),ns=notesSorted().filter(x=>(x.pinned||!days||Date.now()-x.at<days*864e5)&&!(O('nReadHide')&&isRead(x))).slice(0,+O('aBoardN'));if(!ns.length)return ambEditing?`<h2>${L('w.board')}</h2><div style="opacity:.6">Neue Nachrichten und angeheftete Zettel</div>`:'';const h=ns.map(x=>postIt(x,false)).join('');return ns.length>2?`<div class="pgrid">${h}</div>`:h}
   case'shop':{const it=Object.values(S.shop).filter(x=>!x.done);if(!it.length)return ambEditing?`<h2>${L('w.shop')}</h2><div style="opacity:.6">leer</div>`:'';return`<h2>${L('w.shop')} (${it.length})</h2><div style="font-size:clamp(15px,1.5vw,20px)">${esc(it.slice(0,8).map(x=>x.title).join(' · '))}${it.length>8?' …':''}</div>`}
   case'due':{const ds=dueList().filter(x=>x.left<=x.remind&&x.left>=0).slice(0,4);if(!ds.length)return ambEditing?`<h2>${L('w.due')}</h2><div style="opacity:.6">erscheint, wenn eine Frist näher rückt</div>`:'';return`<h2>${L('w.due')}</h2>`+ds.map(x=>`<div class="ev"><b style="${x.left<=7?'color:#ff8787;opacity:1':''}">${x.left===0?L('today'):'in '+x.left+' T.'}</b><span>⏳ ${esc(x.title)}${x.who?' ('+esc(mem(x.who)?.name||'')+')':''}</span></div>`).join('')}
   case'photo':{const ps=photoList();if(!ps.length)return ambEditing?'<h2>Bilderrahmen</h2><div style="opacity:.6">Fotos hinzufügen: Familie → Fotos im Ruhebild</div>':'';return`<div class="wframe"><img id="aFrame" alt="Familienfoto" src="${esc(ps[photoIdx%ps.length].url)}"></div>`}
@@ -1218,6 +1238,7 @@ async function wxUpdate(force){const city=O('wxCity');if(!city||wxBusy)return;co
   catch(e){wxFail=Date.now();if(force)notify('Wetter nicht geladen',String(e?.message||e),'warn')}finally{wxBusy=false;changed()}}
 function showAmb(on){ambOn=on;if(on&&parentOn){parentOn=0;changed()}if(!on)ambEditing=false;$('#amb').classList.toggle('hide',!on);if(on){faceStop();if(faceWho){faceWho=null;changed()}renderAmb();wxUpdate()}}
 function ambOpen(){showAmb(false);const sv=O('startView');if(sv!==view){view=sv;render()}}
+$('#amb').addEventListener('click',e=>{const b=e.target.closest('[data-nread]');if(!b||ambEditing||nightTap)return;e.stopImmediatePropagation();const id=b.dataset.nread,on=!isRead(S.notes[id]);noteRead(id,on);renderAmb();if(on&&O('nReadHide'))toast('Gelesen – der Zettel hängt noch auf der Pinnwand')},true);
 $('#amb').addEventListener('click',()=>{if(ambEditing)return;unlockAudio();wake();if(askWhoOn())return askWho();ambOpen();faceWake()});
 /* „Wer bist du?“ als Ersatz für die Gesichtserkennung: Das Ruhebild bleibt dahinter stehen, bis jemand gewählt hat */
 const ASK_MS=30000,askWhoOn=()=>O('askWho')&&!(faceReady()&&O('fWake'))&&mems().some(m=>m.today!==false);
@@ -1225,11 +1246,19 @@ const askOpen=()=>dlg.open&&!!form.querySelector('.whos');
 function askWho(){openDlg(`<h2>${L('f.ask')}</h2><div class="whos">${mems().filter(m=>m.today!==false).map(m=>`<button type="button" class="who" data-who="${esc(m.id)}" style="--c:${esc(m.color)}">${avatar(m)}<b>${esc(m.name)}</b></button>`).join('')}<button type="button" class="who" data-who="" style="--c:#868e96"><span class="av" style="background:#868e96">👪</span><b>${L('f.all')}</b></button></div><div class="da"><button class="btn" value="cancel">Abbrechen</button></div>`,()=>{},
   ()=>form.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{const id=b.dataset.who;dlg.close();if(ambOn)ambOpen();if(id)faceHello(id);else faceClear()}))}
 $('#toAmb').addEventListener('click',()=>showAmb(true));$('#hAmb').addEventListener('click',()=>showAmb(true));
-var lastTouch=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now();if(nightOn())$('#night').style.opacity=0},true));
+var lastTouch=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now();nightTap=+$('#night').style.opacity>0;if(!nightShow)nightSet(false)},true));
 const typing=()=>{const a=document.activeElement;return!!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)};
 let rsT=0,rsW=innerWidth,rsO=null;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{const o=isPortrait();if(Math.abs(innerWidth-rsW)<40&&o===rsO){if(ambOn)fitAmb();return}if(typing())return;rsW=innerWidth;rsO=o;applyUI();if(ambOn)renderAmb();else render()},250)});
 try{screen.orientation?.addEventListener('change',()=>setTimeout(()=>{applyUI();ambOn?renderAmb():render()},300))}catch{}
 const nightOn=()=>{if(!O('dim'))return false;const h=new Date().getHours(),f=+O('nightFrom'),t=+O('nightTo');return f>t?(h>=f||h<t):(h>=f&&h<t)};
+/* Abdunkeln: schwarze Fläche über dem Bild, in der Android-App zusätzlich die Beleuchtung des Tablets herunterdrehen */
+/* nightTap: Im Dunkeln weckt der erste Tipp nur, er hakt keinen Zettel ab */
+var nightTap=false,nightHold=0,nightShow=0,nightLit=0,nightBack=null;
+function nightSet(on){$('#night').style.opacity=on?O('nightLevel')/100:0;const l=on?+O('nightLight'):0;if(HAS_LIGHT&&l!==nightLit){nightLit=l;try{NATIVE.setBrightness(l)}catch{}}}
+/* Nachtansicht zum Einstellen auch am Tag: 8 Sekunden oder bis zum Antippen */
+function nightDemo(){nightBack=dlg.open?()=>openCfg('amb'):()=>{};if(dlg.open)dlg.close();showAmb(true);nightShow=Date.now()+8000;nightSet(true)}
+function nightDemoEnd(){nightShow=0;nightSet(false);showAmb(false);lastTouch=Date.now();nightBack?.();nightBack=null}
+addEventListener('click',e=>{if(nightShow){e.stopPropagation();e.preventDefault();nightDemoEnd()}},true);
 
 /* ====== Ansichten ====== */
 const TITLES={today:'Heute',cal:'Kalender',tasks:'Aufgaben & Belohnungen',time:'Timer & Wecker',set:'Familie & Einstellungen',shop:'Einkaufsliste',meals:'Speiseplan',board:'Pinnwand',info:'Kontakte, Notfall & Fristen'};
@@ -1427,7 +1456,7 @@ const tuneOpts=()=>Object.fromEntries(Object.entries(TUNES).map(([k,v])=>[k,v[0]
 let ringCount=0,ringTune=null,ringingSound=null;
 function playRing(tune){const v=O('wVol')/200;const c=O('wCresc')?Math.min(1,.25+ringCount*.08):1;ringCount++;playTune(tune||ringTune||O('wSound'),v*c)}
 let ringing=null,ringIv=0;const acked=new Set();
-function ring(kind,id,title,sub){if(ringing||acked.has(kind+id))return;if(askOpen())dlg.close();try{if(NATIVE&&document.hidden)NATIVE.showNotification(title,sub||'')}catch{}ringing={kind,id};$('#rT').textContent=title;$('#rS').textContent=sub||'';$('#ring').classList.remove('hide');$('#ring').classList.toggle('flash',O('vFlash'));$('#rI').textContent=kind==='t'?'⏱':'⏰';showAmb(false);$('#night').style.opacity=0;
+function ring(kind,id,title,sub){if(ringing||acked.has(kind+id))return;if(askOpen())dlg.close();try{if(NATIVE&&document.hidden)NATIVE.showNotification(title,sub||'')}catch{}ringing={kind,id};$('#rT').textContent=title;$('#rS').textContent=sub||'';$('#ring').classList.remove('hide');$('#ring').classList.toggle('flash',O('vFlash'));$('#rI').textContent=kind==='t'?'⏱':'⏰';showAmb(false);nightShow=0;nightSet(false);
   ringCount=0;ringTune=kind==='t'?O('wSoundTimer'):kind==='p'?(ringingSound||'gong'):(S.alarms[id]?.sound||O('wSound'));$('#rSnooze').classList.toggle('hide',kind==='p');$('#ring').classList.toggle('prayer',kind==='p');if(kind==='p'){$('#rI').textContent='🕌';$('#ring').classList.remove('flash')}
   const may=kind==='p'?O('prAlarmDev'):O('ring');if(may){if(String(ringTune).startsWith('mp3:')){unlockAudio();playMp3(ringTune.slice(4),O('wVol')/200,kind!=='p',kind==='p'?()=>{if(ringing?.kind==='p')stopRing(false)}:null)}else{const len=Math.max(1.2,playTune(ringTune,0)||1.5);playRing();ringIv=setInterval(()=>playRing(),Math.max(len*1000+600,+O('wGap')*1000));if(kind==='p')setTimeout(()=>{if(ringing?.kind==='p'){clearInterval(ringIv)}},45000)}}if(O('wVibrate'))try{navigator.vibrate?.([400,200,400])}catch{}}
 function stopRing(snooze){if(!ringing)return;ringTune=null;clearInterval(ringIv);stopAudio();const {kind,id}=ringing;acked.add(kind+id);ringing=null;$('#ring').classList.add('hide');
@@ -1442,7 +1471,7 @@ function tick(){const n=new Date();
   if(ambOn){const c=$('#aClock');if(c)c.textContent=clockText(n);if(n.getSeconds()===0)renderAmb()}
   if(++photoTick>=+O('aPhotoInt')){photoTick=0;if(ambOn)nextPhoto()}
   if(n.getSeconds()===15&&n.getMinutes()%10===0&&O('wxCity')&&(ambOn||view==='cal'))wxUpdate();
-  remindTick(n);schoolTick(n);dueTick(n);packTick(n);prayerTick(n);if(n.getSeconds()===20&&O('lOn'))haPoll();
+  if(n.getSeconds()%10===0)readTick();remindTick(n);schoolTick(n);dueTick(n);packTick(n);prayerTick(n);if(n.getSeconds()===20&&O('lOn'))haPoll();
   $$('[data-left]').forEach(e=>{const t=S.timers[e.dataset.left];if(t)e.textContent=fmtLeft(t)});$$('[data-bar]').forEach(e=>{const t=S.timers[e.dataset.bar];if(t&&t.dur)e.style.width=Math.max(0,Math.min(100,100*leftMs(t)/(t.dur*1000)))+'%'});
   if(ambOn&&O('aTimers')){const has=Object.values(S.timers).some(t=>t.end||t.left),shown=!!$('#ambGrid [data-w=timers] .tbig');if(has!==shown)renderAmb()}
   Object.values(S.timers).forEach(t=>{if(t.end&&t.end<=Date.now()&&Date.now()-t.end<6*3600e3)ring('t',t.id,t.label||'Timer abgelaufen',t.who?'für '+(mem(t.who)?.name||''):'Die Zeit ist um.')});
@@ -1450,7 +1479,7 @@ function tick(){const n=new Date();
   if(askOpen()&&(ringing||Date.now()-lastTouch>ASK_MS))dlg.close();
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
   if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
-  if(nightOn()&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&!ringing)$('#night').style.opacity=O('nightLevel')/100;else if(!nightOn())$('#night').style.opacity=0;
+  if(nightShow){if(Date.now()>nightShow)nightDemoEnd()}else nightSet(nightOn()&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&Date.now()>nightHold&&!ringing);
   if(S.gToken&&n.getSeconds()===30&&n.getMinutes()%5===0)gRefresh(true);
 }
 setInterval(tick,1000);
@@ -1966,6 +1995,7 @@ Aktionen:
 {"type":"add_meal","date":"YYYY-MM-DD","slot":"frueh|mittag|abend","title":"Gericht","ingredients":["..."]}
 {"type":"plan_meals"} (Woche planen lassen)
 {"type":"add_note","text":"Nachricht","by":"Name","pinned":false,"color":"gelb|rosa|gruen|blau|orange|lila"} (Pinnwand-Zettel; by = wer schreibt: nennt die Person ihren Namen, z. B. „Notiz von Özkan“ oder „Ich bin Özkan“, diesen nehmen und nicht in den Text schreiben; Nachricht für jemanden: text beginnt mit „Für Name: “)
+{"type":"read_note","text":"Stichwort aus der Notiz oder leer","by":"Name oder null","all":false} (Notiz als gelesen abhaken; ohne Angaben = die neueste)
 {"type":"add_contact","name":"","role":"Kinderarzt|Hausarzt|Zahnarzt|Schule|Kita|Verein|Nachbarn|Familie|Notfall|Sonstiges","phone":"","email":"","who":"Name oder null","note":""}
 {"type":"add_deadline","title":"","date":"YYYY-MM-DD","rep":Monate (0=einmalig,12=jährlich,24,...),"remind":Tage vorher,"who":"Name oder null"}
 {"type":"add_reward","title":"","cost":Sterne,"icon":"Emoji"}
@@ -1979,7 +2009,7 @@ Widgets im Ruhebild ein/aus über set_option (aClock, aDate, aGreet, aFam, aWeat
 {"type":"resume_task","titles":["Titel"],"all":false,"who":["Name"]} (entfernte Aufgaben zurückholen, Ferien beenden)
 {"type":"stop_timers"}
 {"type":"delete_task","title":"..."} / {"type":"delete_event","title":"...","date":"YYYY-MM-DD"} (werden erst nach Bestätigung ausgeführt)
-Regeln: Relative Angaben (morgen, nächsten Freitag, in 2 Stunden) in konkrete Daten umrechnen. "Dunkelmodus" = set_option theme dark. "Schrift größer" = nächste Stufe von scale. Fragen (z. B. "Was steht morgen an?") nur mit reply beantworten, actions leer. Fehlen Pflichtangaben (z. B. Dauer eines Timers, Datum eines Termins, für wen), stelle EINE kurze Rückfrage mit ask:true und führe noch nichts aus; die nächste Nachricht ist die Antwort darauf – kombiniere sie mit dem Verlauf. Optionale Angaben nicht erfragen (Timer ohne Person = für alle). Keine Aktion erfinden, die nicht verlangt wurde.`;
+Regeln: Relative Angaben (morgen, nächsten Freitag, in 2 Stunden) in konkrete Daten umrechnen. "Dunkelmodus" = set_option theme dark, "Hellmodus", "Dunkelmodus aus" oder "zurück vom Dunkelmodus" = theme light. "Nachts dunkler/heller" = nächste Stufe von nightLevel (nicht theme). "Notizen länger zeigen" = aBoardDays, "mehr Zettel" = aBoardN. "Schrift größer" = nächste Stufe von scale. Fragen (z. B. "Was steht morgen an?") nur mit reply beantworten, actions leer. Fehlen Pflichtangaben (z. B. Dauer eines Timers, Datum eines Termins, für wen), stelle EINE kurze Rückfrage mit ask:true und führe noch nichts aus; die nächste Nachricht ist die Antwort darauf – kombiniere sie mit dem Verlauf. Optionale Angaben nicht erfragen (Timer ohne Person = für alle). Keine Aktion erfinden, die nicht verlangt wurde.`;
 
 async function agRun(text){if(agBusy)return;
   if(agPending){const t=nrm(text);if(/^(ja|jo|jawohl|genau|okay|ok|passt|mach( das)?|bitte|richtig|stimmt|evet|tamam|yes|yep|sure)\b/.test(t)){const p=agPending;agPending=null;return agShowResult(p.res,p.actions,text,true)}
@@ -1992,7 +2022,7 @@ async function agRun(text){if(agBusy)return;
     else res=ruleParse(text)}
   catch(e){res={actions:[],reply:e?.code==='not_granted'?'Ohne Zustimmung kann ich keine Sätze verstehen. Einfache Befehle gehen trotzdem.':'Das hat gerade nicht geklappt. Bitte nochmal versuchen.'};if(e?.code==='not_granted')SAMPLE=null}
   agBusy=false;
-  const needs=a=>O('vConfirm')==='all'?!['navigate','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
+  const needs=a=>O('vConfirm')==='all'?!['navigate','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
   const acts=res.actions||[];if(acts.some(needs)){agPending={res,actions:acts};const q=acts.map(confirmText).join(' und ');const out=$('#agOut');
     out.innerHTML=`<div class="msg"></div><div class="tb"><button class="btn p" id="agYes">Ja, eintragen</button><button class="btn" id="agNo">Nein</button></div>`;out.querySelector('.msg').textContent=q;
     $('#agYes').onclick=()=>{const p=agPending;agPending=null;try{TTS?.stop();speechSynthesis.cancel()}catch{}Voice.stop();agShowResult(p.res,p.actions,'',true)};$('#agNo').onclick=()=>{agPending=null;agFollow=false;Voice.stop();out.innerHTML='<div class="msg">Okay, nichts eingetragen.</div>'};
@@ -2038,6 +2068,8 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'add_meal':{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Essen ohne Datum');const sl=mealSlots().includes(a.slot)?a.slot:mealSlots().slice(-1)[0];const k=a.date+'_'+sl;undo.push(['meals',k,S.meals[k]?{...S.meals[k]}:null]);Store.set('meals',k,{date:a.date,slot:sl,title:a.title,ingredients:a.ingredients||[]});return`${SLOTN[sl]} ${parse(a.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}: ${a.title}`}
   case'plan_meals':{if(!SAMPLE)throw new Error('Nur in der Claude-Version');setTimeout(()=>{ag.classList.add('hide');view='meals';render();planWeek(monday(addD(new Date(),new Date().getDay()>=5||new Date().getDay()===0?7:0)))},300);return'Ich plane die Woche – Vorschläge erscheinen gleich'}
   case'add_note':{if(!a.text)throw new Error('Leere Nachricht');const id=addNote(a.text,whoIds(a.by)[0],a.pinned,a.color);undo.push(['notes',id,null]);return'Pinnwand: '+a.text}
+  case'read_note':{if(!O('nRead'))throw new Error('Der Haken „Gelesen“ ist ausgeschaltet (Einstellungen → Pinnwand)');const by=whoIds(a.by)[0],k=nrm(a.text);let l=notesSorted().filter(x=>canRead(x)&&!isRead(x)&&(!by||x.by===by)&&(!k||nrm(x.text).includes(k)));if(!a.all)l=l.slice(0,1);if(!l.length)throw new Error('Keine passende ungelesene Notiz gefunden');
+    l.forEach(x=>{undo.push(['notes',x.id,{...x}]);noteRead(x.id,true)});return l.length===1?'Gelesen: '+l[0].text:l.length+' Notizen gelesen'}
   case'add_contact':{if(!a.name)throw new Error('Kontakt ohne Namen');const id=uid();Store.set('contacts',id,{name:a.name,role:ROLES.includes(a.role)?a.role:'Sonstiges',phone:a.phone||'',email:a.email||'',who:whoIds(a.who)[0]||null,note:a.note||''});undo.push(['contacts',id,null]);return'Kontakt: '+a.name}
   case'add_deadline':{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Frist ohne Datum');const id=uid();Store.set('deadlines',id,{title:a.title,date:a.date,rep:+a.rep||0,remind:+a.remind||30,who:whoIds(a.who)[0]||null});undo.push(['deadlines',id,null]);return'Frist: '+a.title+' am '+parse(a.date).toLocaleDateString('de-DE')}
   case'add_reward':{const id=uid();Store.set('rewards',id,{title:a.title,cost:Math.max(1,+a.cost||10),icon:a.icon||'🎁'});undo.push(['rewards',id,null]);return`Belohnung: ${a.title} (★ ${a.cost})`}
@@ -2103,7 +2135,22 @@ function noteRun(raw){
   if(!n.text){agNote=n;return{actions:[],reply:'Was soll auf dem Zettel stehen?',ask:true}}
   return{actions:[n],reply:noteReply(n)}}
 const PZ_RE=/pausier|\bpause\b|\bferien(modus)?\b|ignorier|auslassen|entfern|zurückholen|überspring|\baussetzen/;
-function ruleParse(raw){const note=noteRun(raw);if(note)return note;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+/* „Hellmodus“, „zurück vom Dunkelmodus“, „Dunkelmodus aus“: Was verlassen wird, zählt als Gegenteil */
+const DARK_W='(?:dunk(?:el|ler)[a-zäöü]*|dark|nacht[\\s-]*mod(?:us|e))',LIGHT_W='(?:hell(?:e[nrms]?)?(?:[\\s-]*mod(?:us|e))?|helm[\\s-]*modus|light|tag(?:es)?[\\s-]*modus)',MODE_W=`(${DARK_W}|${LIGHT_W})(?![a-zäöüß])(?:[\\s-]*mod(?:us|e))?`;
+const MODE_OFF=new RegExp(`(?:^|[^a-zäöüß])(?:(?:vom|von|statt|anstatt|aus|beende|verlasse?|deaktiviere?|nicht(?: mehr)?(?: so)?|kein(?:en)?)\\s+(?:de[mn]\\s+)?${MODE_W}|${MODE_W}\\s+(?:(?:bitte|wieder|jetzt|mal)\\s+)*(?:aus|ab|beend|deaktiv|verlass|weg)[a-zäöüß]*)`,'g'),MODE_ON=new RegExp(`(?:^|[^a-zäöüß])${MODE_W}`,'g');
+function themeParse(t){if(/termin|aufgabe|wecker|timer/.test(t))return null;if(/(farbschema|design|modus).*automati/.test(t))return'auto';const isD=w=>new RegExp('^'+DARK_W).test(w);let off=null,on=null;
+  t.replace(MODE_OFF,(m,a,b)=>{off=a||b;return' '}).replace(MODE_ON,(m,a)=>{on=a});return on?(isD(on)?'dark':'light'):off?(isD(off)?'light':'dark'):null}
+/* „Nachts dunkler“, „Nachtabdunklung aus“, „nachts ab 21 bis 7 Uhr abdunkeln“ */
+function nightParse(t){if(!/nacht/.test(t)||!/abdunk|verdunk|dunkler|heller|schwarz/.test(t)||/termin|aufgabe|wecker|timer/.test(t))return[];const set=(key,value)=>({type:'set_option',key,value}),l=Object.keys(OMAP.nightLevel.opts),i=l.indexOf(String(O('nightLevel')));
+  if(/(^|[^a-zäöüß])(aus|nicht|ohne|deaktiv|beend)/.test(t))return[set('dim',false)];const A=O('dim')?[]:[set('dim',true)],f=/(?:ab|von)\s+(\d{1,2})(?!\d)/.exec(t),b=/bis\s+(\d{1,2})(?!\d)/.exec(t);
+  if(f)A.push(set('nightFrom',+f[1]));if(b)A.push(set('nightTo',+b[1]));if(/schwarz/.test(t))A.push(set('nightLevel',/fast/.test(t)?95:100));else if(/dunkler/.test(t))A.push(set('nightLevel',+l[Math.min(l.length-1,i+1)]));else if(/heller/.test(t))A.push(set('nightLevel',+l[Math.max(0,i-1)]));
+  return A.length?A:[set('dim',true)]}
+/* „Notizen 7 Tage zeigen“, „Zeige 4 Zettel im Ruhebild“ */
+function boardParse(t){const num=w=>isNaN(+w)?NUMW[w]:+w,near=(k,n)=>Object.keys(OMAP[k].opts).map(Number).filter(Boolean).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0],P='(?:(?:bitte|die|alle|mir|nur|immer|im ruhe(?:modus|bild))\\s+)*',E='(?:\\s+(?:lang|im ruhe(?:modus|bild)|an|anzeigen|zeigen|sehen|sichtbar|lassen|stehen))*[.!]?$';let m;
+  if((m=new RegExp('^'+P+'(?:zeige?\\s+|lass(?:e)?\\s+)?'+P+'(?:notizen|zettel)\\s+'+P+'(\\d+|[a-zäöüß]+)\\s+(tage?|wochen?|monate?)'+E).exec(t))&&num(m[1]))return[{type:'set_option',key:'aBoardDays',value:near('aBoardDays',num(m[1])*({t:1,w:7,m:30})[m[2][0]])}];
+  if((m=new RegExp('^'+P+'zeige?\\s+'+P+'(\\d+|[a-zäöüß]+)\\s+(?:notizen|zettel)'+E).exec(t))&&num(m[1]))return[{type:'set_option',key:'aBoardN',value:near('aBoardN',num(m[1]))}];
+  if((m=/^(?:(?:ich habe?|hab(?:e)? ich|die|alle|meine|letzte|neueste|den)\s+)*(notiz(?:en)?|zettel|nachricht(?:en)?)(?:\s+von\s+(?:der |dem )?([a-zà-ÿā-ſ]+))?(?:\s+(?:ist|sind|wurden?|habe ich|als))*\s+(?:gelesen|gesehen)(?:\s+(?:markieren|abhaken))?[.!]?$/.exec(t))&&(!m[2]||heardMem(m[2])))return[{type:'read_note',by:m[2]?heardMem(m[2]).name:null,all:/^(notizen|nachrichten)$/.test(m[1])||/\balle\b/.test(t)}];return[]}
+function ruleParse(raw){const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const note=noteRun(raw);if(note)return note;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
@@ -2114,8 +2161,8 @@ function ruleParse(raw){const note=noteRun(raw);if(note)return note;const t=raw.
     A.push({type:end?'resume_task':'pause_task',titles,all:!titles.length&&(fer||end||/alle/.test(t)),who,until:u,...(u||end?{}:{dur:fer?'date':1})});return{actions:A,reply:'Bitte im Fenster bestätigen.'}}
   else if(/verlauf|was (hat|haben|habe) .*(gemacht|erledigt|geschafft)/.test(t))A.push({type:'navigate',view:'history',date:ymd(addD(new Date(),/vorgestern/.test(t)?-2:/gestern/.test(t)?-1:0))});
   else if(/widget/.test(t))A.push({type:'navigate',view:'widgets'});
-  else if(/dunkel|dark|nachtmodus an/.test(t))A.push({type:'set_option',key:'theme',value:'dark'});
-  else if(/hell(en)?\s*modus|hell machen|light/.test(t))A.push({type:'set_option',key:'theme',value:'light'});
+  else if(nightParse(t).length)A.push(...nightParse(t));
+  else if(themeParse(t))A.push({type:'set_option',key:'theme',value:themeParse(t)});
   else if(/schrift.*(größer|groß)/.test(t))A.push({type:'set_option',key:'scale',value:({100:115,115:130,130:150,150:150})[O('scale')]});
   else if(/schrift.*(kleiner|normal)/.test(t))A.push({type:'set_option',key:'scale',value:({150:130,130:115,115:100,100:100})[O('scale')]});
   else if(/timer/.test(t)&&/(stopp|(^|[^p])aus|beend|lösch)/.test(t))A.push({type:'stop_timers'});

@@ -92,6 +92,15 @@ public class Bridge {
     @JavascriptInterface public void immersive(boolean on) { immersiveOn = on; act.runOnUiThread(() -> act.immersive(on)); }
     @JavascriptInterface public void setOrientation(String o) { act.runOnUiThread(() -> act.setOrientation(o)); }
 
+    /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt. Braucht keine Berechtigung. */
+    @JavascriptInterface public void setBrightness(int percent) {
+        act.runOnUiThread(() -> {
+            android.view.WindowManager.LayoutParams p = act.getWindow().getAttributes();
+            p.screenBrightness = percent <= 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
+            act.getWindow().setAttributes(p);
+        });
+    }
+
     /** Systembenachrichtigung (z. B. Wecker, Termin, Gebetszeit), wenn die App nicht sichtbar ist. */
     @JavascriptInterface public void showNotification(String title, String text) {
         try {
