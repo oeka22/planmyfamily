@@ -421,7 +421,8 @@ function notify(title,sub,kind='info',o={}){const [col,ic]=NK[kind]||NK.info;con
   const ms=o.ms??(typeof O==='function'&&cfg?(+O('nStay'))*1000:20000);if(ms>0){const bar=document.createElement('div');bar.className='bar';bar.style.width='100%';bar.style.transition=`width ${ms}ms linear`;el.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='0%'));setTimeout(close,ms)}
   if(o.sound&&O('nSound')){unlockAudio();playTune(O('wSoundNote'),O('wVol')/250)}
   if((kind==='alarm'||kind==='warn')&&!o.small&&O('vFlash')){const f=$('#flash');f.style.setProperty('--k',col);f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
-  if(!o.small&&$('#night')){nightHold=Date.now()+(ms>0?Math.min(ms,30000):30000);nightSet(false)}
+  /* Ist das Display nachts ganz aus, schalten es nur Wecker, Timer und Gebetsalarme ein, keine Hinweise */
+  if(!o.small&&$('#night')&&!nightOff){nightHold=Date.now()+(ms>0?Math.min(ms,30000):30000);nightSet(false)}
   try{if(NATIVE&&document.hidden&&!o.small)NATIVE.showNotification(title,sub||'');else if(!isArtifact&&O('nSystem')&&document.hidden&&!o.small&&'Notification' in window&&Notification.permission==='granted')new Notification(title,{body:sub||'',tag:title})}catch{}}
 const reminded=new Set();
 function remindTick(n){const r=+O('aRemind');if(n.getSeconds()!==5)return;const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),now=hm(n);
@@ -463,6 +464,10 @@ const OPTS=[
   ['uiLang','Sprache der Oberfläche (Familie)','sel','de',{de:'Deutsch',tr:'Türkçe',en:'English'},'fam','Jede Person kann ihre eigene Sprache haben (Familie → Person bearbeiten)'],
   ['meOnly','Am persönlichen Gerät nur eigene Spalte in „Heute“','bool',true,null,'dev','Gerät zuordnen: oben auf das Personen-Symbol tippen'],
  ]],
+ ['apps','Andere Apps',[
+  ['apOn','Apps oben unter „Familie“ zeigen','bool',true,null,'dev'],
+  ['apBack','Schwebender Zurück-Knopf über der anderen App','bool',true,null,'dev','Tippen bringt dich zurück zu PlanMyFamily, mit dem Finger lässt er sich verschieben. Der Bildschirm bleibt dabei an.'],
+ ]],
  ['amb','Ruhebild',[
   ['aCols','Spalten im Querformat','sel',2,{1:'1',2:'2',3:'3'},'fam'],
   ['aColsP','Spalten im Hochformat','sel',1,{1:'1',2:'2'},'fam'],
@@ -495,8 +500,8 @@ const OPTS=[
   ['dim','Nachts abdunkeln','bool',true,null,'dev'],
   ['nightFrom','Nachtmodus ab (Uhr)','num',22,[0,23],'dev'],
   ['nightTo','Nachtmodus bis (Uhr)','num',6,[0,23],'dev'],
-  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',90:'sehr stark',95:'fast schwarz',98:'kaum noch zu sehen',100:'ganz schwarz'},'dev','Antippen macht das Bild wieder hell'],
-  ['nightLight','Bildschirmhelligkeit in der Nacht','sel',1,{0:'wie am Tag',1:'so dunkel wie möglich',10:'10 %',25:'25 %',50:'50 %'},'dev','Dimmt die Beleuchtung des Tablets, solange nachts abgedunkelt ist'],
+  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',90:'sehr stark',95:'fast schwarz',98:'kaum noch zu sehen',100:'ganz schwarz',...(NATIVE?.screenOff?{101:'Beleuchtung abschalten',102:'Display ganz aus'}:{})},'dev',NATIVE?.screenOff?'Antippen macht das Bild wieder hell. Nur bei „Display ganz aus“ nicht: Dann geht es zur Uhrzeit bei „Nachtmodus bis“, bei Weckern oder mit der Ein/Aus-Taste wieder an':'Antippen macht das Bild wieder hell'],
+  ['nightLight','Bildschirmhelligkeit in der Nacht','sel',1,{0:'wie am Tag',1:'so dunkel wie möglich',10:'10 %',25:'25 %',50:'50 %'},'dev','Dimmt die Beleuchtung des Tablets, solange nachts abgedunkelt ist. Gilt nicht bei „Beleuchtung abschalten“ und „Display ganz aus“'],
  ]],
  ['photos','Fotos im Ruhebild',[
   ['aPhotoBg','Fotos als Hintergrund','bool',false,null,'fam'],
@@ -644,7 +649,7 @@ const OPTS=[
 ];
 const OMAP={};OPTS.forEach(([,,l])=>l.forEach(o=>OMAP[o[0]]={k:o[0],label:o[1],type:o[2],def:o[3],opts:o[4],scope:o[5],hint:o[6]}));
 function O(k){const o=OMAP[k];const v=o.scope==='dev'?dev[k]:(cfg().ui||{})[k];return v===undefined||v===null||(v===''&&o.type!=='text')?o.def:v}
-function setO(k,v){const o=OMAP[k];if(typeof o.def==='number')v=Number(v);if(o.scope==='dev'){dev[k]=v;saveDev();changed()}else setCfg({ui:Object.assign({},cfg().ui||{},{[k]:v})})}
+function setO(k,v){const o=OMAP[k];if(typeof o.def==='number')v=Number(v);if(o.scope==='dev'){dev[k]=v;saveDev();changed();if(k==='nightLevel'&&v===102)setTimeout(offAsk,0)}else setCfg({ui:Object.assign({},cfg().ui||{},{[k]:v})})}
 function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses Gerät':'',hint=(o.hint||'')+sc;
   const lab=`<span class="tx"><b>${esc(o.label)}</b>${hint?'<small>'+esc(hint.replace(/^ · /,''))+'</small>':''}</span>`;
   if(o.type==='hidden')return'';
@@ -656,13 +661,36 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
-const SEC_GROUPS=[['Anzeige',['general','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
+const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
 const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät'};
 const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen']],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
 /* Weg aus der App in die Android-Einstellungen, auch wenn das Tablet keine Leisten zeigt. Mit Eltern-PIN erst nach der PIN. */
 const SYS_PAGES={settings:'Android-Einstellungen',display:'Display-Einstellungen',home:'Startbildschirm wählen'};
 const sysRow=()=>NATIVE?.openSettings?`<div class="row" style="flex-wrap:wrap" data-sys><span class="tx" style="min-width:220px"><b>Android-Tablet</b><small>Fehlen die Leisten von Android? Unter „Display“ kannst du sie bei vielen Tablets wieder einschalten. Zurück zu PlanMyFamily: Home-Taste oder Tablet neu starten.</small></span><div class="tb" style="margin:0"><button type="button" class="btn p" data-act="sysSettings">Android-Einstellungen öffnen</button><button type="button" class="btn" data-act="sysDisplay" style="background:var(--card)">Display</button><button type="button" class="btn" data-act="sysHome" style="background:var(--card)">Startbildschirm wählen</button></div></div>`:'';
 function openSys(page){guard(()=>{let ok=false;try{ok=NATIVE.openSettings(page)}catch{}if(!ok)notify('Das hat nicht geklappt','Dieses Tablet öffnet die Android-Einstellungen nicht aus der App heraus.','warn')})}
+/* ====== Andere Apps des Tablets öffnen (nur Android-App) ======
+   Ausgewählt wird pro Gerät in dev.apList (App-Kennungen). Ohne Auswahl sind AirPlay-Empfänger und NewPipe vorgeschlagen. */
+const HAS_APPS=!!NATIVE?.openApp;
+let apAll=null,apWait=null;const apIcons={};
+const appKey=s=>String(s).toLowerCase().replace(/[^a-z0-9äöüß]/g,'');
+function allApps(){if(!apAll){try{apAll=JSON.parse(NATIVE.apps()).sort((a,b)=>a.name.localeCompare(b.name,'de'))}catch{apAll=[]}}return apAll}
+const apIds=()=>dev.apList||allApps().filter(a=>/^newpipe|airplay/.test(appKey(a.name))).map(a=>a.id);
+const myApps=()=>{const ids=apIds();return allApps().filter(a=>ids.includes(a.id))};
+const appIcon=(a,s)=>{if(!(a.id in apIcons)){try{apIcons[a.id]=NATIVE.appIcon(a.id)||''}catch{apIcons[a.id]=''}}return apIcons[a.id]?`<img src="${esc(apIcons[a.id])}" alt="" style="width:${s}px;height:${s}px;margin-right:10px;flex:none">`:''};
+const appBar=()=>HAS_APPS&&O('apOn')?`<div class="sec" style="margin-top:0">Andere Apps</div><div class="tb" data-apps style="margin:0">${myApps().map(a=>`<button type="button" class="btn" data-app="${esc(a.id)}" style="min-height:60px;max-width:100%;font-size:17px">${appIcon(a,40)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span></button>`).join('')}<button type="button" class="btn" data-act="appPick" style="min-height:60px">${myApps().length?'Apps ändern':'+ Apps auswählen'}</button></div>`:'';
+/* Liste zum Auswählen: im Fenster „Apps auswählen“ */
+function pickApps(){openDlg(`<h2>Apps auswählen</h2><p class="note">Eingeschaltete Apps stehen auf diesem Tablet oben unter „Familie“ und lassen sich per Sprache öffnen, z. B. „Öffne NewPipe“.</p><div class="list">${allApps().map(a=>`<div class="row">${appIcon(a,36)}<span class="tx"><b>${esc(a.name)}</b></span><button type="button" class="sw" role="switch" aria-checked="${apIds().includes(a.id)}" data-aps="${esc(a.id)}" aria-label="${esc(a.name)}"></button></div>`).join('')||'<p class="empty">Keine anderen Apps gefunden.</p>'}</div><div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
+  ()=>form.querySelectorAll('[data-aps]').forEach(b=>b.onclick=()=>{const id=b.dataset.aps,ids=apIds(),on=!ids.includes(id);dev.apList=on?[...ids,id]:ids.filter(x=>x!==id);saveDev();b.setAttribute('aria-checked',on);changed()}))}
+const canFloat=()=>{try{return!!NATIVE.canFloat()}catch{return false}};
+function askFloat(){let ok=false;try{ok=NATIVE.askFloat()}catch{}if(!ok){apWait=null;notify('Das hat nicht geklappt','Dieses Tablet öffnet die Erlaubnis nicht. Du findest sie in den Android-Einstellungen unter „Über anderen Apps einblenden“.','warn')}}
+function startApp(id){let ok=false;try{ok=NATIVE.openApp(id,!!O('apBack'))}catch{}if(!ok){apAll=null;changed();notify('Das hat nicht geklappt','Die App lässt sich nicht öffnen. Ist sie noch installiert?','warn')}}
+/* Ohne Erlaubnis gibt es keinen Zurück-Knopf: vorher fragen, sonst sitzt man auf Tablets ohne Android-Leisten fest */
+function openApp(id){guard(()=>{if(!O('apBack')||canFloat())return startApp(id);
+  openDlg(`<h2>Wie kommst du zurück?</h2><p>Über der anderen App kann ein kleiner Knopf schweben, der dich zu PlanMyFamily zurückbringt. Dafür braucht PlanMyFamily einmal die Erlaubnis „Über anderen Apps einblenden“.</p><p class="note">Schalte sie auf der nächsten Seite ein. Danach öffnet sich die App von selbst.</p><div class="da" style="flex-wrap:wrap"><button class="btn" value="cancel">Abbrechen</button><button type="button" class="btn" id="apNo">Ohne Knopf öffnen</button><button type="button" class="btn p" id="apYes">Erlauben</button></div>`,()=>{},
+  ()=>{$('#apNo').onclick=()=>{dlg.close();startApp(id)};$('#apYes').onclick=()=>{dlg.close();apWait={id,t:Date.now()};askFloat()}})})}
+/* Zurück in PlanMyFamily: neue oder gelöschte Apps beachten, nach erteilter Erlaubnis die gewünschte App öffnen */
+function appsResume(){if(!HAS_APPS)return;apAll=null;const w=apWait;apWait=null;if(w&&Date.now()-w.t<180000&&canFloat())startApp(w.id)}
+const appExtra=()=>`<div class="tb"><button type="button" class="btn p" data-act="appPick">Apps auswählen</button>${O('apBack')&&!canFloat()?'<button type="button" class="btn" data-act="appFloat">Zurück-Knopf erlauben</button>':''}</div>`;
 const HAS_LIGHT=!!NATIVE?.setBrightness;
 const CAM_OPTS=new Set(['fOn','fWake','fSecs','fStrict','fAsk','fPrev']);
 const secTitle=id=>id==='data'?'Synchronisation & Sicherung':id==='face'&&!FACE_OK?'„Wer bist du?“':OPTS.find(x=>x[0]===id)[1];
@@ -670,7 +698,7 @@ const secMore=id=>id==='face'?(FACE_OK?'Gesichter aufnehmen und verwalten':''):i
 const optRows=keys=>keys.filter(k=>(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')).map(k=>optRow(OMAP[k])).join('');
 const optSection=(sec,skip=[])=>optRows(OPTS.find(x=>x[0]===sec)[2].map(x=>x[0]).filter(k=>!skip.includes(k)));
 const actRow=sec=>SEC_ACT[sec]?`<div class="tb">${SEC_ACT[sec].map(([a,t])=>`<button type="button" class="btn" data-act="${a}">${t}</button>`).join('')}</div>`:'';
-const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},sysSettings:()=>openSys('settings'),sysDisplay:()=>openSys('display'),sysHome:()=>openSys('home'),
+const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},sysSettings:()=>openSys('settings'),sysDisplay:()=>openSys('display'),sysHome:()=>openSys('home'),appPick:()=>pickApps(),appFloat:()=>askFloat(),
   note:()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})},
   full:()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}}};
 const bindActs=root=>root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]());
@@ -681,9 +709,9 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'board',info:'general'};
-const optVisible=id=>id!=='prayer'||O('prOn');
+const optVisible=id=>id==='prayer'?O('prOn'):id!=='apps'||HAS_APPS;
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
-  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?sysRow():''}${optSection(sec)}</div>${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
+  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?sysRow():''}${optSection(sec)}</div>${sec==='apps'?appExtra():''}${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
   ()=>{bindOpts(form);bindActs(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgMore')&&($('#cfgMore').onclick=()=>goSec(sec))})}
 $('#hCfg').addEventListener('click',()=>openCfg(SEC_OF[view]||'general'));$('#hMe').addEventListener('click',()=>pickMe());
 const BGS={plum:'radial-gradient(120% 90% at 15% 10%,#46306a 0%,#2a1f3d 45%,#140f1f 100%)',night:'radial-gradient(120% 90% at 15% 10%,#24365e 0%,#111a33 50%,#070b17 100%)',ocean:'radial-gradient(120% 90% at 15% 10%,#0f6e7a 0%,#0b3d4f 50%,#04161f 100%)',sunset:'radial-gradient(120% 90% at 15% 10%,#c2410c 0%,#7c2d4f 50%,#2a1030 100%)',forest:'radial-gradient(120% 90% at 15% 10%,#2f6b3f 0%,#173825 50%,#08150d 100%)',black:'#000'};
@@ -1351,7 +1379,28 @@ const nightOn=()=>{if(!O('dim'))return false;const h=new Date().getHours(),f=+O(
 var nightTap=false,nightHold=0,nightShow=0,nightLit=0,nightBack=null;
 var nightNow=false;
 /* Die Nacht hat Vorrang; sonst gilt die Tagesregelung (dayPct). „wie am Tag“ (nightLight 0) übernimmt nachts deren Beleuchtung */
-function nightSet(on){nightNow=on;const day=dayPct(),l=on&&+O('nightLight')||(day<100?day:0);$('#night').style.opacity=on?O('nightLevel')/100:HAS_LIGHT?0:+((100-day)*.0075).toFixed(3);if(HAS_LIGHT&&l!==nightLit){nightLit=l;try{NATIVE.setBrightness(l)}catch{}}}
+function nightSet(on){nightNow=on;const lv=+O('nightLevel'),day=dayPct(),l=on&&HAS_OFF&&lv>100?-1:on&&+O('nightLight')||(day<100?day:0);nightPower(on&&lv===102);$('#night').style.opacity=on?Math.min(lv,100)/100:HAS_LIGHT?0:+((100-day)*.0075).toFixed(3);if(HAS_LIGHT&&l!==nightLit){nightLit=l;try{NATIVE.setBrightness(l)}catch{}}}
+/* Stufe 102: Display ganz aus (nur Android-App, braucht canScreenOff). Ohne Erlaubnis, bei Weckern in der nächsten Minute oder wenn eine
+   andere App vorne ist, bleibt es bei der abgeschalteten Beleuchtung. nightOff = von uns ausgeschaltet */
+const HAS_OFF=!!NATIVE?.screenOff;
+var nightOff=false;
+const canOff=()=>{try{return!!NATIVE.canScreenOff()}catch{return false}};
+function nightPower(off){if(!HAS_OFF||off===nightOff)return;
+  if(!off){nightOff=false;try{NATIVE.screenOn()}catch{}return}
+  if(document.hidden||!canOff())return;const at=nightShow||nextWake();if(at)try{nightOff=NATIVE.screenOff(at)===true}catch{}}
+/* Wann das Display wieder an sein muss: Ende der Nacht oder 20 s vor Wecker, Timer oder Gebetsalarm (im Schlaf laufen die Uhren der Web-App ungenau). 0 = gleich ist etwas fällig */
+function nextWake(){const now=Date.now(),T=[],n=new Date();
+  for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k),at=(t,min=0)=>{const [h,m]=String(t).split(':').map(Number),x=new Date(d);x.setHours(h,(m||0)-min,0,0);return x.getTime()};
+    T.push(at(O('nightTo'))+21000);
+    Object.values(S.alarms).forEach(a=>{if(a.on&&a.time&&(!a.days?.length||a.days.includes(d.getDay())))T.push(at(a.time))});
+    if(O('prOn')){const pt=prayerTimes(d);PKEYS.forEach(p=>{const a=prAl(p);if(a.on)T.push(at(p==='dhuhr'&&d.getDay()===5&&O('prJumua')||pt[p],+a.before||0))})}}
+  Object.values(S.timers).forEach(t=>{if(t.end)T.push(t.end)});
+  const next=Math.min(...T.filter(t=>t>now));return next-now<60000?0:next-20000}
+/* Display ging an, ohne dass wir es wollten (Ein/Aus-Taste) oder kurz vor einem Wecker: eine Minute anlassen, dann entscheidet tick() neu */
+window.__pmfScreenOn=()=>{if(!nightOff)return;if(nightShow)return nightDemoEnd();nightHold=Date.now()+60000;nightSet(false)};
+function offAsk(){if(!HAS_OFF||canOff())return;const back=dlg.open&&!!$('#cfgBody'),again=()=>{if(back)openCfg('amb')};
+  openDlg(`<h2>Display ganz ausschalten</h2><p>Dafür braucht PlanMyFamily einmal deine Erlaubnis. Android nennt das „Geräteadministrator“. PlanMyFamily darf damit nur den Bildschirm ausschalten, sonst nichts.</p><p class="note">Ohne Erlaubnis wird nachts nur die Beleuchtung abgeschaltet. Bevor du PlanMyFamily einmal löschst, musst du die Erlaubnis in den Android-Einstellungen unter „Sicherheit“ wieder ausschalten.</p><div class="da"><button type="button" class="btn" id="offNo">Später</button><button type="button" class="btn p" id="offYes">Erlauben</button></div>`,()=>{},
+  ()=>{$('#offNo').onclick=()=>{dlg.close();again()};$('#offYes').onclick=()=>{dlg.close();again();let ok=false;try{ok=NATIVE.askScreenOff()}catch{}if(!ok)notify('Das hat nicht geklappt','Dieses Tablet lässt das Ausschalten durch Apps nicht zu. Nachts wird nur die Beleuchtung abgeschaltet.','warn')}})}
 /* Tagsüber nach Raumhelligkeit: dayVal = Helligkeit in Prozent, 100 = wie am Tablet eingestellt. Quelle ist der Lichtsensor (NATIVE.lux: -1 = keiner, -2 = noch kein Wert), sonst der Sonnenstand */
 var dayVal=100,dayLog=null,dayRaw=-1,dayOff=true;
 const dayPct=()=>!O('dayDim')||ringing||Date.now()<nightHold||O('dayWhen')==='amb'&&!ambOn?100:dayVal;
@@ -1365,8 +1414,8 @@ function dayTick(n){if(!O('dayDim')){if(!dayOff){dayOff=true;dayVal=100;dayLog=n
   if(p<100&&typeof NATIVE?.sysBrightness==='function'){const y=+NATIVE.sysBrightness();if(y>0&&p>=y)p=100}
   if(first||Math.abs(p-dayVal)>=4||p===min||p===100)dayVal=p}
 function dayInfo(){if(!O('dayDim'))return'Tagsüber wird nicht abgedunkelt.';const h=dayVal<100?`Helligkeit ${dayVal} %`:'volle Helligkeit';return dayRaw>=0?`Lichtsensor: gerade ${Math.round(dayRaw)} Lux, ${h}.`:dayRaw===-2?'Lichtsensor: wartet auf den ersten Wert.':`Kein Lichtsensor gefunden. Es richtet sich nach dem Sonnenstand: ${h}.`}
-/* Nachtansicht zum Einstellen auch am Tag: 8 Sekunden oder bis zum Antippen */
-function nightDemo(){nightBack=dlg.open?()=>openCfg('amb'):()=>{};if(dlg.open)dlg.close();showAmb(true);nightShow=Date.now()+8000;nightSet(true)}
+/* Nachtansicht zum Einstellen auch am Tag: 8 Sekunden oder bis zum Antippen; Display ganz aus: 15 Sekunden */
+function nightDemo(){const off=HAS_OFF&&+O('nightLevel')===102;if(off&&!canOff())return offAsk();nightBack=dlg.open?()=>openCfg('amb'):()=>{};if(dlg.open)dlg.close();showAmb(true);nightShow=Date.now()+(off?15000:8000);nightSet(true)}
 function nightDemoEnd(){nightShow=0;nightSet(false);showAmb(false);lastTouch=Date.now();nightBack?.();nightBack=null}
 addEventListener('click',e=>{if(nightShow){e.stopPropagation();e.preventDefault();nightDemoEnd()}},true);
 
@@ -1781,6 +1830,7 @@ window.__pmfStop=()=>faceStop();
 /* Inhalt eines Themas: Optionen aus OPTS plus alles, was nur auf dieser Seite geht */
 function secBody(id){const c=cfg();switch(id){
   case'general':return sysRow()+optSection(id)+`<div class="tb"><button type="button" class="btn" data-act="full">Vollbild</button><button class="btn d" id="sReset">Anzeige zurücksetzen</button></div>`;
+  case'apps':return appExtra()+optSection(id);
   case'photos':return`<p class="note">Ein Foto oder viele: Mehrere Fotos wechseln sich ab, mit „Nur dieses“ bleibt ein Bild fest stehen. Anzeige als Hintergrund und/oder als Bilderrahmen.${isArtifact&&ASSETS?' Fotos werden in deinem Claude-Artifact gespeichert und erscheinen auf allen Geräten.':isArtifact?' Hochladen geht nur für Bearbeiter des Artifacts.':' Fotos werden auf diesem Gerät gespeichert.'}</p>
   <div class="tb"><label class="btn p" style="cursor:pointer">Fotos hinzufügen<input type="file" id="phIn" accept="image/*" multiple class="hide"></label>${O('aPhotoOne')?'<button class="btn" id="phAll">Wieder alle zeigen</button>':''}</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${photoList().length||!O('aPhotoOne')?'':''}${(Object.values(S.photos||{}).filter(p=>p.url).concat(localPhotos)).map(p=>`<div style="background:var(--soft);border-radius:14px;overflow:hidden;${O('aPhotoOne')===p.id?'outline:3px solid var(--acc)':''}"><img src="${esc(p.url)}" alt="" style="width:100%;height:110px;object-fit:cover;display:block"><div style="display:flex;gap:4px;padding:6px"><button class="btn" data-pone="${esc(p.id)}" style="flex:1;min-height:38px;padding:6px;font-size:13px">${O('aPhotoOne')===p.id?'✓ Nur dieses':'Nur dieses'}</button><button class="btn d" data-pdel="${esc(p.id)}" style="min-height:38px;padding:6px 10px;font-size:13px" aria-label="Foto löschen">✕</button></div></div>`).join('')}</div>
@@ -1799,7 +1849,7 @@ function secBody(id){const c=cfg();switch(id){
   <div class="tb"><button class="btn" id="sExp">Daten kopieren (JSON)</button><button class="btn" id="sImp">Daten einfügen …</button></div>`;
   default:return optSection(id)+actRow(id)}}
 function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').innerHTML='<div class="list"><p>Dieser Bereich ist mit der Eltern-PIN geschützt.</p><button class="btn p" id="unl" style="align-self:start">Entsperren</button></div>';$('#unl').onclick=()=>guard(render);return}
-  let h=`<div class="list"><div class="sec" style="margin-top:0">Familie</div>
+  let h=`<div class="list">${appBar()}<div class="sec"${HAS_APPS&&O('apOn')?'':' style="margin-top:0"'}>Familie</div>
   <label class="l">Familienname<input id="sFam" value="${esc(c.family||'')}" placeholder="z. B. Kalkan"></label>
   <p class="note">Reihenfolge mit ▲ ▼ ändern – sie gilt überall: „Heute“, Ruhebild, Kalender, Auswahllisten.</p>
   ${mems().map((m,i,a)=>`<div style="display:flex;gap:6px;align-items:stretch"><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn" data-mup="${esc(m.id)}" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach oben" style="min-height:28px;padding:2px 12px">▲</button><button type="button" class="btn" data-mdn="${esc(m.id)}" ${i===a.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach unten" style="min-height:28px;padding:2px 12px">▼</button></div><button class="row" data-em="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?' · '+ageLabel(m):''}${O('kStars')?' · ★ '+stars(m.id):''}${S.school[m.id]?.lessons?.length?' · Stundenplan ✓':''}${examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length?' · '+examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length+' Prüfungen':''}</small></span></button></div>`).join('')}
@@ -1816,6 +1866,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));
   $$('[data-pone]').forEach(b=>b.onclick=()=>setO('aPhotoOne',O('aPhotoOne')===b.dataset.pone?'':b.dataset.pone));$$('[data-pdel]').forEach(b=>b.onclick=()=>delPhoto(b.dataset.pdel));
   bindPrayer();bindLoc();bindFace();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
+  $$('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));
   bindOpts($('#view'));bindActs($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
   $('#sReset').onclick=()=>{Object.keys(OMAP).forEach(k=>{if(OMAP[k].scope==='dev')delete dev[k]});saveDev();setCfg({ui:{}});toast('Anzeige zurückgesetzt')};
   $('#sPinSave').onclick=()=>{setCfg({pin:$('#sPin').value.trim()||null});pinOk=Date.now();toast('PIN gespeichert')};
@@ -2112,7 +2163,7 @@ Aktionen:
 {"type":"navigate","view":"today|cal|tasks|goals|history|time|set|ambient|widgets","date":"YYYY-MM-DD (nur bei history)"} (goals = Ziele mit Resttagen; history = Verlauf, wer an welchem Tag was erledigt hat; widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
 {"type":"weather_refresh"}
 {"type":"open_android","page":"settings|display|home"} (Einstellungen des Android-Tablets öffnen, nicht die der App; display = auch Android-Leisten ein- und ausschalten, home = Startbildschirm-App wählen)
-{"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
+${HAS_APPS?`{"type":"open_app","name":"${myApps().map(a=>a.name.replace(/["\\`]/g,'')).join('|')}"} (andere App auf dem Tablet öffnen)\n`:''}{"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
 {"type":"prayer_alarm","prayers":["fajr"],"on":true,"before":0} (Gebetsalarm ein/aus, Minuten vorher)
 {"type":"prayer_tasks","who":["Name"],"prayers":["fajr","dhuhr","asr","maghrib","isha"]} (Gebete als tägliche Aufgaben; leere who = entfernen)
 {"type":"add_shopping","items":[{"title":"Milch","qty":"2 Liter"}]}
@@ -2148,7 +2199,7 @@ async function agRun(text){if(agBusy)return;
     else res=ruleParse(text)}
   catch(e){res={actions:[],reply:e?.code==='not_granted'?'Ohne Zustimmung kann ich keine Sätze verstehen. Einfache Befehle gehen trotzdem.':'Das hat gerade nicht geklappt. Bitte nochmal versuchen.'};if(e?.code==='not_granted')SAMPLE=null}
   agBusy=false;
-  const needs=a=>O('vConfirm')==='all'?!['navigate','open_android','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
+  const needs=a=>O('vConfirm')==='all'?!['navigate','open_android','open_app','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
   const acts=res.actions||[];if(acts.some(needs)){agPending={res,actions:acts};const q=acts.map(confirmText).join(' und ');const out=$('#agOut');
     out.innerHTML=`<div class="msg"></div><div class="tb"><button class="btn p" id="agYes">Ja, eintragen</button><button class="btn" id="agNo">Nein</button></div>`;out.querySelector('.msg').textContent=q;
     $('#agYes').onclick=()=>{const p=agPending;agPending=null;try{TTS?.stop();speechSynthesis.cancel()}catch{}Voice.stop();agShowResult(p.res,p.actions,'',true)};$('#agNo').onclick=()=>{agPending=null;agFollow=false;Voice.stop();out.innerHTML='<div class="msg">Okay, nichts eingetragen.</div>'};
@@ -2206,6 +2257,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'face_scan':{if(!faceReady()&&O('askWho')){ag.classList.add('hide');askWho();return L('f.ask')}if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
   case'open_android':{if(!NATIVE?.openSettings)throw new Error('Das geht nur in der Android-App');const g=SYS_PAGES[a.page]?a.page:'settings';ag.classList.add('hide');openSys(g);return SYS_PAGES[g]}
+  case'open_app':{if(!HAS_APPS)throw new Error('Das geht nur in der Android-App');const x=findApp(a.name);if(!x)throw new Error('App „'+a.name+'“ ist nicht ausgewählt (Familie → Andere Apps)');ag.classList.add('hide');openApp(x.id);return x.name}
   case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(a.view==='goals'){if(!O('kGoals'))throw new Error('Ziele sind ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='goals';render();return'Ziele'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
     const ms=(who.length?who:assignees(t,day)).filter(m=>assignees(t,day).includes(m)&&!isDone(t,day,m)&&wkOpen(t,day,m));if(!ms.length)return`„${t.title}“ war schon erledigt`;
@@ -2271,7 +2323,8 @@ const MODE_OFF=new RegExp(`(?:^|[^a-zäöüß])(?:(?:vom|von|statt|anstatt|aus|b
 function themeParse(t){if(/termin|aufgabe|wecker|timer/.test(t))return null;if(/(farbschema|design|modus).*automati/.test(t))return'auto';const isD=w=>new RegExp('^'+DARK_W).test(w);let off=null,on=null;
   t.replace(MODE_OFF,(m,a,b)=>{off=a||b;return' '}).replace(MODE_ON,(m,a)=>{on=a});return on?(isD(on)?'dark':'light'):off?(isD(off)?'light':'dark'):null}
 /* „Nachts dunkler“, „Nachtabdunklung aus“, „nachts ab 21 bis 7 Uhr abdunkeln“ */
-function nightParse(t){if(!/nacht/.test(t)||!/abdunk|verdunk|dunkler|heller|schwarz/.test(t)||/termin|aufgabe|wecker|timer/.test(t))return[];const set=(key,value)=>({type:'set_option',key,value}),l=Object.keys(OMAP.nightLevel.opts),i=l.indexOf(String(O('nightLevel')));
+function nightParse(t){if(!/nacht/.test(t)||!/abdunk|verdunk|dunkler|heller|schwarz|(beleuchtung|licht|display|bildschirm).*(aus|ab)/.test(t)||/termin|aufgabe|wecker|timer/.test(t))return[];const set=(key,value)=>({type:'set_option',key,value}),all=OMAP.nightLevel.opts,l=Object.keys(all).filter(x=>x<=100),i=l.includes(String(O('nightLevel')))?l.indexOf(String(O('nightLevel'))):l.length;
+  const pw=/nicht|abdunk|verdunk/.test(t)?0:/(display|bildschirm).*(aus|ab)/.test(t)&&!/beleuchtung|licht/.test(t)?102:/(beleuchtung|licht).*(aus|ab)/.test(t)?101:0;if(pw)return all[pw]?[...(O('dim')?[]:[set('dim',true)]),set('nightLevel',pw)]:[];if(/nicht/.test(t)&&!/abdunk|verdunk/.test(t)&&+O('nightLevel')>100)return[set('nightLevel',100)];
   if(/(^|[^a-zäöüß])(aus|nicht|ohne|deaktiv|beend)/.test(t))return[set('dim',false)];const A=O('dim')?[]:[set('dim',true)],f=/(?:ab|von)\s+(\d{1,2})(?!\d)/.exec(t),b=/bis\s+(\d{1,2})(?!\d)/.exec(t);
   if(f)A.push(set('nightFrom',+f[1]));if(b)A.push(set('nightTo',+b[1]));if(/schwarz/.test(t))A.push(set('nightLevel',/fast/.test(t)?95:100));else if(/dunkler/.test(t))A.push(set('nightLevel',+l[Math.min(l.length-1,i+1)]));else if(/heller/.test(t))A.push(set('nightLevel',+l[Math.max(0,i-1)]));
   return A.length?A:[set('dim',true)]}
@@ -2304,7 +2357,12 @@ function goalParse(raw){const t=raw.toLowerCase(),k=' '+nrm(raw).replace(/[\s:,.
 /* „Öffne die Android-Einstellungen“, „Display-Einstellungen öffnen“, „Startbildschirm wählen“ */
 function sysParse(t){if(/termin|aufgabe|notiz|zettel|wecker|timer|einkauf/.test(t))return null;const page=/(startbildschirm|launcher).*(wähl|änder|wechsel|einstell)|(wähl|änder|wechsel)\S*.*startbildschirm/.test(t)?'home':/(display|bildschirm)[\s-]*einstellung|(navigations|status|task|android)[\s-]*leiste/.test(t)?'display':/(android|tablet|geräte|system)\S*[\s-]*einstellung|einstellung\S* (vom|von|des|am) (android|tablet|gerät|system)/.test(t)?'settings':'';
   return page&&{actions:[{type:'open_android',page}],reply:'Okay, ich öffne die Einstellungen des Tablets.'}}
-function ruleParse(raw){const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+/* „Öffne NewPipe“, „Starte den AirPlay Server“: nur ausgewählte Apps; eigene Bereiche (Kalender, Timer …) gehen vor */
+const findApp=n=>{const k=appKey(n||'');if(k.length<3)return null;const L=myApps().map(a=>[a,appKey(a.name)]);return(L.find(([,x])=>x===k)||L.find(([,x])=>x.length>2&&(x.startsWith(k)||k.startsWith(x))))?.[0]||null};
+function appParse(raw){if(!HAS_APPS)return null;const m=/^(?:bitte\s+)?(?:kannst du\s+)?(?:(?:öffne|starte?|wechsel[en]*|geh[en]*)\s+(?:mir\s+|bitte\s+|mal\s+)*(?:(?:zu[rm]?|in|auf)\s+)?)?(?:(?:die|den|das|der)\s+)?(?:app\s+)?(.+?)(\s+(?:bitte\s+)?(?:öffnen|starten|aufmachen))?[.!?]?$/i.exec(raw.trim());
+  if(!m||!m[2]&&!/^\W*(?:bitte\s+|kannst du\s+)*(?:öffne|start|wechsel|geh)/i.test(raw)||/^(kalender|heute|aufgaben?|timer|wecker|familie|einstellung|ruhe|pinnwand|einkauf|ziele?|verlauf|infos?|essen|notiz)/i.test(m[1]))return null;
+  const a=findApp(m[1].replace(/\s+app$/i,''));return a&&{actions:[{type:'open_app',name:a.name}],reply:'Okay, ich öffne '+a.name+'.'}}
+function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
@@ -2332,7 +2390,7 @@ function ruleParse(raw){const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)r
 window.__pmfTest={ringPrayer:k=>{ringingSound=prAl(k).sound;ring('p','t'+Date.now(),pName(k)+' · 06:20','Test')},playing:()=>!!curAudio&&!curAudio.paused,sounds:()=>sounds.map(x=>x.id)};
 /* ====== Android-App: Zurück-Taste, Rückkehr, Start ====== */
 window.__pmfBack=()=>{if($('#cdlg').open)$('#cdlg').close();else if($('#fdlg').open)$('#fdlg').close();else if(dlg.open)dlg.close();else if(!ag.classList.contains('hide'))$('#agClose').click();else if(ambEditing){ambEditing=false;renderAmb()}else if(!ambOn)showAmb(true)};
-window.__pmfResume=()=>{if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
+window.__pmfResume=()=>{appsResume();if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
 if(NATIVE){try{NATIVE.keepScreenOn(true)}catch{}setTimeout(()=>{nativeCalInit();window.__pmfResume()},2500)}
 
 /* ====== Start ====== */

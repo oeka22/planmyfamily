@@ -36,6 +36,8 @@ Bei jeder neuen Version reicht es, `index.html` (bzw. geänderte Dateien) hochzu
 - **Ausrichtung:** ⚙ Anpassen → Allgemein → Ausrichtung (Quer-/Hochformat wird gesperrt).
 - **Kiosk:** Home-Taste drücken → „PlanMyFamily“ → „Immer“. Dann startet PlanMyFamily statt des normalen Startbildschirms,
   auch nach dem Einschalten. Zurück zum normalen Startbildschirm: Android-Einstellungen → Apps → Standard-Apps → Startbildschirm.
+- **Andere Apps öffnen (z. B. NewPipe, AirPlay-Empfänger):** Familie → ganz oben „Andere Apps“. Beim ersten Mal „Über anderen Apps einblenden“ erlauben, dann bringt dich ein schwebender Knopf zurück.
+- **Nachts ganz dunkel:** ⚙ Anpassen → Ruhebild → „Stärke der Abdunkelung“. „Beleuchtung abschalten“ lässt sich durch Antippen wecken (manche Tablets schalten die Beleuchtung nicht ganz ab). „Display ganz aus“ schaltet bei „Nachtmodus bis“ und vor Weckern wieder ein; dafür einmal „Geräteadministrator“ erlauben. Vor dem Löschen der App diese Erlaubnis in Android unter „Sicherheit“ ausschalten.
 - **Mikrofon hört nichts:** In PlanMyFamily unter Anpassen → Sprache auf „Mikrofon prüfen“ tippen. Dort steht, ob das Mikrofon, die Berechtigung oder die Spracherkennung von Google das Problem ist. Hilft das nicht, „Spracheingabe in der App“ auf „Google-Fenster“ stellen.
 - **Stimme:** Android-Einstellungen → Bedienungshilfen bzw. System → Sprachausgabe → „Google Sprachausgabe“ → Stimmdaten installieren; in PlanMyFamily unter Anpassen → Sprache die Gerätestimme wählen.
 

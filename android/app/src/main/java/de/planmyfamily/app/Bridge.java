@@ -76,6 +76,7 @@ public class Bridge {
     void shutdown() {
         ui.removeCallbacksAndMessages(null);
         luxOff();
+        try { if (awake != null && awake.isHeld()) awake.release(); } catch (Exception ignored) { }
         try { if (sr != null) sr.destroy(); } catch (Exception ignored) { }
         try { if (tts != null) tts.shutdown(); } catch (Exception ignored) { }
     }
@@ -101,15 +102,112 @@ public class Bridge {
         try { act.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); return true; }
         catch (Exception e) { return false; }
     }
+
+    /* ================= Andere Apps öffnen (z. B. NewPipe, AirPlay-Empfänger) ================= */
+    /** Alle Apps mit eigenem Startsymbol, auch solche nur für Fernseher: [{id,name}]. */
+    @JavascriptInterface public String apps() {
+        JSONArray out = new JSONArray();
+        try {
+            PackageManager pm = act.getPackageManager();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            seen.add(act.getPackageName());
+            for (String cat : new String[]{Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER})
+                for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0))
+                    if (seen.add(r.activityInfo.packageName))
+                        out.put(new JSONObject().put("id", r.activityInfo.packageName).put("name", String.valueOf(r.loadLabel(pm))));
+        } catch (Exception ignored) { }
+        return out.toString();
+    }
+    /** Symbol einer App als kleines PNG (data:-Adresse), leer = keins. */
+    @JavascriptInterface public String appIcon(String id) {
+        try {
+            android.graphics.drawable.Drawable d = act.getPackageManager().getApplicationIcon(id);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, 96, 96);
+            d.draw(new android.graphics.Canvas(b));
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+            return "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Exception e) { return ""; }
+    }
+    /** App nach vorne holen; back = schwebenden Zurück-Knopf zeigen (nur mit Erlaubnis). false = App fehlt oder startet nicht. */
+    @JavascriptInterface public boolean openApp(String id, boolean back) {
+        PackageManager pm = act.getPackageManager();
+        Intent i = pm.getLaunchIntentForPackage(id);
+        if (i == null) i = pm.getLeanbackLaunchIntentForPackage(id);
+        if (i == null) return false;
+        if (back && BackService.allowed(act)) BackService.start(act); // vor dem Wechsel: aus dem Hintergrund darf Android den Dienst ablehnen
+        try { act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
+        catch (Exception e) { BackService.stop(act); return false; }
+    }
+    @JavascriptInterface public boolean canFloat() { return BackService.allowed(act); }
+    /** Erlaubnis „Über anderen Apps einblenden“ holen. Nach dem Einschalten kommt PlanMyFamily von selbst zurück. */
+    @JavascriptInterface public boolean askFloat() {
+        try { act.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + act.getPackageName()))); }
+        catch (Exception e) { return false; }
+        ui.post(() -> waitFloat(240));
+        return true;
+    }
+    private void waitFloat(int left) {
+        ui.removeCallbacks(floatCheck);
+        floatLeft = left;
+        ui.postDelayed(floatCheck, 500);
+    }
+    private int floatLeft;
+    private final Runnable floatCheck = new Runnable() {
+        @Override public void run() {
+            if (BackService.allowed(act)) { try { act.startActivity(BackService.home(act)); } catch (Exception ignored) { } }
+            else if (--floatLeft > 0) ui.postDelayed(this, 500);
+        }
+    };
+
     @JavascriptInterface public void setOrientation(String o) { act.runOnUiThread(() -> act.setOrientation(o)); }
 
-    /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt. Braucht keine Berechtigung. */
+    /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt, -1 = aus (manche Tablets lassen nur „ganz dunkel“ zu). Braucht keine Berechtigung. */
     @JavascriptInterface public void setBrightness(int percent) {
         act.runOnUiThread(() -> {
             android.view.WindowManager.LayoutParams p = act.getWindow().getAttributes();
-            p.screenBrightness = percent <= 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
+            p.screenBrightness = percent < 0 ? 0f : percent == 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
+            p.buttonBrightness = percent < 0 ? 0f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             act.getWindow().setAttributes(p);
         });
+    }
+
+    /* ================= Display nachts ganz ausschalten ================= */
+    private android.os.PowerManager.WakeLock awake; // hält nur den Prozessor wach, damit Wecker und Timer weiterlaufen
+
+    @JavascriptInterface public boolean canScreenOff() { return ScreenAdmin.active(act); }
+    /** Android-Seite, auf der man PlanMyFamily das Ausschalten des Displays erlaubt. */
+    @JavascriptInterface public boolean askScreenOff() {
+        try {
+            act.startActivity(new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, ScreenAdmin.name(act))
+                    .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Damit PlanMyFamily nachts das Display ausschalten darf. Weitere Rechte bekommt die App nicht."));
+            return true;
+        } catch (Exception e) { return false; }
+    }
+    /** Display aus bis zum Zeitpunkt until (Millisekunden seit 1970). Nur wenn PlanMyFamily gerade zu sehen ist; false = nicht ausgeschaltet. */
+    @JavascriptInterface public synchronized boolean screenOff(double until) {
+        if (!act.shown || !ScreenAdmin.active(act) || until <= System.currentTimeMillis() || !WakeReceiver.schedule(act, (long) until)) return false;
+        try {
+            if (awake == null) {
+                awake = ((android.os.PowerManager) act.getSystemService(Context.POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "pmf:nacht");
+                awake.setReferenceCounted(false);
+            }
+            awake.acquire((long) until - System.currentTimeMillis() + 60000);
+        } catch (Exception ignored) { }
+        ui.post(() -> {
+            // Beim Einschalten gleich PlanMyFamily zeigen, nicht den Sperrbildschirm
+            act.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            try { ScreenAdmin.dpm(act).lockNow(); }
+            catch (Exception e) { screenOn(); act.js("window.__pmfScreenOn&&window.__pmfScreenOn()"); }
+        });
+        return true;
+    }
+    @JavascriptInterface public synchronized void screenOn() {
+        WakeReceiver.cancel(act);
+        WakeReceiver.screenOn(act);
+        try { if (awake != null && awake.isHeld()) awake.release(); } catch (Exception ignored) { }
     }
 
     /* Raumhelligkeit für das Abdunkeln am Tag. Braucht keine Berechtigung; läuft nur, solange die App zu sehen ist. */

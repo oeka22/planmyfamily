@@ -16,11 +16,23 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Schwebender Zurück-Knopf über anderen Apps (BackService); die Erlaubnis erteilt man in Android von Hand -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Display nach der Nacht pünktlich wieder einschalten (WakeReceiver) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
     <!-- Android 11+: Spracherkennung und Sprachausgabe des Geräts sichtbar machen -->
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <!-- Andere Apps öffnen: Liste der installierten Apps -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
     </queries>
 
     <application
@@ -52,6 +64,19 @@
 
         <!-- NotifListener (Findmykids) steht nur in der Variante „ortung“: src/ortung/AndroidManifest.xml.
              Grund: Google Play Protect blockiert per Browser installierte Apps mit Benachrichtigungszugriff. -->
+
+        <service android:name=".BackService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Schwebender Knopf für den Rückweg aus anderen Apps zum Familienplaner" />
+        </service>
+
+        <receiver android:name=".WakeReceiver" android:exported="false" />
+        <!-- Nachtmodus „Display ganz aus“; muss man in Android von Hand erlauben -->
+        <receiver android:name=".ScreenAdmin" android:exported="true" android:label="PlanMyFamily: Display ausschalten" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
