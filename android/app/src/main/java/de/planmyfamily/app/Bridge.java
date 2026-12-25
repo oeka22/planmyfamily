@@ -91,6 +91,16 @@ public class Bridge {
         });
     }
     @JavascriptInterface public void immersive(boolean on) { immersiveOn = on; act.runOnUiThread(() -> act.immersive(on)); }
+    /** Android-Einstellungen öffnen: "display", "home" (Startbildschirm wählen), sonst die Übersicht. Fehlt eine Seite, kommt die Übersicht. */
+    @JavascriptInterface public boolean openSettings(String page) {
+        String a = "display".equals(page) ? Settings.ACTION_DISPLAY_SETTINGS : "home".equals(page) ? Settings.ACTION_HOME_SETTINGS : Settings.ACTION_SETTINGS;
+        return openSettingsPage(a) || openSettingsPage(Settings.ACTION_SETTINGS);
+    }
+    private boolean openSettingsPage(String action) {
+        // Eigene, frische Aufgabe: sonst zeigt Android womöglich die zuletzt offene Unterseite
+        try { act.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); return true; }
+        catch (Exception e) { return false; }
+    }
     @JavascriptInterface public void setOrientation(String o) { act.runOnUiThread(() -> act.setOrientation(o)); }
 
     /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt. Braucht keine Berechtigung. */
