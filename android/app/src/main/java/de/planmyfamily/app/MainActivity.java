@@ -197,12 +197,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (bridge != null) bridge.luxVisible(true);
         js("window.__pmfResume&&window.__pmfResume()");
     }
 
     @Override
     protected void onStop() {
         js("window.__pmfStop&&window.__pmfStop()"); // Kamera sofort ausschalten, wenn die App in den Hintergrund geht
+        if (bridge != null) bridge.luxVisible(false);
         super.onStop();
     }
 

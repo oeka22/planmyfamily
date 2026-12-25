@@ -75,6 +75,7 @@ public class Bridge {
 
     void shutdown() {
         ui.removeCallbacksAndMessages(null);
+        luxOff();
         try { if (sr != null) sr.destroy(); } catch (Exception ignored) { }
         try { if (tts != null) tts.shutdown(); } catch (Exception ignored) { }
     }
@@ -99,6 +100,45 @@ public class Bridge {
             p.screenBrightness = percent <= 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
             act.getWindow().setAttributes(p);
         });
+    }
+
+    /* Raumhelligkeit für das Abdunkeln am Tag. Braucht keine Berechtigung; läuft nur, solange die App zu sehen ist. */
+    private volatile float lux = -2;
+    private volatile boolean luxShown = true;
+    private boolean luxOn = false;
+    private final android.hardware.SensorEventListener luxListener = new android.hardware.SensorEventListener() {
+        @Override public void onSensorChanged(android.hardware.SensorEvent e) { lux = e.values[0]; }
+        @Override public void onAccuracyChanged(android.hardware.Sensor s, int accuracy) { }
+    };
+
+    /** Lux vom Lichtsensor; -1 = kein Lichtsensor, -2 = noch kein Wert. Der erste Aufruf schaltet den Sensor ein. */
+    @JavascriptInterface public synchronized double lux() {
+        if (!luxOn && luxShown) {
+            android.hardware.SensorManager m = (android.hardware.SensorManager) act.getSystemService(Context.SENSOR_SERVICE);
+            android.hardware.Sensor s = m == null ? null : m.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT);
+            if (s == null || !m.registerListener(luxListener, s, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, ui)) return -1;
+            luxOn = true;
+        }
+        return lux;
+    }
+
+    @JavascriptInterface public synchronized void luxOff() {
+        if (!luxOn) return;
+        android.hardware.SensorManager m = (android.hardware.SensorManager) act.getSystemService(Context.SENSOR_SERVICE);
+        if (m != null) m.unregisterListener(luxListener);
+        luxOn = false;
+        lux = -2;
+    }
+
+    void luxVisible(boolean on) { luxShown = on; if (!on) luxOff(); }
+
+    /** Am Tablet eingestellte Helligkeit in Prozent; 100 bei automatischer Helligkeit oder wenn sie nicht lesbar ist. */
+    @JavascriptInterface public int sysBrightness() {
+        try {
+            ContentResolver r = act.getContentResolver();
+            if (Settings.System.getInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) return 100;
+            return Math.max(1, Math.min(100, Math.round(Settings.System.getInt(r, Settings.System.SCREEN_BRIGHTNESS) / 2.55f)));
+        } catch (Exception e) { return 100; }
     }
 
     /** Systembenachrichtigung (z. B. Wecker, Termin, Gebetszeit), wenn die App nicht sichtbar ist. */
