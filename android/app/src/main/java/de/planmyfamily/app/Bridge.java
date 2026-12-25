@@ -76,6 +76,7 @@ public class Bridge {
     void shutdown() {
         ui.removeCallbacksAndMessages(null);
         luxOff();
+        try { if (awake != null && awake.isHeld()) awake.release(); } catch (Exception ignored) { }
         try { if (sr != null) sr.destroy(); } catch (Exception ignored) { }
         try { if (tts != null) tts.shutdown(); } catch (Exception ignored) { }
     }
@@ -162,13 +163,51 @@ public class Bridge {
 
     @JavascriptInterface public void setOrientation(String o) { act.runOnUiThread(() -> act.setOrientation(o)); }
 
-    /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt. Braucht keine Berechtigung. */
+    /** Beleuchtung nur für diese App: 1–100 Prozent, 0 = wieder wie im System eingestellt, -1 = aus (manche Tablets lassen nur „ganz dunkel“ zu). Braucht keine Berechtigung. */
     @JavascriptInterface public void setBrightness(int percent) {
         act.runOnUiThread(() -> {
             android.view.WindowManager.LayoutParams p = act.getWindow().getAttributes();
-            p.screenBrightness = percent <= 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
+            p.screenBrightness = percent < 0 ? 0f : percent == 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.min(percent, 100) / 100f;
+            p.buttonBrightness = percent < 0 ? 0f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             act.getWindow().setAttributes(p);
         });
+    }
+
+    /* ================= Display nachts ganz ausschalten ================= */
+    private android.os.PowerManager.WakeLock awake; // hält nur den Prozessor wach, damit Wecker und Timer weiterlaufen
+
+    @JavascriptInterface public boolean canScreenOff() { return ScreenAdmin.active(act); }
+    /** Android-Seite, auf der man PlanMyFamily das Ausschalten des Displays erlaubt. */
+    @JavascriptInterface public boolean askScreenOff() {
+        try {
+            act.startActivity(new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, ScreenAdmin.name(act))
+                    .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Damit PlanMyFamily nachts das Display ausschalten darf. Weitere Rechte bekommt die App nicht."));
+            return true;
+        } catch (Exception e) { return false; }
+    }
+    /** Display aus bis zum Zeitpunkt until (Millisekunden seit 1970). Nur wenn PlanMyFamily gerade zu sehen ist; false = nicht ausgeschaltet. */
+    @JavascriptInterface public synchronized boolean screenOff(double until) {
+        if (!act.shown || !ScreenAdmin.active(act) || until <= System.currentTimeMillis() || !WakeReceiver.schedule(act, (long) until)) return false;
+        try {
+            if (awake == null) {
+                awake = ((android.os.PowerManager) act.getSystemService(Context.POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "pmf:nacht");
+                awake.setReferenceCounted(false);
+            }
+            awake.acquire((long) until - System.currentTimeMillis() + 60000);
+        } catch (Exception ignored) { }
+        ui.post(() -> {
+            // Beim Einschalten gleich PlanMyFamily zeigen, nicht den Sperrbildschirm
+            act.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            try { ScreenAdmin.dpm(act).lockNow(); }
+            catch (Exception e) { screenOn(); act.js("window.__pmfScreenOn&&window.__pmfScreenOn()"); }
+        });
+        return true;
+    }
+    @JavascriptInterface public synchronized void screenOn() {
+        WakeReceiver.cancel(act);
+        WakeReceiver.screenOn(act);
+        try { if (awake != null && awake.isHeld()) awake.release(); } catch (Exception ignored) { }
     }
 
     /* Raumhelligkeit für das Abdunkeln am Tag. Braucht keine Berechtigung; läuft nur, solange die App zu sehen ist. */

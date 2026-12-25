@@ -21,6 +21,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- Display nach der Nacht pünktlich wieder einschalten (WakeReceiver) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
     <!-- Android 11+: Spracherkennung und Sprachausgabe des Geräts sichtbar machen -->
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
@@ -64,6 +68,15 @@
         <service android:name=".BackService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Schwebender Knopf für den Rückweg aus anderen Apps zum Familienplaner" />
         </service>
+
+        <receiver android:name=".WakeReceiver" android:exported="false" />
+        <!-- Nachtmodus „Display ganz aus“; muss man in Android von Hand erlauben -->
+        <receiver android:name=".ScreenAdmin" android:exported="true" android:label="PlanMyFamily: Display ausschalten" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

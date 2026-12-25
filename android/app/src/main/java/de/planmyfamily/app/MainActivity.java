@@ -4,8 +4,11 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -46,7 +49,11 @@ public class MainActivity extends Activity {
     static MainActivity instance;
     WebView web;
     Bridge bridge;
+    volatile boolean shown = false; // gerade im Vordergrund
     private ValueCallback<Uri[]> fileCallback;
+    private final BroadcastReceiver screenOn = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { js("window.__pmfScreenOn&&window.__pmfScreenOn()"); }
+    };
     private Uri cameraUri;
     private PermissionRequest camRequest;                    // Gesichtserkennung wartet auf die Kamera-Erlaubnis
     private WebChromeClient.FileChooserParams camChooser;    // Fotoauswahl wartet auf die Kamera-Erlaubnis
@@ -139,6 +146,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON)); // Systemmeldung: Display ging an (Ein/Aus-Taste oder Weckzeit)
         immersive(true);
         askBasicPermissions();
         web.loadUrl(START_URL);
@@ -197,9 +205,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        shown = true;
         BackService.stop(this); // wieder da: schwebenden Zurück-Knopf wegnehmen
         if (bridge != null) bridge.luxVisible(true);
         js("window.__pmfResume&&window.__pmfResume()");
+    }
+
+    @Override
+    protected void onPause() {
+        shown = false;
+        super.onPause();
     }
 
     @Override
@@ -211,6 +226,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
         if (bridge != null) bridge.shutdown();
         if (instance == this) instance = null;
         super.onDestroy();
