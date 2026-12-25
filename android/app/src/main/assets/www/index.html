@@ -500,8 +500,11 @@ const OPTS=[
   ['dim','Nachts abdunkeln','bool',true,null,'dev'],
   ['nightFrom','Nachtmodus ab (Uhr)','num',22,[0,23],'dev'],
   ['nightTo','Nachtmodus bis (Uhr)','num',6,[0,23],'dev'],
-  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',90:'sehr stark',95:'fast schwarz',98:'kaum noch zu sehen',100:'ganz schwarz',...(NATIVE?.screenOff?{101:'Beleuchtung abschalten',102:'Display ganz aus'}:{})},'dev',NATIVE?.screenOff?'Antippen macht das Bild wieder hell. Nur bei „Display ganz aus“ nicht: Dann geht es zur Uhrzeit bei „Nachtmodus bis“, bei Weckern oder mit der Ein/Aus-Taste wieder an':'Antippen macht das Bild wieder hell'],
-  ['nightLight','Bildschirmhelligkeit in der Nacht','sel',1,{0:'wie am Tag',1:'so dunkel wie möglich',10:'10 %',25:'25 %',50:'50 %'},'dev','Dimmt die Beleuchtung des Tablets, solange nachts abgedunkelt ist. Gilt nicht bei „Beleuchtung abschalten“ und „Display ganz aus“'],
+  ['nightLevel','Stärke der Abdunkelung','sel',82,{50:'leicht',70:'mittel',82:'stark',90:'sehr stark',95:'fast schwarz',98:'kaum noch zu sehen',100:'ganz schwarz',...(NATIVE?.screenOff?{101:'Beleuchtung abschalten'}:{})},'dev','Antippen macht das Bild wieder hell'],
+  ['nightLight','Bildschirmhelligkeit in der Nacht','sel',1,{0:'wie am Tag',1:'so dunkel wie möglich',10:'10 %',25:'25 %',50:'50 %'},'dev','Dimmt die Beleuchtung des Tablets, solange nachts abgedunkelt ist. Gilt nicht bei „Beleuchtung abschalten“'],
+  ['offOn','Display ganz aus','bool',false,null,'dev','Eigene Uhrzeiten, unabhängig vom Nachtmodus. Antippen weckt es dann nicht: Es geht zur Uhrzeit, vor Weckern, Timern und Gebetsalarmen oder mit der Ein/Aus-Taste wieder an'],
+  ['offFrom','Display ganz aus ab','time','23:00',null,'dev'],
+  ['offTo','Display wieder an um','time','06:00',null,'dev'],
  ]],
  ['photos','Fotos im Ruhebild',[
   ['aPhotoBg','Fotos als Hintergrund','bool',false,null,'fam'],
@@ -649,7 +652,7 @@ const OPTS=[
 ];
 const OMAP={};OPTS.forEach(([,,l])=>l.forEach(o=>OMAP[o[0]]={k:o[0],label:o[1],type:o[2],def:o[3],opts:o[4],scope:o[5],hint:o[6]}));
 function O(k){const o=OMAP[k];const v=o.scope==='dev'?dev[k]:(cfg().ui||{})[k];return v===undefined||v===null||(v===''&&o.type!=='text')?o.def:v}
-function setO(k,v){const o=OMAP[k];if(typeof o.def==='number')v=Number(v);if(o.scope==='dev'){dev[k]=v;saveDev();changed();if(k==='nightLevel'&&v===102)setTimeout(offAsk,0)}else setCfg({ui:Object.assign({},cfg().ui||{},{[k]:v})})}
+function setO(k,v){const o=OMAP[k];if(typeof o.def==='number')v=Number(v);if(o.scope==='dev'){dev[k]=v;saveDev();changed();if(k==='offOn'&&v)setTimeout(offAsk,0)}else setCfg({ui:Object.assign({},cfg().ui||{},{[k]:v})})}
 function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses Gerät':'',hint=(o.hint||'')+sc;
   const lab=`<span class="tx"><b>${esc(o.label)}</b>${hint?'<small>'+esc(hint.replace(/^ · /,''))+'</small>':''}</span>`;
   if(o.type==='hidden')return'';
@@ -658,12 +661,13 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='bool')return`<div class="row">${lab}<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-ok="${o.k}" aria-label="${esc(o.label)}"></button></div>`;
   if(o.type==='sel')return`<div class="row">${lab}<select id="${id}" data-ok="${o.k}" style="max-width:220px">${Object.entries(o.opts).map(([a,b])=>`<option value="${esc(a)}" ${String(v)===a?'selected':''}>${esc(b)}</option>`).join('')}</select></div>`;
   if(o.type==='num')return`<div class="row">${lab}<input id="${id}" type="number" min="${o.opts[0]}" max="${o.opts[1]}" data-ok="${o.k}" value="${esc(v)}" style="max-width:110px"></div>`;
+  if(o.type==='time')return`<div class="row">${lab}<input id="${id}" type="time" data-ok="${o.k}" value="${esc(v)}" style="max-width:130px"></div>`;
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
 const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
 const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät'};
-const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen']],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
+const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen'],...(NATIVE?.screenOff?[['off','„Display ganz aus“ testen']]:[])],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
 /* Weg aus der App in die Android-Einstellungen, auch wenn das Tablet keine Leisten zeigt. Mit Eltern-PIN erst nach der PIN. */
 const SYS_PAGES={settings:'Android-Einstellungen',display:'Display-Einstellungen',home:'Startbildschirm wählen'};
 const sysRow=()=>NATIVE?.openSettings?`<div class="row" style="flex-wrap:wrap" data-sys><span class="tx" style="min-width:220px"><b>Android-Tablet</b><small>Fehlen die Leisten von Android? Unter „Display“ kannst du sie bei vielen Tablets wieder einschalten. Zurück zu PlanMyFamily: Home-Taste oder Tablet neu starten.</small></span><div class="tb" style="margin:0"><button type="button" class="btn p" data-act="sysSettings">Android-Einstellungen öffnen</button><button type="button" class="btn" data-act="sysDisplay" style="background:var(--card)">Display</button><button type="button" class="btn" data-act="sysHome" style="background:var(--card)">Startbildschirm wählen</button></div></div>`:'';
@@ -691,14 +695,16 @@ function openApp(id){guard(()=>{if(!O('apBack')||canFloat())return startApp(id);
 /* Zurück in PlanMyFamily: neue oder gelöschte Apps beachten, nach erteilter Erlaubnis die gewünschte App öffnen */
 function appsResume(){if(!HAS_APPS)return;apAll=null;const w=apWait;apWait=null;if(w&&Date.now()-w.t<180000&&canFloat())startApp(w.id)}
 const appExtra=()=>`<div class="tb"><button type="button" class="btn p" data-act="appPick">Apps auswählen</button>${O('apBack')&&!canFloat()?'<button type="button" class="btn" data-act="appFloat">Zurück-Knopf erlauben</button>':''}</div>`;
-const HAS_LIGHT=!!NATIVE?.setBrightness;
+const HAS_LIGHT=!!NATIVE?.setBrightness,HAS_OFF=!!NATIVE?.screenOff;
+/* Bis Version 1.10.27 war „Display ganz aus“ eine Stufe der Abdunkelung (102): in den eigenen Punkt übernehmen, mit denselben Uhrzeiten */
+if(+dev.nightLevel===102){const z=h=>String(h).padStart(2,'0')+':00';Object.assign(dev,{nightLevel:101,offOn:dev.dim!==false,offFrom:z(dev.nightFrom),offTo:z(dev.nightTo)});saveDev()}
 const CAM_OPTS=new Set(['fOn','fWake','fSecs','fStrict','fAsk','fPrev']);
 const secTitle=id=>id==='data'?'Synchronisation & Sicherung':id==='face'&&!FACE_OK?'„Wer bist du?“':OPTS.find(x=>x[0]===id)[1];
 const secMore=id=>id==='face'?(FACE_OK?'Gesichter aufnehmen und verwalten':''):id==='notes'&&!canNotify()?'':SEC_MORE[id];
-const optRows=keys=>keys.filter(k=>(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')).map(k=>optRow(OMAP[k])).join('');
+const optRows=keys=>keys.filter(k=>(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')&&(HAS_OFF||!/^off(On|From|To)$/.test(k))).map(k=>optRow(OMAP[k])).join('');
 const optSection=(sec,skip=[])=>optRows(OPTS.find(x=>x[0]===sec)[2].map(x=>x[0]).filter(k=>!skip.includes(k)));
 const actRow=sec=>SEC_ACT[sec]?`<div class="tb">${SEC_ACT[sec].map(([a,t])=>`<button type="button" class="btn" data-act="${a}">${t}</button>`).join('')}</div>`:'';
-const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},sysSettings:()=>openSys('settings'),sysDisplay:()=>openSys('display'),sysHome:()=>openSys('home'),appPick:()=>pickApps(),appFloat:()=>askFloat(),
+const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),off:()=>nightDemo(true),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},sysSettings:()=>openSys('settings'),sysDisplay:()=>openSys('display'),sysHome:()=>openSys('home'),appPick:()=>pickApps(),appFloat:()=>askFloat(),
   note:()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})},
   full:()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}}};
 const bindActs=root=>root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]());
@@ -1379,28 +1385,30 @@ const nightOn=()=>{if(!O('dim'))return false;const h=new Date().getHours(),f=+O(
 var nightTap=false,nightHold=0,nightShow=0,nightLit=0,nightBack=null;
 var nightNow=false;
 /* Die Nacht hat Vorrang; sonst gilt die Tagesregelung (dayPct). „wie am Tag“ (nightLight 0) übernimmt nachts deren Beleuchtung */
-function nightSet(on){nightNow=on;const lv=+O('nightLevel'),day=dayPct(),l=on&&HAS_OFF&&lv>100?-1:on&&+O('nightLight')||(day<100?day:0);nightPower(on&&lv===102);$('#night').style.opacity=on?Math.min(lv,100)/100:HAS_LIGHT?0:+((100-day)*.0075).toFixed(3);if(HAS_LIGHT&&l!==nightLit){nightLit=l;try{NATIVE.setBrightness(l)}catch{}}}
-/* Stufe 102: Display ganz aus (nur Android-App, braucht canScreenOff). Ohne Erlaubnis, bei Weckern in der nächsten Minute oder wenn eine
+/* off = Display ganz aus (eigene Uhrzeiten). Klappt das nicht, bleibt das Bild schwarz und die Beleuchtung aus */
+function nightSet(on,off){nightNow=on;const lv=+O('nightLevel'),day=dayPct(),l=on&&HAS_OFF&&(off||lv>100)?-1:on&&+O('nightLight')||(day<100?day:0);nightPower(on&&!!off);$('#night').style.opacity=on?off?1:Math.min(lv,100)/100:HAS_LIGHT?0:+((100-day)*.0075).toFixed(3);if(HAS_LIGHT&&l!==nightLit){nightLit=l;try{NATIVE.setBrightness(l)}catch{}}}
+/* Display ganz aus (nur Android-App, braucht canScreenOff). Ohne Erlaubnis, bei Weckern in der nächsten Minute oder wenn eine
    andere App vorne ist, bleibt es bei der abgeschalteten Beleuchtung. nightOff = von uns ausgeschaltet */
-const HAS_OFF=!!NATIVE?.screenOff;
 var nightOff=false;
 const canOff=()=>{try{return!!NATIVE.canScreenOff()}catch{return false}};
+const offNow=()=>{if(!HAS_OFF||!O('offOn'))return false;const n=hm(new Date()),f=O('offFrom'),t=O('offTo');return f>t?n>=f||n<t:n>=f&&n<t};
 function nightPower(off){if(!HAS_OFF||off===nightOff)return;
   if(!off){nightOff=false;try{NATIVE.screenOn()}catch{}return}
   if(document.hidden||!canOff())return;const at=nightShow||nextWake();if(at)try{nightOff=NATIVE.screenOff(at)===true}catch{}}
-/* Wann das Display wieder an sein muss: Ende der Nacht oder 20 s vor Wecker, Timer oder Gebetsalarm (im Schlaf laufen die Uhren der Web-App ungenau). 0 = gleich ist etwas fällig */
+/* Wann das Display wieder an sein muss: „wieder an um“ oder 20 s vor Wecker, Timer oder Gebetsalarm (im Schlaf laufen die Uhren der Web-App ungenau). 0 = gleich ist etwas fällig */
 function nextWake(){const now=Date.now(),T=[],n=new Date();
   for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k),at=(t,min=0)=>{const [h,m]=String(t).split(':').map(Number),x=new Date(d);x.setHours(h,(m||0)-min,0,0);return x.getTime()};
-    T.push(at(O('nightTo'))+21000);
+    T.push(at(O('offTo'))+21000);
     Object.values(S.alarms).forEach(a=>{if(a.on&&a.time&&(!a.days?.length||a.days.includes(d.getDay())))T.push(at(a.time))});
     if(O('prOn')){const pt=prayerTimes(d);PKEYS.forEach(p=>{const a=prAl(p);if(a.on)T.push(at(p==='dhuhr'&&d.getDay()===5&&O('prJumua')||pt[p],+a.before||0))})}}
   Object.values(S.timers).forEach(t=>{if(t.end)T.push(t.end)});
   const next=Math.min(...T.filter(t=>t>now));return next-now<60000?0:next-20000}
-/* Display ging an, ohne dass wir es wollten (Ein/Aus-Taste) oder kurz vor einem Wecker: eine Minute anlassen, dann entscheidet tick() neu */
-window.__pmfScreenOn=()=>{if(!nightOff)return;if(nightShow)return nightDemoEnd();nightHold=Date.now()+60000;nightSet(false)};
+/* Display ging an: zur eingestellten Zeit gilt gleich wieder der Nachtmodus bzw. das normale Bild; sonst (Ein/Aus-Taste, kurz vor einem Wecker)
+   eine Minute hell lassen, dann entscheidet tick() neu */
+window.__pmfScreenOn=()=>{if(!nightOff)return;if(nightShow)return nightDemoEnd();if(!offNow())return nightTick();nightHold=Date.now()+60000;nightSet(false)};
 function offAsk(){if(!HAS_OFF||canOff())return;const back=dlg.open&&!!$('#cfgBody'),again=()=>{if(back)openCfg('amb')};
-  openDlg(`<h2>Display ganz ausschalten</h2><p>Dafür braucht PlanMyFamily einmal deine Erlaubnis. Android nennt das „Geräteadministrator“. PlanMyFamily darf damit nur den Bildschirm ausschalten, sonst nichts.</p><p class="note">Ohne Erlaubnis wird nachts nur die Beleuchtung abgeschaltet. Bevor du PlanMyFamily einmal löschst, musst du die Erlaubnis in den Android-Einstellungen unter „Sicherheit“ wieder ausschalten.</p><div class="da"><button type="button" class="btn" id="offNo">Später</button><button type="button" class="btn p" id="offYes">Erlauben</button></div>`,()=>{},
-  ()=>{$('#offNo').onclick=()=>{dlg.close();again()};$('#offYes').onclick=()=>{dlg.close();again();let ok=false;try{ok=NATIVE.askScreenOff()}catch{}if(!ok)notify('Das hat nicht geklappt','Dieses Tablet lässt das Ausschalten durch Apps nicht zu. Nachts wird nur die Beleuchtung abgeschaltet.','warn')}})}
+  openDlg(`<h2>Display ganz ausschalten</h2><p>Dafür braucht PlanMyFamily einmal deine Erlaubnis. Android nennt das „Geräteadministrator“. PlanMyFamily darf damit nur den Bildschirm ausschalten, sonst nichts.</p><p class="note">Ohne Erlaubnis wird das Bild nur schwarz. Bevor du PlanMyFamily einmal löschst, musst du die Erlaubnis in den Android-Einstellungen unter „Sicherheit“ wieder ausschalten.</p><div class="da"><button type="button" class="btn" id="offNo">Später</button><button type="button" class="btn p" id="offYes">Erlauben</button></div>`,()=>{},
+  ()=>{$('#offNo').onclick=()=>{dlg.close();again()};$('#offYes').onclick=()=>{dlg.close();again();let ok=false;try{ok=NATIVE.askScreenOff()}catch{}if(!ok)notify('Das hat nicht geklappt','Dieses Tablet lässt das Ausschalten durch Apps nicht zu. Das Bild wird stattdessen nur schwarz.','warn')}})}
 /* Tagsüber nach Raumhelligkeit: dayVal = Helligkeit in Prozent, 100 = wie am Tablet eingestellt. Quelle ist der Lichtsensor (NATIVE.lux: -1 = keiner, -2 = noch kein Wert), sonst der Sonnenstand */
 var dayVal=100,dayLog=null,dayRaw=-1,dayOff=true;
 const dayPct=()=>!O('dayDim')||ringing||Date.now()<nightHold||O('dayWhen')==='amb'&&!ambOn?100:dayVal;
@@ -1415,7 +1423,8 @@ function dayTick(n){if(!O('dayDim')){if(!dayOff){dayOff=true;dayVal=100;dayLog=n
   if(first||Math.abs(p-dayVal)>=4||p===min||p===100)dayVal=p}
 function dayInfo(){if(!O('dayDim'))return'Tagsüber wird nicht abgedunkelt.';const h=dayVal<100?`Helligkeit ${dayVal} %`:'volle Helligkeit';return dayRaw>=0?`Lichtsensor: gerade ${Math.round(dayRaw)} Lux, ${h}.`:dayRaw===-2?'Lichtsensor: wartet auf den ersten Wert.':`Kein Lichtsensor gefunden. Es richtet sich nach dem Sonnenstand: ${h}.`}
 /* Nachtansicht zum Einstellen auch am Tag: 8 Sekunden oder bis zum Antippen; Display ganz aus: 15 Sekunden */
-function nightDemo(){const off=HAS_OFF&&+O('nightLevel')===102;if(off&&!canOff())return offAsk();nightBack=dlg.open?()=>openCfg('amb'):()=>{};if(dlg.open)dlg.close();showAmb(true);nightShow=Date.now()+(off?15000:8000);nightSet(true)}
+const nightTick=()=>nightSet((nightOn()||offNow())&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&Date.now()>nightHold&&!ringing,offNow());
+function nightDemo(off){if(off&&!canOff())return offAsk();nightBack=dlg.open?()=>openCfg('amb'):()=>{};if(dlg.open)dlg.close();showAmb(true);nightShow=Date.now()+(off?15000:8000);nightSet(true,off)}
 function nightDemoEnd(){nightShow=0;nightSet(false);showAmb(false);lastTouch=Date.now();nightBack?.();nightBack=null}
 addEventListener('click',e=>{if(nightShow){e.stopPropagation();e.preventDefault();nightDemoEnd()}},true);
 
@@ -1646,7 +1655,7 @@ function tick(){const n=new Date();
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
   if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
   dayTick(n);const di=$('#dayOut');if(di)di.textContent=dayInfo();
-  if(nightShow){if(Date.now()>nightShow)nightDemoEnd()}else nightSet(nightOn()&&Date.now()-lastTouch>Math.max(30,O('idle'))*1000&&Date.now()>nightHold&&!ringing);
+  if(nightShow){if(Date.now()>nightShow)nightDemoEnd()}else nightTick();
   if(S.gToken&&n.getSeconds()===30&&n.getMinutes()%5===0)gRefresh(true);
 }
 setInterval(tick,1000);
@@ -2186,7 +2195,7 @@ Widgets im Ruhebild ein/aus über set_option (aClock, aPin, aDate, aGreet, aFam,
 {"type":"pin_task","title":"Titel einer Aufgabe oder eines Ziels","on":true} (im Ruhemodus neben der Uhr anpinnen, höchstens 2; on false = Pin lösen. Nicht für Zettel an der Pinnwand)
 {"type":"stop_timers"}
 {"type":"delete_task","title":"..."} / {"type":"delete_event","title":"...","date":"YYYY-MM-DD"} (werden erst nach Bestätigung ausgeführt)
-Regeln: Relative Angaben (morgen, nächsten Freitag, in 2 Stunden) in konkrete Daten umrechnen. "Dunkelmodus" = set_option theme dark, "Hellmodus", "Dunkelmodus aus" oder "zurück vom Dunkelmodus" = theme light. "Nachts dunkler/heller" = nächste Stufe von nightLevel (nicht theme). "Tagsüber automatisch abdunkeln" = dayDim, "tagsüber dunkler/heller" = nächste Stufe von dayMin. "3 Spalten im Ruhebild" = aCols (Querformat) oder aColsP (Hochformat). "Notizen länger zeigen" = aBoardDays, "mehr Zettel" = aBoardN, "Zettel überlappend/einzeln" = aBoardStack. "Schrift größer" = nächste Stufe von scale. Fragen (z. B. "Was steht morgen an?") nur mit reply beantworten, actions leer. Fehlen Pflichtangaben (z. B. Dauer eines Timers, Datum eines Termins, für wen), stelle EINE kurze Rückfrage mit ask:true und führe noch nichts aus; die nächste Nachricht ist die Antwort darauf – kombiniere sie mit dem Verlauf. Optionale Angaben nicht erfragen (Timer ohne Person = für alle). Keine Aktion erfinden, die nicht verlangt wurde.`;
+Regeln: Relative Angaben (morgen, nächsten Freitag, in 2 Stunden) in konkrete Daten umrechnen. "Dunkelmodus" = set_option theme dark, "Hellmodus", "Dunkelmodus aus" oder "zurück vom Dunkelmodus" = theme light. "Nachts dunkler/heller" = nächste Stufe von nightLevel (nicht theme). "Display nachts ganz aus" = offOn mit offFrom/offTo (HH:MM), nicht nightLevel. "Tagsüber automatisch abdunkeln" = dayDim, "tagsüber dunkler/heller" = nächste Stufe von dayMin. "3 Spalten im Ruhebild" = aCols (Querformat) oder aColsP (Hochformat). "Notizen länger zeigen" = aBoardDays, "mehr Zettel" = aBoardN, "Zettel überlappend/einzeln" = aBoardStack. "Schrift größer" = nächste Stufe von scale. Fragen (z. B. "Was steht morgen an?") nur mit reply beantworten, actions leer. Fehlen Pflichtangaben (z. B. Dauer eines Timers, Datum eines Termins, für wen), stelle EINE kurze Rückfrage mit ask:true und führe noch nichts aus; die nächste Nachricht ist die Antwort darauf – kombiniere sie mit dem Verlauf. Optionale Angaben nicht erfragen (Timer ohne Person = für alle). Keine Aktion erfinden, die nicht verlangt wurde.`;
 
 async function agRun(text){if(agBusy)return;
   if(agPending){const t=nrm(text);if(/^(ja|jo|jawohl|genau|okay|ok|passt|mach( das)?|bitte|richtig|stimmt|evet|tamam|yes|yep|sure)\b/.test(t)){const p=agPending;agPending=null;return agShowResult(p.res,p.actions,text,true)}
@@ -2237,7 +2246,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'add_timer':{const min=+a.minutes;if(!(min>0))throw new Error('Timer ohne Dauer');const id=uid(),who=whoIds(a.who)[0]||null;Store.set('timers',id,{label:a.label||'',who,dur:Math.round(min*60),end:Date.now()+min*60000,created:Date.now()});undo.push(['timers',id,null]);unlockAudio();return`Timer ${min} Min${a.label?' „'+a.label+'“':''}`}
   case'add_alarm':{if(!/^\d{1,2}:\d{2}$/.test(a.time||''))throw new Error('Wecker ohne Uhrzeit');const id=uid(),time=a.time.padStart(5,'0');Store.set('alarms',id,{time,label:a.label||'',days:(a.days||[]).map(toDay).filter(x=>x>=0),on:true,who:whoIds(a.who)[0]||null});undo.push(['alarms',id,null]);return`Wecker ${time}${a.label?' „'+a.label+'“':''}`}
   case'set_option':{const o=OMAP[a.key];if(!o)throw new Error('Unbekannte Einstellung '+a.key);let v=a.value;
-    if(o.type==='bool')v=v===true||/^(true|an|ja|ein|1)$/i.test(String(v));else if(o.type==='sel'){if(!(String(v) in o.opts))throw new Error(o.label+': ungültiger Wert');if(typeof o.def==='number')v=+v}else if(o.type==='num')v=Math.max(o.opts[0],Math.min(o.opts[1],+v));
+    if(o.type==='bool')v=v===true||/^(true|an|ja|ein|1)$/i.test(String(v));else if(o.type==='sel'){if(!(String(v) in o.opts))throw new Error(o.label+': ungültiger Wert');if(typeof o.def==='number')v=+v}else if(o.type==='time'){const m=/^(\d{1,2}):(\d{2})$/.exec(String(v));if(!m||m[1]>23||m[2]>59)throw new Error(o.label+': ungültige Uhrzeit');v=pad(+m[1])+':'+m[2]}else if(o.type==='num')v=Math.max(o.opts[0],Math.min(o.opts[1],+v));
     undo.push(['opt',a.key,O(a.key)]);setO(a.key,v);return`${o.label}: ${o.type==='bool'?(v?'an':'aus'):o.type==='sel'?o.opts[v]:v}`}
   case'add_exam':{const who=whoIds(a.who)[0];if(!who)throw new Error('Prüfung: für welches Kind?');if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Prüfung ohne Datum');const id=uid();Store.set('exams',id,{who,date:a.date,subject:a.subject||'Prüfung',kind:a.kind||'Klausur',time:a.time||'',note:a.note||'',learned:{}});undo.push(['exams',id,null]);return`${a.kind||'Klausur'} ${a.subject} für ${mem(who)?.name} am ${parse(a.date).toLocaleDateString('de-DE')}`}
   case'set_place':{if(!O('lOn'))throw new Error('Ortung ist ausgeschaltet (Familie → Ortung)');const who=whoIds(a.who)[0];if(!who)throw new Error('Für wen?');const z=zones().find(z=>z.id===a.zone)||matchZone(String(a.zone));if(!z)throw new Error('Ort unbekannt');undo.push(['places',who,S.places[who]?{...S.places[who]}:null]);setPlace(who,z.id,'voice');return`${mem(who)?.name}: ${z.i} ${z.n}`}
@@ -2323,8 +2332,13 @@ const MODE_OFF=new RegExp(`(?:^|[^a-zäöüß])(?:(?:vom|von|statt|anstatt|aus|b
 function themeParse(t){if(/termin|aufgabe|wecker|timer/.test(t))return null;if(/(farbschema|design|modus).*automati/.test(t))return'auto';const isD=w=>new RegExp('^'+DARK_W).test(w);let off=null,on=null;
   t.replace(MODE_OFF,(m,a,b)=>{off=a||b;return' '}).replace(MODE_ON,(m,a)=>{on=a});return on?(isD(on)?'dark':'light'):off?(isD(off)?'light':'dark'):null}
 /* „Nachts dunkler“, „Nachtabdunklung aus“, „nachts ab 21 bis 7 Uhr abdunkeln“ */
-function nightParse(t){if(!/nacht/.test(t)||!/abdunk|verdunk|dunkler|heller|schwarz|(beleuchtung|licht|display|bildschirm).*(aus|ab)/.test(t)||/termin|aufgabe|wecker|timer/.test(t))return[];const set=(key,value)=>({type:'set_option',key,value}),all=OMAP.nightLevel.opts,l=Object.keys(all).filter(x=>x<=100),i=l.includes(String(O('nightLevel')))?l.indexOf(String(O('nightLevel'))):l.length;
-  const pw=/nicht|abdunk|verdunk/.test(t)?0:/(display|bildschirm).*(aus|ab)/.test(t)&&!/beleuchtung|licht/.test(t)?102:/(beleuchtung|licht).*(aus|ab)/.test(t)?101:0;if(pw)return all[pw]?[...(O('dim')?[]:[set('dim',true)]),set('nightLevel',pw)]:[];if(/nicht/.test(t)&&!/abdunk|verdunk/.test(t)&&+O('nightLevel')>100)return[set('nightLevel',100)];
+/* „Display nachts ganz ausschalten“, „Bildschirm von 23 bis 6 Uhr aus“, „Display nachts nicht mehr ausschalten“ */
+function offParse(t){if(!HAS_OFF||/termin|aufgabe|wecker|timer|notiz|zettel|einstellung|beleuchtung|abdunk|verdunk/.test(t)||!/(display|bildschirm)(?![a-zäöüß])/.test(t)||!/(^|\s)(aus|ab)(schalte[nt]?|machen|gehen|geht)?(?![a-zäöüß])/.test(t))return[];
+  const set=(key,value)=>({type:'set_option',key,value}),T='(\\d{1,2})(?:(?::|\\s*uhr\\s+)(\\d{2}))?(?!\\d)',f=new RegExp('(?:ab|von|um)\\s+'+T).exec(t),b=new RegExp('bis\\s+'+T).exec(t),z=m=>pad(+m[1])+':'+(m[2]||'00');
+  if(/(^|\s)(nicht|nie)(?![a-zäöüß])/.test(t))return[set('offOn',false)];if(!f&&!b&&!/nacht|ganz|komplett/.test(t))return[];
+  return[...(f?[set('offFrom',z(f))]:[]),...(b?[set('offTo',z(b))]:[]),set('offOn',true)]}
+function nightParse(t){if(!/nacht/.test(t)||!/abdunk|verdunk|dunkler|heller|schwarz|(beleuchtung|licht).*(aus|ab)/.test(t)||/termin|aufgabe|wecker|timer/.test(t))return[];const set=(key,value)=>({type:'set_option',key,value}),all=OMAP.nightLevel.opts,l=Object.keys(all).filter(x=>x<=100),i=l.includes(String(O('nightLevel')))?l.indexOf(String(O('nightLevel'))):l.length;
+  const pw=/nicht|abdunk|verdunk/.test(t)?0:/(beleuchtung|licht).*(aus|ab)/.test(t)?101:0;if(pw)return all[pw]?[...(O('dim')?[]:[set('dim',true)]),set('nightLevel',pw)]:[];if(/nicht/.test(t)&&!/abdunk|verdunk/.test(t)&&+O('nightLevel')>100)return[set('nightLevel',100)];
   if(/(^|[^a-zäöüß])(aus|nicht|ohne|deaktiv|beend)/.test(t))return[set('dim',false)];const A=O('dim')?[]:[set('dim',true)],f=/(?:ab|von)\s+(\d{1,2})(?!\d)/.exec(t),b=/bis\s+(\d{1,2})(?!\d)/.exec(t);
   if(f)A.push(set('nightFrom',+f[1]));if(b)A.push(set('nightTo',+b[1]));if(/schwarz/.test(t))A.push(set('nightLevel',/fast/.test(t)?95:100));else if(/dunkler/.test(t))A.push(set('nightLevel',+l[Math.min(l.length-1,i+1)]));else if(/heller/.test(t))A.push(set('nightLevel',+l[Math.max(0,i-1)]));
   return A.length?A:[set('dim',true)]}
@@ -2375,6 +2389,7 @@ function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const
     A.push({type:end?'resume_task':'pause_task',titles,all:!titles.length&&(fer||end||/alle/.test(t)),who,until:u,...(u||end?{}:{dur:fer?'date':1})});return{actions:A,reply:'Bitte im Fenster bestätigen.'}}
   else if(/verlauf|was (hat|haben|habe) .*(gemacht|erledigt|geschafft)/.test(t))A.push({type:'navigate',view:'history',date:ymd(addD(new Date(),/vorgestern/.test(t)?-2:/gestern/.test(t)?-1:0))});
   else if(/widget/.test(t))A.push({type:'navigate',view:'widgets'});
+  else if(offParse(t).length)A.push(...offParse(t));
   else if(nightParse(t).length)A.push(...nightParse(t));
   else if(themeParse(t))A.push({type:'set_option',key:'theme',value:themeParse(t)});
   else if(/schrift.*(größer|groß)/.test(t))A.push({type:'set_option',key:'scale',value:({100:115,115:130,130:150,150:150})[O('scale')]});

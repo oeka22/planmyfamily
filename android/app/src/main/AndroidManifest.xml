@@ -70,7 +70,7 @@
         </service>
 
         <receiver android:name=".WakeReceiver" android:exported="false" />
-        <!-- Nachtmodus „Display ganz aus“; muss man in Android von Hand erlauben -->
+        <!-- „Display ganz aus“; muss man in Android von Hand erlauben -->
         <receiver android:name=".ScreenAdmin" android:exported="true" android:label="PlanMyFamily: Display ausschalten" android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
             <intent-filter>
