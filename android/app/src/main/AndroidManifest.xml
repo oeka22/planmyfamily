@@ -16,11 +16,19 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Schwebender Zurück-Knopf über anderen Apps (BackService); die Erlaubnis erteilt man in Android von Hand -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- Android 11+: Spracherkennung und Sprachausgabe des Geräts sichtbar machen -->
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <!-- Andere Apps öffnen: Liste der installierten Apps -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
     </queries>
 
     <application
@@ -52,6 +60,10 @@
 
         <!-- NotifListener (Findmykids) steht nur in der Variante „ortung“: src/ortung/AndroidManifest.xml.
              Grund: Google Play Protect blockiert per Browser installierte Apps mit Benachrichtigungszugriff. -->
+
+        <service android:name=".BackService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Schwebender Knopf für den Rückweg aus anderen Apps zum Familienplaner" />
+        </service>
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

@@ -197,6 +197,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        BackService.stop(this); // wieder da: schwebenden Zurück-Knopf wegnehmen
         if (bridge != null) bridge.luxVisible(true);
         js("window.__pmfResume&&window.__pmfResume()");
     }
