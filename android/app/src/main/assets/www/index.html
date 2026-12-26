@@ -277,7 +277,7 @@ label.l{font-size:13px;font-weight:800;color:var(--mute);display:flex;flex-direc
 #amb .postit{min-height:0;padding:22px 16px 12px;margin:10px 4px 16px}#amb .postit .ptx{font-size:clamp(22px,7cqi,44px)}#amb .postit .pby{color:#2b2420}
 @media(max-width:560px){.row select[data-ok]{max-width:150px!important}}
 #amb .postit .rd{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #2b2420;color:#2b2420;font-size:20px;font-weight:800;opacity:.8}#amb .postit .rd.on{background:#2b2420;color:#fff}
-.postit.read .ptx{opacity:.5}.postit .rdt{font-size:13px;font-weight:700;margin-top:6px}.postit .pact{flex-wrap:wrap}
+.postit .ptx[data-nedit]{cursor:pointer}.postit.read .ptx{opacity:.5}.postit .rdt{font-size:13px;font-weight:700;margin-top:6px}.postit .pact{flex-wrap:wrap}
 #amb .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:start}#amb .pgrid .postit .ptx{font-size:clamp(18px,4.6cqi,30px)}
 /* Ruhebild: quadratische Zettel, leicht überlappend und versetzt. Nur Prozentwerte (von der Widget-Breite), damit es auch auf alten Tablets passt */
 #amb .pstack{position:relative;margin:14px 0 4px}
@@ -546,6 +546,7 @@ const OPTS=[
   ['aBoardN','Anzahl der Zettel im Ruhebild','sel',3,{1:'1',2:'2',3:'3',4:'4',6:'6'},'fam','Angeheftete zuerst, danach die neuesten'],
   ['aBoardStack','Zettel im Ruhebild überlappen lassen','bool',true,null,'fam','Quadratische Zettel, 3 nebeneinander. Antippen holt einen nach vorne. Aus: Zettel einzeln, Antippen öffnet die App'],
   ['aBoardLook','Papier der Zettel im Ruhebild','sel',75,{25:'fast glatt',50:'leicht zerknittert',75:'zerknittert',100:'stark zerknittert'},'fam','Gilt für überlappende Zettel'],
+  ['nEdit','Notizen nachträglich ändern','bool',true,null,'fam','Auf der Pinnwand den Text oder „✎ Ändern“ antippen'],
   ['nRead','Haken „Gelesen“ an Notizen','bool',true,null,'fam','Nochmal antippen nimmt ihn zurück; angeheftete Zettel haben keinen'],
   ['nReadAmb','Haken „Gelesen“ auch im Ruhebild','bool',true,null,'fam'],
   ['nReadHide','Gelesene Notizen im Ruhebild ausblenden','bool',true,null,'fam'],
@@ -1024,9 +1025,10 @@ async function planWeek(m0){notify('Claude plant die Woche …','Das dauert ein 
 
 /* ====== Pinnwand ====== */
 const NOTE_COL={gelb:['#fff27a','#fde047'],rosa:['#ffc2dd','#f9a8d4'],gruen:['#c7f5b5','#a3e88f'],blau:['#bfe3ff','#93c5fd'],orange:['#ffd19a','#fdba74'],lila:['#e3ccff','#c4a4fb']};
+const notePicks=sel=>Object.entries(NOTE_COL).map(([k,[c]])=>`<button type="button" data-id="${k}" aria-pressed="${k===sel}" aria-label="${k}" style="background:${c};width:44px"></button>`).join('');
 const noteCol=x=>NOTE_COL[x.color]||NOTE_COL.gelb;
 const tilt=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return((h%5)-2)*0.9};
-function postIt(x,big){const m=mem(x.by),[c1,c2]=noteCol(x);return`<div class="postit${big?' big':''}${isRead(x)?' read':''}" style="--n1:${c1};--n2:${c2};--r:${tilt(x.id)}deg">${x.pinned?'<span class="pin" aria-label="angeheftet">📌</span>':'<span class="tape"></span>'}<div class="ptx">${esc(x.text)}</div><div class="pby">${m?avatar(m,1):''}<span>${esc(m?.name||'')} · ${ago(x.at)}</span>${!big&&!ambEditing&&canRead(x)&&O('nReadAmb')?`<button type="button" class="rd${isRead(x)?' on':''}" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}" aria-label="Gelesen">✓</button>`:''}</div>${big&&isRead(x)?`<div class="rdt">✓ gelesen${readEnd(x)?' · wird '+readEnd(x)+' gelöscht':''}</div>`:''}${big?`<div class="pact">${canRead(x)?`<button class="btn" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}">${isRead(x)?'Doch nicht':'✓ Gelesen'}</button>`:''}<button class="btn" data-npin="${esc(x.id)}" aria-label="anheften">${x.pinned?'Lösen':'📌 Anheften'}</button><button class="btn d" data-ndel="${esc(x.id)}" aria-label="Notiz löschen">✕</button></div>`:''}</div>`}
+function postIt(x,big){const m=mem(x.by),[c1,c2]=noteCol(x);return`<div class="postit${big?' big':''}${isRead(x)?' read':''}" style="--n1:${c1};--n2:${c2};--r:${tilt(x.id)}deg">${x.pinned?'<span class="pin" aria-label="angeheftet">📌</span>':'<span class="tape"></span>'}<div class="ptx"${big&&O('nEdit')?` data-nedit="${esc(x.id)}"`:''}>${esc(x.text)}</div><div class="pby">${m?avatar(m,1):''}<span>${esc(m?.name||'')} · ${ago(x.at)}</span>${!big&&!ambEditing&&canRead(x)&&O('nReadAmb')?`<button type="button" class="rd${isRead(x)?' on':''}" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}" aria-label="Gelesen">✓</button>`:''}</div>${big&&isRead(x)?`<div class="rdt">✓ gelesen${readEnd(x)?' · wird '+readEnd(x)+' gelöscht':''}</div>`:''}${big?`<div class="pact">${canRead(x)?`<button class="btn" data-nread="${esc(x.id)}" aria-pressed="${isRead(x)}">${isRead(x)?'Doch nicht':'✓ Gelesen'}</button>`:''}${O('nEdit')?`<button class="btn" data-nedit="${esc(x.id)}">✎ Ändern</button>`:''}<button class="btn" data-npin="${esc(x.id)}" aria-label="anheften">${x.pinned?'Lösen':'📌 Anheften'}</button><button class="btn d" data-ndel="${esc(x.id)}" aria-label="Notiz löschen">✕</button></div>`:''}</div>`}
 /* Zettel im Ruhebild: 3 je Reihe, der erste liegt obenauf. frontNote = angetippter Zettel, liegt vorne und etwas größer */
 let frontNote=null;
 function noteStack(ns){const n=ns.length,w=n<3?46:37,step=n<3?40.5:31.5,dy=[0,4,1.5],rot=[-2.2,1.6,-1.2,2,-1.5,1.8],rows=Math.ceil(n/3);if(!ns.some(x=>x.id===frontNote))frontNote=null;
@@ -1041,15 +1043,27 @@ function noteRead(id,on){const x=S.notes[id];if(!x||!canRead(x))return;const v={
 function readTick(){if(COLLS.every(c=>loaded.has(c)))Object.values(S.notes).forEach(x=>{if(isRead(x)&&readUntil(x)&&Date.now()>=readUntil(x))Store.del('notes',x.id)})}
 const notesSorted=()=>Object.values(S.notes).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(isRead(a)?1:0)-(isRead(b)?1:0)||(b.at||0)-(a.at||0));
 function addNote(text,by,pinned,color){const id=uid();Store.set('notes',id,{text:String(text).slice(0,500),by:by||meId()||null,at:Date.now(),pinned:!!pinned,color:NOTE_COL[color]?color:'gelb'});return id}
+/* Tippfehler ausbessern: Zeit, Anheften und „Gelesen“ bleiben, wie sie sind */
+function noteSave(id,v){const x=S.notes[id];if(!x){notify('Nicht gespeichert','Die Notiz wurde inzwischen gelöscht.','warn');return false}Store.set('notes',id,{...x,...v,text:String(v.text).slice(0,500)});return true}
+function editNote(id){const x=S.notes[id];if(!x||!O('nEdit'))return;const ms=mems();
+  openDlg(`<h2>Notiz ändern</h2><label class="l">Text<textarea id="neT" rows="5" maxlength="500" required>${esc(x.text)}</textarea></label>
+  <label class="l">Von<select id="neBy">${ms.some(m=>m.id===x.by)?'':'<option value="" selected>–</option>'}${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===x.by?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+  <div><label class="l">Farbe</label><div class="picks" data-pick="necol" style="margin-top:4px" aria-label="Farbe des Zettels">${notePicks(NOTE_COL[x.color]?x.color:'gelb')}</div></div>
+  <div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern</button></div>`,
+  ()=>{const t=$('#neT').value.trim();if(!t){toast('Bitte einen Text eingeben');return false}if(noteSave(id,{text:t,by:$('#neBy').value||x.by||null,color:getPick('necol')[0]||x.color||'gelb'}))toast('Notiz geändert')},
+  ()=>{bindPicks(['ncol','necol']);const t=$('#neT');t.focus();t.setSelectionRange(t.value.length,t.value.length)})}
+/* Ein Wort im Text ersetzen: zuerst als ganzes Wort, sonst die erste Fundstelle */
+function noteSwap(text,a,b){const q=a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),W='A-Za-z0-9À-ÿĀ-ſ',m=new RegExp('(^|[^'+W+'])('+q+')(?!['+W+'])','i').exec(text)||new RegExp('()('+q+')','i').exec(text);if(!m)return null;const i=m.index+m[1].length;return text.slice(0,i)+b+text.slice(i+m[2].length)}
 function ago(t){const s=(Date.now()-t)/1000;return s<60?'gerade eben':s<3600?'vor '+Math.round(s/60)+' Min.':s<86400?'vor '+Math.round(s/3600)+' Std.':new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}
 function vBoard(){const ns=notesSorted();
   let h=`<div class="list" style="max-width:820px"><div class="row" style="flex-wrap:wrap;align-items:flex-start"><textarea id="nbT" rows="2" placeholder="Nachricht an die Familie, z. B. „Bin um 18 Uhr zurück“" style="flex:1;min-width:240px"></textarea>${fieldMic('nbT')}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;align-items:center"><select id="nbBy" style="max-width:180px">${mems().map(m=>`<option value="${esc(m.id)}" ${meId()===m.id?'selected':''}>Von: ${esc(m.name)}</option>`).join('')}</select><div class="picks" data-pick="ncol" aria-label="Farbe des Zettels">${Object.entries(NOTE_COL).map(([k,[c]])=>`<button type="button" data-id="${k}" aria-pressed="${k==='gelb'}" aria-label="${k}" style="background:${c};width:44px"></button>`).join('')}</div><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nbPin" style="width:22px;height:22px"> 📌 anheften</label><span style="flex:1"></span>${scanBtn()}<button class="btn p" id="nbGo">Posten</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;align-items:center"><select id="nbBy" style="max-width:180px">${mems().map(m=>`<option value="${esc(m.id)}" ${meId()===m.id?'selected':''}>Von: ${esc(m.name)}</option>`).join('')}</select><div class="picks" data-pick="ncol" aria-label="Farbe des Zettels">${notePicks('gelb')}</div><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nbPin" style="width:22px;height:22px"> 📌 anheften</label><span style="flex:1"></span>${scanBtn()}<button class="btn p" id="nbGo">Posten</button></div></div>
    </div><div class="notes-grid">${ns.map(x=>postIt(x,true)).join('')||'<p class="empty">Noch keine Nachrichten.</p>'}</div>`;
   $('#view').innerHTML=h;
-  bindPicks(['ncol']);$('#nbGo').onclick=()=>{const t=$('#nbT').value.trim();if(!t)return;addNote(t,$('#nbBy').value,$('#nbPin').checked,getPick('ncol')[0]||'gelb');$('#nbT').value=''};
+  bindPicks(['ncol','necol']);$('#nbGo').onclick=()=>{const t=$('#nbT').value.trim();if(!t)return;addNote(t,$('#nbBy').value,$('#nbPin').checked,getPick('ncol')[0]||'gelb');$('#nbT').value=''};
   $$('[data-npin]').forEach(b=>b.onclick=()=>{const x=S.notes[b.dataset.npin];const v={...x,pinned:!x.pinned};delete v.readAt;Store.set('notes',x.id,v)});
   $$('#view [data-nread]').forEach(b=>b.onclick=()=>{const id=b.dataset.nread;noteRead(id,!isRead(S.notes[id]))});
+  $$('#view [data-nedit]').forEach(b=>b.onclick=()=>{if(b.tagName!=='BUTTON'&&String(getSelection()))return;editNote(b.dataset.nedit)});
   $$('[data-ndel]').forEach(b=>b.onclick=()=>Store.del('notes',b.dataset.ndel));bindFieldMics();bindScan()}
 
 /* ====== Belohnungen ====== */
@@ -2180,6 +2194,7 @@ ${HAS_APPS?`{"type":"open_app","name":"${myApps().map(a=>a.name.replace(/["\\`]/
 {"type":"add_meal","date":"YYYY-MM-DD","slot":"frueh|mittag|abend","title":"Gericht","ingredients":["..."]}
 {"type":"plan_meals"} (Woche planen lassen)
 {"type":"add_note","text":"Nachricht","by":"Name","pinned":false,"color":"gelb|rosa|gruen|blau|orange|lila"} (Pinnwand-Zettel; by = wer schreibt: nennt die Person ihren Namen, z. B. „Notiz von Özkan“ oder „Ich bin Özkan“, diesen nehmen und nicht in den Text schreiben; Nachricht für jemanden: text beginnt mit „Für Name: “)
+{"type":"edit_note","text":"Stichwort aus der Notiz oder leer","by":"Name oder null","old":"falsches Wort","new":"richtiges Wort"} (Tippfehler in einer Notiz ausbessern; ohne old und new öffnet sich die Notiz zum Ändern; ohne Angaben = die neueste)
 {"type":"read_note","text":"Stichwort aus der Notiz oder leer","by":"Name oder null","all":false} (Notiz als gelesen abhaken; ohne Angaben = die neueste)
 {"type":"add_contact","name":"","role":"Kinderarzt|Hausarzt|Zahnarzt|Schule|Kita|Verein|Nachbarn|Familie|Notfall|Sonstiges","phone":"","email":"","who":"Name oder null","note":""}
 {"type":"add_deadline","title":"","date":"YYYY-MM-DD","rep":Monate (0=einmalig,12=jährlich,24,...),"remind":Tage vorher,"who":"Name oder null"}
@@ -2208,7 +2223,7 @@ async function agRun(text){if(agBusy)return;
     else res=ruleParse(text)}
   catch(e){res={actions:[],reply:e?.code==='not_granted'?'Ohne Zustimmung kann ich keine Sätze verstehen. Einfache Befehle gehen trotzdem.':'Das hat gerade nicht geklappt. Bitte nochmal versuchen.'};if(e?.code==='not_granted')SAMPLE=null}
   agBusy=false;
-  const needs=a=>O('vConfirm')==='all'?!['navigate','open_android','open_app','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
+  const needs=a=>O('vConfirm')==='all'?!(a.type==='edit_note'&&!a.old)&&!['navigate','open_android','open_app','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
   const acts=res.actions||[];if(acts.some(needs)){agPending={res,actions:acts};const q=acts.map(confirmText).join(' und ');const out=$('#agOut');
     out.innerHTML=`<div class="msg"></div><div class="tb"><button class="btn p" id="agYes">Ja, eintragen</button><button class="btn" id="agNo">Nein</button></div>`;out.querySelector('.msg').textContent=q;
     $('#agYes').onclick=()=>{const p=agPending;agPending=null;try{TTS?.stop();speechSynthesis.cancel()}catch{}Voice.stop();agShowResult(p.res,p.actions,'',true)};$('#agNo').onclick=()=>{agPending=null;agFollow=false;Voice.stop();out.innerHTML='<div class="msg">Okay, nichts eingetragen.</div>'};
@@ -2216,6 +2231,7 @@ async function agRun(text){if(agBusy)return;
   agShowResult(res,acts,text,false)}
 function confirmText(a){const W=ids=>whoIds(ids).map(i=>mem(i)?.name).join(' und ');const dt=x=>x&&/^\d{4}-/.test(x)?parse(x).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):'?';
   if(a.type==='add_event'){const g=S.gToken&&cfg().gTarget&&!isArtifact;const k=(S.gCals||[]).find(c=>c.id===cfg().gTarget)?.summary;return`Soll ich „${a.title}“${a.who?.length?' für '+W(a.who):''} am ${dt(a.date)}${a.start?' um '+a.start+' Uhr':''} in ${g?'den Google Kalender'+(k?' „'+k+'“':''):'den Familienkalender'} eintragen?`}
+  if(a.type==='edit_note')return`Soll ich in der Notiz „${a.old}“ durch „${a.new}“ ersetzen?`;
   if(a.type==='add_exam')return`Soll ich ${a.kind||'die Prüfung'} ${a.subject} für ${W(a.who)} am ${dt(a.date)} eintragen?`;
   return`Soll ich das ausführen: ${a.type}?`}
 function agShowResult(res,acts,text,confirmed){const undo=[],done=[],pending=[],out=$('#agOut');
@@ -2255,6 +2271,9 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'add_meal':{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))throw new Error('Essen ohne Datum');const sl=mealSlots().includes(a.slot)?a.slot:mealSlots().slice(-1)[0];const k=a.date+'_'+sl;undo.push(['meals',k,S.meals[k]?{...S.meals[k]}:null]);Store.set('meals',k,{date:a.date,slot:sl,title:a.title,ingredients:a.ingredients||[]});return`${SLOTN[sl]} ${parse(a.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}: ${a.title}`}
   case'plan_meals':{if(!SAMPLE)throw new Error('Nur in der Claude-Version');setTimeout(()=>{ag.classList.add('hide');view='meals';render();planWeek(monday(addD(new Date(),new Date().getDay()>=5||new Date().getDay()===0?7:0)))},300);return'Ich plane die Woche – Vorschläge erscheinen gleich'}
   case'add_note':{if(!a.text)throw new Error('Leere Nachricht');const id=addNote(a.text,whoIds(a.by)[0],a.pinned,a.color);undo.push(['notes',id,null]);return'Pinnwand: '+a.text}
+  case'edit_note':{if(!O('nEdit'))throw new Error('Das Ändern von Notizen ist ausgeschaltet (Einstellungen → Pinnwand)');const by=whoIds(a.by)[0],k=nrm(a.text),x=Object.values(S.notes).sort((p,q)=>(q.at||0)-(p.at||0)).find(x=>(!by||x.by===by)&&(!k||nrm(x.text).includes(k))&&(!a.old||noteSwap(x.text,a.old,'')!=null));if(!x)throw new Error(a.old?'„'+a.old+'“ steht in keiner passenden Notiz':'Keine passende Notiz gefunden');
+    if(!a.old||a.new==null){undo.push(['view',null,view]);ag.classList.add('hide');view='board';render();editNote(x.id);return'Notiz zum Ändern geöffnet'}
+    const t=noteSwap(x.text,a.old,a.new).trim();if(!t)throw new Error('Die Notiz wäre dann leer');undo.push(['notes',x.id,{...x}]);noteSave(x.id,{text:t});return'Notiz geändert: '+t}
   case'read_note':{if(!O('nRead'))throw new Error('Der Haken „Gelesen“ ist ausgeschaltet (Einstellungen → Pinnwand)');const by=whoIds(a.by)[0],k=nrm(a.text);let l=notesSorted().filter(x=>canRead(x)&&!isRead(x)&&(!by||x.by===by)&&(!k||nrm(x.text).includes(k)));if(!a.all)l=l.slice(0,1);if(!l.length)throw new Error('Keine passende ungelesene Notiz gefunden');
     l.forEach(x=>{undo.push(['notes',x.id,{...x}]);noteRead(x.id,true)});return l.length===1?'Gelesen: '+l[0].text:l.length+' Notizen gelesen'}
   case'add_contact':{if(!a.name)throw new Error('Kontakt ohne Namen');const id=uid();Store.set('contacts',id,{name:a.name,role:ROLES.includes(a.role)?a.role:'Sonstiges',phone:a.phone||'',email:a.email||'',who:whoIds(a.who)[0]||null,note:a.note||''});undo.push(['contacts',id,null]);return'Kontakt: '+a.name}
@@ -2347,6 +2366,11 @@ function dayParse(t){if(/nacht|termin|aufgabe|wecker|timer/.test(t)||!(/tags?üb
   if(/(^|[^a-zäöüß])(aus|nicht|ohne|deaktiv|beend)/.test(t))return[set('dayDim',false)];const A=O('dayDim')?[]:[set('dayDim',true)];if(/heller/.test(t))A.push(set('dayMin',+l[Math.min(l.length-1,i+1)]));else if(/dunkler/.test(t))A.push(set('dayMin',+l[Math.max(0,i-1)]));return A.length?A:[set('dayDim',true)]}
 /* „Quermodus 3 Spalten im Ruhebild“ */
 function colsParse(t){const m=/(\d|[a-zäöüß]+)\s*spalten?/.exec(t);if(!m||/termin|aufgabe|notiz|zettel/.test(t))return null;const n=isNaN(+m[1])?NUMW[m[1]]:+m[1],up=/hoch(format|modus|kant)/.test(t)||!/quer/.test(t)&&isPortrait();return n>=1&&n<=(up?2:3)?{type:'set_option',key:up?'aColsP':'aCols',value:n}:null}
+/* „Letzte Notiz ändern“, „Ersetze in der Notiz von Özkan Mlich durch Milch“ */
+function noteEditParse(raw){const s=raw.trim().replace(/[.!]$/,''),N='(?:notiz|zettel|nachricht)(?:\\s+von\\s+(?:der |dem )?([A-Za-zÀ-ÿĀ-ſ]+))?',D='(?:(?:die|der|den|dem|meine[rnm]?|letzte[rn]?|neueste[rn]?)\\s+)*',P='^(?:bitte\\s+)?',V='(?:ändern?|ändere|korrigieren?|korrigiere|bearbeiten?|bearbeite|verbessern?|verbessere|ausbessern)',R='(?:ersetzen?|ersetze|tauschen?|tausche|ändern?|ändere|korrigieren?|korrigiere)',Q='[„“”"]?';let m;
+  const ok=n=>!n||heardMem(n),act=(n,o={})=>({actions:[{type:'edit_note',by:n?heardMem(n).name:null,...o}],reply:o.old?'Okay, die Notiz ist geändert.':'Hier kannst du die Notiz ändern.'}),AB='\\s+'+Q+'(.+?)'+Q+'\\s+(?:durch|in|zu|gegen)\\s+'+Q+'(.+?)'+Q;
+  if((m=new RegExp(P+R+'\\s+(?:in|auf)\\s+'+D+N+AB+'$','i').exec(s)||new RegExp(P+'(?:in|auf)\\s+'+D+N+AB+'\\s+'+R+'$','i').exec(s))&&ok(m[1]))return act(m[1],{old:m[2],new:m[3]});
+  if((m=new RegExp(P+D+N+'\\s+(?:bitte\\s+)?'+V+'$','i').exec(s)||new RegExp(P+V+'\\s+(?:bitte\\s+)?'+D+N+'$','i').exec(s))&&ok(m[1]))return act(m[1]);return null}
 /* „Notizen 7 Tage zeigen“, „Zeige 4 Zettel im Ruhebild“ */
 function boardParse(t){const num=w=>isNaN(+w)?NUMW[w]:+w,near=(k,n)=>Object.keys(OMAP[k].opts).map(Number).filter(Boolean).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0],P='(?:(?:bitte|die|alle|mir|nur|immer|im ruhe(?:modus|bild))\\s+)*',E='(?:\\s+(?:lang|im ruhe(?:modus|bild)|an|anzeigen|zeigen|sehen|sichtbar|lassen|stehen))*[.!]?$';let m;
   if((m=new RegExp('^'+P+'(?:zeige?\\s+|lass(?:e)?\\s+)?'+P+'(?:notizen|zettel)\\s+'+P+'(\\d+|[a-zäöüß]+)\\s+(tage?|wochen?|monate?)'+E).exec(t))&&num(m[1]))return[{type:'set_option',key:'aBoardDays',value:near('aBoardDays',num(m[1])*({t:1,w:7,m:30})[m[2][0]])}];
@@ -2376,7 +2400,7 @@ const findApp=n=>{const k=appKey(n||'');if(k.length<3)return null;const L=myApps
 function appParse(raw){if(!HAS_APPS)return null;const m=/^(?:bitte\s+)?(?:kannst du\s+)?(?:(?:öffne|starte?|wechsel[en]*|geh[en]*)\s+(?:mir\s+|bitte\s+|mal\s+)*(?:(?:zu[rm]?|in|auf)\s+)?)?(?:(?:die|den|das|der)\s+)?(?:app\s+)?(.+?)(\s+(?:bitte\s+)?(?:öffnen|starten|aufmachen))?[.!?]?$/i.exec(raw.trim());
   if(!m||!m[2]&&!/^\W*(?:bitte\s+|kannst du\s+)*(?:öffne|start|wechsel|geh)/i.test(raw)||/^(kalender|heute|aufgaben?|timer|wecker|familie|einstellung|ruhe|pinnwand|einkauf|ziele?|verlauf|infos?|essen|notiz)/i.test(m[1]))return null;
   const a=findApp(m[1].replace(/\s+app$/i,''));return a&&{actions:[{type:'open_app',name:a.name}],reply:'Okay, ich öffne '+a.name+'.'}}
-function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const ne=agNote?null:noteEditParse(raw);if(ne)return ne;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
