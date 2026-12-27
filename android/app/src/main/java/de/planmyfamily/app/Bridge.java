@@ -60,9 +60,11 @@ public class Bridge {
     private TextToSpeech tts;
     private boolean ttsReady = false;
     boolean immersiveOn = true;
+    private final Updater updater;
 
     Bridge(MainActivity a) {
         act = a;
+        updater = new Updater(a);
         tts = new TextToSpeech(a, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -102,6 +104,15 @@ public class Bridge {
         try { act.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); return true; }
         catch (Exception e) { return false; }
     }
+
+    /* ================= Update der App (siehe Updater) ================= */
+    /** Installierte Version, z. B. "1.10.31", bei den Varianten mit "-alt" oder "-ortung" am Ende. */
+    @JavascriptInterface public String appVersion() { return updater.version(); }
+    @JavascriptInterface public boolean canInstall() { return updater.allowed(); }
+    /** Erlaubnis zum Installieren holen. Nach dem Einschalten kommt PlanMyFamily von selbst zurück. */
+    @JavascriptInterface public boolean askInstall() { return updater.ask() && comeBack(updater::allowed); }
+    /** Neue Version laden und das Installationsfenster öffnen; false = läuft schon oder falsche Adresse. */
+    @JavascriptInterface public boolean startUpdate(String url, String sha256) { return updater.start(url, sha256); }
 
     /* ================= Andere Apps öffnen (z. B. NewPipe, AirPlay-Empfänger) ================= */
     /** Alle Apps mit eigenem Startsymbol, auch solche nur für Fernseher: [{id,name}]. */
@@ -145,21 +156,24 @@ public class Bridge {
     @JavascriptInterface public boolean askFloat() {
         try { act.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + act.getPackageName()))); }
         catch (Exception e) { return false; }
-        ui.post(() -> waitFloat(240));
+        return comeBack(() -> BackService.allowed(act));
+    }
+    /** Wartet bis zu zwei Minuten auf eine Erlaubnis und holt PlanMyFamily dann nach vorne (Tablets ohne Android-Leisten haben keine Zurück-Taste). */
+    private boolean comeBack(java.util.function.BooleanSupplier granted) {
+        ui.post(() -> {
+            if (backCheck != null) ui.removeCallbacks(backCheck);
+            backCheck = new Runnable() {
+                private int left = 240;
+                @Override public void run() {
+                    if (granted.getAsBoolean()) { try { act.startActivity(BackService.home(act)); } catch (Exception ignored) { } }
+                    else if (--left > 0) ui.postDelayed(this, 500);
+                }
+            };
+            ui.postDelayed(backCheck, 500);
+        });
         return true;
     }
-    private void waitFloat(int left) {
-        ui.removeCallbacks(floatCheck);
-        floatLeft = left;
-        ui.postDelayed(floatCheck, 500);
-    }
-    private int floatLeft;
-    private final Runnable floatCheck = new Runnable() {
-        @Override public void run() {
-            if (BackService.allowed(act)) { try { act.startActivity(BackService.home(act)); } catch (Exception ignored) { } }
-            else if (--floatLeft > 0) ui.postDelayed(this, 500);
-        }
-    };
+    private Runnable backCheck;
 
     @JavascriptInterface public void setOrientation(String o) { act.runOnUiThread(() -> act.setOrientation(o)); }
 
@@ -656,7 +670,7 @@ public class Bridge {
             int code = 0; String body = "";
             try {
                 URL u = new URL(url);
-                if (!"https".equals(u.getProtocol()) || !allowed(u.getHost())) throw new Exception("nicht erlaubt");
+                if (!"https".equals(u.getProtocol()) || !(allowed(u.getHost()) || url.equals(Updater.LATEST))) throw new Exception("nicht erlaubt");
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 c.setConnectTimeout(10000); c.setReadTimeout(15000);
                 c.setRequestProperty("User-Agent", "PlanMyFamily/1.9 (Android)");
