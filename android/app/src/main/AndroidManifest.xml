@@ -25,6 +25,9 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <!-- Update-Knopf (Updater): neue Version laden und das Installationsfenster von Android öffnen -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Android 11+: Spracherkennung und Sprachausgabe des Geräts sichtbar machen -->
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
@@ -78,9 +81,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Geladene neue Version, lesbar nur für das Installationsfenster von Android -->
+        <provider android:name=".ApkProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true" />
+
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>

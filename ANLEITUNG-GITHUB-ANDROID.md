@@ -55,7 +55,8 @@ Updates immer über die installierte App drüberinstallieren. Diese Datei **nie 
 ## Schritt 8 – Updates
 - Neue Version von mir bekommen → im Repository nur die geänderten Dateien hochladen (meist `index.html`) → **Commit changes**.
 - GitHub baut automatisch eine neue APK (neue Versionsnummer 1.10.2, 1.10.3 …).
-- Am Tablet denselben Download-Link öffnen und installieren → die App wird überschrieben, alle Daten bleiben.
+- Am Tablet: **Familie → Allgemein → Jetzt aktualisieren** (ab der Version mit Update-Knopf). Gibt es eine neue Version, steht ein Punkt an „Familie“. Beim ersten Mal fragt Android nach der Erlaubnis, dass PlanMyFamily Apps installieren darf. Danach im Fenster von Android bestätigen. Alle Daten bleiben.
+- Ersatzweg: am Tablet denselben Download-Link öffnen und installieren.
 
 ## Variante mit Ortung (Findmykids direkt auf dem Tablet)
 Jeder Bau erzeugt zwei Dateien:

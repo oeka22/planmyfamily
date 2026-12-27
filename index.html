@@ -114,6 +114,7 @@ nav button{width:78px;min-height:54px;flex:none;border-radius:18px;display:flex;
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{background:var(--acc);color:#fff}
 nav .sp{flex:1}
+nav .upd{position:relative}nav .upd::after{content:'';position:absolute;top:6px;right:14px;width:12px;height:12px;border-radius:50%;background:#ff6b4a;border:2px solid #fff}nav .upd[aria-current=page]::after{background:#fff;border-color:#2a1f3d}
 main{display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card)}
 header h1{font-size:clamp(22px,2.4vw,32px)}
@@ -464,6 +465,7 @@ const OPTS=[
   ['navInfo','Bereich Infos (Kontakte & Fristen) anzeigen','bool',true,null,'fam'],
   ['uiLang','Sprache der Oberfläche (Familie)','sel','de',{de:'Deutsch',tr:'Türkçe',en:'English'},'fam','Jede Person kann ihre eigene Sprache haben (Familie → Person bearbeiten)'],
   ['meOnly','Am persönlichen Gerät nur eigene Spalte in „Heute“','bool',true,null,'dev','Gerät zuordnen: oben auf das Personen-Symbol tippen'],
+  ['updAuto','Automatisch nach Updates suchen','bool',true,null,'dev','Zweimal am Tag. Gibt es eine neue Version, steht ein Punkt an „Familie“. Installiert wird nur, wenn du es antippst'],
  ]],
  ['apps','Andere Apps',[
   ['apOn','Apps oben unter „Familie“ zeigen','bool',true,null,'dev'],
@@ -674,6 +676,46 @@ const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen']
 const SYS_PAGES={settings:'Android-Einstellungen',display:'Display-Einstellungen',home:'Startbildschirm wählen'};
 const sysRow=()=>NATIVE?.openSettings?`<div class="row" style="flex-wrap:wrap" data-sys><span class="tx" style="min-width:220px"><b>Android-Tablet</b><small>Fehlen die Leisten von Android? Unter „Display“ kannst du sie bei vielen Tablets wieder einschalten. Zurück zu PlanMyFamily: Home-Taste oder Tablet neu starten.</small></span><div class="tb" style="margin:0"><button type="button" class="btn p" data-act="sysSettings">Android-Einstellungen öffnen</button><button type="button" class="btn" data-act="sysDisplay" style="background:var(--card)">Display</button><button type="button" class="btn" data-act="sysHome" style="background:var(--card)">Startbildschirm wählen</button></div></div>`:'';
 function openSys(page){guard(()=>{let ok=false;try{ok=NATIVE.openSettings(page)}catch{}if(!ok)notify('Das hat nicht geklappt','Dieses Tablet öffnet die Android-Einstellungen nicht aus der App heraus.','warn')})}
+/* ====== Update der Android-App ======
+   Die neueste Version steht bei GitHub (Release „latest“). Laden, Prüfen und Installieren macht Updater.java; es meldet sich über __pmfUpd. */
+const HAS_UPD=!!NATIVE?.startUpdate;
+const UPD_API='https://api.github.com/repos/oeka22/planmyfamily/releases/latest',UPD_EVERY=12*3600000;
+const updMine=(()=>{try{return HAS_UPD?String(NATIVE.appVersion()||''):''}catch{return''}})();
+const upd={st:'',v:'',date:'',url:'',sha:'',pct:0,at:0,msg:'',wait:0}; /* st: '' unbekannt, check, ok, new, load, open, err */
+const verNum=v=>(String(v).match(/\d+/g)||[]).map(Number);
+const verNewer=(a,b)=>{const x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
+/* Jede Variante bekommt wieder ihre eigene Datei */
+const updFile=()=>'PlanMyFamily'+(/-alt$/.test(updMine)?'-Alt':/-ortung$/.test(updMine)?'-Ortung':'')+'.apk';
+const updBusy=()=>['check','load'].includes(upd.st);
+function updText(){const t=upd.at?` (geprüft um ${hm(new Date(upd.at))} Uhr)`:'',day=upd.date?' vom '+new Date(upd.date).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'';
+  return upd.st==='check'?'Suche nach einer neuen Version …':upd.st==='ok'?'✓ Du hast die neueste Version'+t:upd.st==='new'?`Neue Version ${upd.v}${day} ist da. Deine Daten bleiben erhalten.`:upd.st==='load'?`Version ${upd.v} wird geladen … ${upd.pct} %`:upd.st==='open'?'Bitte im Fenster von Android auf „Installieren“ oder „Aktualisieren“ tippen und danach auf „Öffnen“.':upd.st==='err'?upd.msg:'Noch nicht nach einer neuen Version gesucht.'}
+function updInner(){const has=!!upd.url,b=(a,t,p)=>`<button type="button" class="btn${p?' p':''}" data-upda="${a}"${updBusy()?' disabled style="opacity:.5"':p?'':' style="background:var(--card)"'}>${t}</button>`;
+  return`<span class="tx" style="min-width:220px"><b>PlanMyFamily ${esc(updMine)}</b><small role="status">${esc(updText())}</small>${upd.st==='load'?`<span style="display:block;height:8px;margin-top:8px;border-radius:4px;background:var(--card);overflow:hidden"><span style="display:block;height:100%;width:${upd.pct}%;background:var(--acc)"></span></span>`:''}</span><div class="tb" style="margin:0">${has?b('go',upd.st==='open'||upd.st==='err'?'Nochmal versuchen':'Jetzt aktualisieren',true):b('check','Nach Update suchen',upd.st!=='ok')}${has&&upd.st==='err'?b('web','Im Browser laden'):''}</div>`}
+const updRow=()=>HAS_UPD?`<div class="row" style="flex-wrap:wrap" data-upd>${updInner()}</div>`:'';
+function updPaint(){$$('[data-upd]').forEach(r=>{r.innerHTML=updInner();updBind(r)});$('nav [data-v=set]').classList.toggle('upd',!!upd.url)}
+function updBind(r){r.querySelectorAll('[data-upda]').forEach(b=>b.onclick=()=>({check:()=>updCheck(true),go:updStart,web:()=>guard(()=>{location.href=upd.url})})[b.dataset.upda]())}
+function updSet(o){Object.assign(upd,o);updPaint()}
+/* force = auf Knopfdruck, dann auch Fehler zeigen. Ergebnis: gibt es eine neue Version? */
+let updJob=null,updLoud=false;
+function updCheck(force){if(updJob){updLoud=updLoud||force;return updJob}if(!HAS_UPD||updBusy()||upd.st==='open'&&!force)return Promise.resolve(!!upd.url);
+  updLoud=force;updJob=updFetch();updJob.then(()=>updJob=null);return updJob}
+async function updFetch(){const old={...upd};updSet({st:'check'});
+  try{const r=await getJSON(UPD_API),f=(r.assets||[]).find(a=>a.name===updFile()),v=String(r.tag_name||'').replace(/^v/,'');if(!v)throw new Error('Antwort unvollständig');
+    /* Ohne fertige Datei (GitHub baut noch) gilt die Version als noch nicht erschienen */
+    const n=!!f&&verNewer(v,updMine);updSet({st:n?'new':'ok',v:n?v:'',date:n?r.published_at||'':'',url:n?f.browser_download_url:'',sha:n?String(f.digest||'').replace(/^sha256:/,''):'',at:Date.now(),msg:''})}
+  catch(e){updSet(updLoud?{st:'err',msg:/HTTP (403|429)/.test(e?.message)?'GitHub nimmt gerade keine weiteren Anfragen an. Bitte in einer Stunde noch einmal versuchen.':'Die Suche hat nicht geklappt. Ist das Tablet mit dem Internet verbunden?'}:{st:old.st,at:old.at})}
+  return!!upd.url}
+/* Mit Eltern-PIN erst nach der PIN. Ohne die Erlaubnis „Unbekannte Apps installieren“ vorher erklären, was zu tun ist */
+const canInstall=()=>{try{return!!NATIVE.canInstall()}catch{return false}};
+function updStart(){if(!upd.url||updBusy())return;guard(()=>{if(canInstall())return updLoad();
+  openDlg(`<h2>Einmal erlauben</h2><p>Damit PlanMyFamily sich selbst aktualisieren kann, braucht es einmal die Erlaubnis, Apps zu installieren.</p><p class="note">Schalte auf der nächsten Seite ${NATIVE.sdk?.()<26?'„Unbekannte Herkunft“':'„Dieser Quelle vertrauen“ (oder „Installation zulassen“)'} ein. Danach geht es hier von selbst weiter. Falls sich PlanMyFamily dabei schließt: wieder öffnen und noch einmal auf „Jetzt aktualisieren“ tippen.</p><div class="da"><button class="btn" value="cancel">Abbrechen</button><button type="button" class="btn p" id="upYes">Weiter</button></div>`,()=>{},
+  ()=>$('#upYes').onclick=()=>{dlg.close();goSec('general');upd.wait=Date.now();let ok=false;try{ok=NATIVE.askInstall()}catch{}if(!ok){upd.wait=0;notify('Das hat nicht geklappt','Dieses Tablet öffnet die Erlaubnis nicht. Du findest sie in den Android-Einstellungen unter „Unbekannte Apps installieren“.','warn')}})})}
+function updLoad(){updSet({st:'load',pct:0});let ok=false;try{ok=NATIVE.startUpdate(upd.url,upd.sha)}catch{}if(!ok)updSet({st:'err',msg:'Das Update konnte nicht gestartet werden.'})}
+window.__pmfUpd=(st,x)=>{if(st==='load')updSet({st,pct:+x||0});else if(st==='open')updSet({st});else if(st==='error')updSet({st:'err',msg:x==='check'?'Die geladene Datei war beschädigt und wurde nicht installiert.':x==='install'?'Android hat das Installationsfenster nicht geöffnet.':'Das Laden hat nicht geklappt. Ist das Tablet mit dem Internet verbunden?'})};
+/* Zurück in PlanMyFamily: nach erteilter Erlaubnis weitermachen; wurde die Installation abgebrochen, wieder den Knopf zeigen */
+function updResume(){if(!HAS_UPD)return;const w=upd.wait;upd.wait=0;if(upd.st==='open')updSet({st:'new'});if(w&&Date.now()-w<180000&&upd.url&&canInstall())updLoad()}
+const updAuto=(ms=UPD_EVERY)=>{if(HAS_UPD&&O('updAuto')&&Date.now()-Math.max(upd.at,upd.try||0)>=ms){upd.try=Date.now();updCheck()}};
+if(HAS_UPD){setTimeout(updAuto,15000);setInterval(updAuto,3600000)}
 /* ====== Andere Apps des Tablets öffnen (nur Android-App) ======
    Ausgewählt wird pro Gerät in dev.apList (App-Kennungen). Ohne Auswahl sind AirPlay-Empfänger und NewPipe vorgeschlagen. */
 const HAS_APPS=!!NATIVE?.openApp;
@@ -703,13 +745,13 @@ if(+dev.nightLevel===102){const z=h=>String(h).padStart(2,'0')+':00';Object.assi
 const CAM_OPTS=new Set(['fOn','fWake','fSecs','fStrict','fAsk','fPrev']);
 const secTitle=id=>id==='data'?'Synchronisation & Sicherung':id==='face'&&!FACE_OK?'„Wer bist du?“':OPTS.find(x=>x[0]===id)[1];
 const secMore=id=>id==='face'?(FACE_OK?'Gesichter aufnehmen und verwalten':''):id==='notes'&&!canNotify()?'':SEC_MORE[id];
-const optRows=keys=>keys.filter(k=>(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')&&(HAS_OFF||!/^off(On|From|To)$/.test(k))).map(k=>optRow(OMAP[k])).join('');
+const optRows=keys=>keys.filter(k=>(HAS_UPD||k!=='updAuto')&&(FACE_OK||!CAM_OPTS.has(k))&&(HAS_LIGHT||k!=='nightLight')&&(HAS_OFF||!/^off(On|From|To)$/.test(k))).map(k=>optRow(OMAP[k])).join('');
 const optSection=(sec,skip=[])=>optRows(OPTS.find(x=>x[0]===sec)[2].map(x=>x[0]).filter(k=>!skip.includes(k)));
 const actRow=sec=>SEC_ACT[sec]?`<div class="tb">${SEC_ACT[sec].map(([a,t])=>`<button type="button" class="btn" data-act="${a}">${t}</button>`).join('')}</div>`:'';
 const ACTS={ring:()=>{unlockAudio();playTune(O('wSound'),O('wVol')/200)},widgets:()=>editWidgets(),night:()=>nightDemo(),off:()=>nightDemo(true),wx:()=>wxUpdate(true),voice:()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true),mic:()=>{openCfg('voice');micCheck()},sysSettings:()=>openSys('settings'),sysDisplay:()=>openSys('display'),sysHome:()=>openSys('home'),appPick:()=>pickApps(),appFloat:()=>askFloat(),
   note:()=>{unlockAudio();notify('In 15 Minuten: Fußballtraining','17:00 · Elyas','warn',{sound:true})},
   full:()=>{if(NATIVE){NATIVE.immersive(true);toast('Vollbild an');return}try{document.documentElement.requestFullscreen().then(()=>{const o=O('orient');if(o!=='auto')screen.orientation?.lock?.(o).catch(()=>{})}).catch(()=>toast('Vollbild hier nicht erlaubt'))}catch{toast('Vollbild hier nicht erlaubt')}}};
-const bindActs=root=>root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]());
+const bindActs=root=>{const u=root.querySelector('[data-upd]');if(u){updBind(u);updAuto(600000)}root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACTS[b.dataset.act]())};
 const canNotify=()=>!isArtifact&&'Notification' in window;
 function goSec(id){if(dlg.open)dlg.close();view='set';openSecs.add(id);render();setTimeout(()=>$(`#view [data-sec="${id}"]`)?.scrollIntoView(),100)}
 function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e.dataset.ok;
@@ -719,7 +761,7 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'board',info:'general'};
 const optVisible=id=>id==='prayer'?O('prOn'):id!=='apps'||HAS_APPS;
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
-  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?sysRow():''}${optSection(sec)}</div>${sec==='apps'?appExtra():''}${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
+  openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?updRow()+sysRow():''}${optSection(sec)}</div>${sec==='apps'?appExtra():''}${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
   ()=>{bindOpts(form);bindActs(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgMore')&&($('#cfgMore').onclick=()=>goSec(sec))})}
 $('#hCfg').addEventListener('click',()=>openCfg(SEC_OF[view]||'general'));$('#hMe').addEventListener('click',()=>pickMe());
 const BGS={plum:'radial-gradient(120% 90% at 15% 10%,#46306a 0%,#2a1f3d 45%,#140f1f 100%)',night:'radial-gradient(120% 90% at 15% 10%,#24365e 0%,#111a33 50%,#070b17 100%)',ocean:'radial-gradient(120% 90% at 15% 10%,#0f6e7a 0%,#0b3d4f 50%,#04161f 100%)',sunset:'radial-gradient(120% 90% at 15% 10%,#c2410c 0%,#7c2d4f 50%,#2a1030 100%)',forest:'radial-gradient(120% 90% at 15% 10%,#2f6b3f 0%,#173825 50%,#08150d 100%)',black:'#000'};
@@ -1861,7 +1903,7 @@ window.__pmfStop=()=>faceStop();
 /* ====== Familie & Einstellungen ====== */
 /* Inhalt eines Themas: Optionen aus OPTS plus alles, was nur auf dieser Seite geht */
 function secBody(id){const c=cfg();switch(id){
-  case'general':return sysRow()+optSection(id)+`<div class="tb"><button type="button" class="btn" data-act="full">Vollbild</button><button class="btn d" id="sReset">Anzeige zurücksetzen</button></div>`;
+  case'general':return updRow()+sysRow()+optSection(id)+`<div class="tb"><button type="button" class="btn" data-act="full">Vollbild</button><button class="btn d" id="sReset">Anzeige zurücksetzen</button></div>`;
   case'apps':return appExtra()+optSection(id);
   case'photos':return`<p class="note">Ein Foto oder viele: Mehrere Fotos wechseln sich ab, mit „Nur dieses“ bleibt ein Bild fest stehen. Anzeige als Hintergrund und/oder als Bilderrahmen.${isArtifact&&ASSETS?' Fotos werden in deinem Claude-Artifact gespeichert und erscheinen auf allen Geräten.':isArtifact?' Hochladen geht nur für Bearbeiter des Artifacts.':' Fotos werden auf diesem Gerät gespeichert.'}</p>
   <div class="tb"><label class="btn p" style="cursor:pointer">Fotos hinzufügen<input type="file" id="phIn" accept="image/*" multiple class="hide"></label>${O('aPhotoOne')?'<button class="btn" id="phAll">Wieder alle zeigen</button>':''}</div>
@@ -2195,7 +2237,7 @@ Aktionen:
 {"type":"navigate","view":"today|cal|tasks|goals|history|time|set|ambient|widgets","date":"YYYY-MM-DD (nur bei history)"} (goals = Ziele mit Resttagen; history = Verlauf, wer an welchem Tag was erledigt hat; widgets = Ruhebild-Widgets anordnen; Ruhemodus = ambient)
 {"type":"weather_refresh"}
 {"type":"open_android","page":"settings|display|home"} (Einstellungen des Android-Tablets öffnen, nicht die der App; display = auch Android-Leisten ein- und ausschalten, home = Startbildschirm-App wählen)
-${HAS_APPS?`{"type":"open_app","name":"${myApps().map(a=>a.name.replace(/["\\`]/g,'')).join('|')}"} (andere App auf dem Tablet öffnen)\n`:''}{"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
+${HAS_UPD?'{"type":"app_update","start":true|false} (nach einer neuen Version von PlanMyFamily suchen; start = gleich aktualisieren)\n':''}${HAS_APPS?`{"type":"open_app","name":"${myApps().map(a=>a.name.replace(/["\\`]/g,'')).join('|')}"} (andere App auf dem Tablet öffnen)\n`:''}{"type":"face_scan"} (Kamera kurz einschalten und erkennen, wer vor dem Tablet steht)
 {"type":"prayer_alarm","prayers":["fajr"],"on":true,"before":0} (Gebetsalarm ein/aus, Minuten vorher)
 {"type":"prayer_tasks","who":["Name"],"prayers":["fajr","dhuhr","asr","maghrib","isha"]} (Gebete als tägliche Aufgaben; leere who = entfernen)
 {"type":"add_shopping","items":[{"title":"Milch","qty":"2 Liter"}]}
@@ -2232,7 +2274,7 @@ async function agRun(text){if(agBusy)return;
     else res=ruleParse(text)}
   catch(e){res={actions:[],reply:e?.code==='not_granted'?'Ohne Zustimmung kann ich keine Sätze verstehen. Einfache Befehle gehen trotzdem.':'Das hat gerade nicht geklappt. Bitte nochmal versuchen.'};if(e?.code==='not_granted')SAMPLE=null}
   agBusy=false;
-  const needs=a=>O('vConfirm')==='all'?!(a.type==='edit_note'&&!a.old)&&!['navigate','open_android','open_app','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
+  const needs=a=>O('vConfirm')==='all'?!(a.type==='edit_note'&&!a.old)&&!['navigate','open_android','open_app','app_update','set_option','weather_refresh','add_shopping','check_shopping','pause_task','resume_task','read_note','pin_task'].includes(a.type):O('vConfirm')==='events'&&['add_event','add_exam'].includes(a.type);
   const acts=res.actions||[];if(acts.some(needs)){agPending={res,actions:acts};const q=acts.map(confirmText).join(' und ');const out=$('#agOut');
     out.innerHTML=`<div class="msg"></div><div class="tb"><button class="btn p" id="agYes">Ja, eintragen</button><button class="btn" id="agNo">Nein</button></div>`;out.querySelector('.msg').textContent=q;
     $('#agYes').onclick=()=>{const p=agPending;agPending=null;try{TTS?.stop();speechSynthesis.cancel()}catch{}Voice.stop();agShowResult(p.res,p.actions,'',true)};$('#agNo').onclick=()=>{agPending=null;agFollow=false;Voice.stop();out.innerHTML='<div class="msg">Okay, nichts eingetragen.</div>'};
@@ -2294,6 +2336,7 @@ function agExec(a,undo,pending){const name=ids=>ids.map(i=>mem(i)?.name).join(',
   case'face_scan':{if(!faceReady()&&O('askWho')){ag.classList.add('hide');askWho();return L('f.ask')}if(!faceReady())throw new Error('Gesichtserkennung ist aus oder es ist noch kein Gesicht aufgenommen');ag.classList.add('hide');faceScan(true);return'Ich schaue, wer da ist'}
   case'weather_refresh':{wxUpdate(true);return'Wetter wird aktualisiert'}
   case'open_android':{if(!NATIVE?.openSettings)throw new Error('Das geht nur in der Android-App');const g=SYS_PAGES[a.page]?a.page:'settings';ag.classList.add('hide');openSys(g);return SYS_PAGES[g]}
+  case'app_update':{if(!HAS_UPD)throw new Error('Das geht nur in der Android-App');ag.classList.add('hide');openCfg('general');updCheck(true).then(n=>{if(n&&a.start)updStart();else speak(n?'Version '+upd.v+' ist da. Tippe auf Jetzt aktualisieren.':updText().replace(/^✓ | \(.*/g,''))});return'Suche nach Updates'}
   case'open_app':{if(!HAS_APPS)throw new Error('Das geht nur in der Android-App');const x=findApp(a.name);if(!x)throw new Error('App „'+a.name+'“ ist nicht ausgewählt (Familie → Andere Apps)');ag.classList.add('hide');openApp(x.id);return x.name}
   case'navigate':{undo.push(['view',null,view]);if(a.view==='widgets'){ag.classList.add('hide');editWidgets();return'Widgets anordnen'}if(a.view==='ambient'){ag.classList.add('hide');showAmb(true);return'Ruhebild'}if(a.view==='history'){if(!O('kHist'))throw new Error('Der Verlauf ist ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='hist';histDay=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:null;render();return'Verlauf'}if(a.view==='goals'){if(!O('kGoals'))throw new Error('Ziele sind ausgeschaltet (Einstellungen → Aufgaben)');view='tasks';tasksTab='goals';render();return'Ziele'}if(!TITLES[a.view])throw new Error('Unbekannte Ansicht');view=a.view;render();return'Ansicht: '+TITLES[a.view]}
   case'complete_task':{const d=new Date();const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());const who=whoIds(a.who);const t=findTask(a.title);if(!t)throw new Error('Aufgabe „'+a.title+'“ nicht gefunden');
@@ -2402,6 +2445,8 @@ function goalParse(raw){const t=raw.toLowerCase(),k=' '+nrm(raw).replace(/[\s:,.
   let ti=raw.replace(D,' ').replace(/(^|\s)für\s+(?:(?:die\s+)?(?:alle|kinder|eltern)|mich|[A-Za-zÀ-ÿ]+(?:(?:\s*,\s*|\s+und\s+)[A-ZÀ-Þ][A-Za-zÀ-ÿ]+)*)(?=[\s:,.!]|$)/i,' ').replace(/^.*?ziele?(?=[\s:,.!]|$)/i,' ').replace(/(^|\s)(?:anlegen|erstellen|hinzufügen|eintragen)(?=[\s.!]|$)/gi,' ').replace(/[\s:,.!]+/g,' ').trim();
   ti=ti.charAt(0).toUpperCase()+ti.slice(1);return{actions:[{type:'add_task',repeat:'goal',goal:n,title:ti||'Ziel',icon:/fasten/i.test(ti)?'🌙':'🎯',who:grp?[grp==='mich'?'ich':grp]:who.length?who.map(x=>x.name):meId()?['ich']:[]}],reply:'Okay, das Ziel steht ab heute da.'}}
 /* „Öffne die Android-Einstellungen“, „Display-Einstellungen öffnen“, „Startbildschirm wählen“ */
+function updParse(t){if(!HAS_UPD||/termin|aufgabe|notiz|zettel|wecker|timer|einkauf|wetter|kalender/.test(t)||!/(^|[^a-zäöüß])(updates?|aktualisierung(en)?|neue(re)?n? version)([^a-zäöüß]|$)|(app|planmyfamily|familienplaner)\S*( bitte| jetzt)* (aktualisier|updaten)|aktualisiere?( bitte| jetzt)* (die |den )?(app|planmyfamily|familienplaner)/.test(t))return null;
+  return{actions:[{type:'app_update',start:/install|start|mach|aktualisier(e|en)?([^a-zäöüß]|$)|updaten/.test(t)}],reply:'Okay, ich suche nach einer neuen Version.'}}
 function sysParse(t){if(/termin|aufgabe|notiz|zettel|wecker|timer|einkauf/.test(t))return null;const page=/(startbildschirm|launcher).*(wähl|änder|wechsel|einstell)|(wähl|änder|wechsel)\S*.*startbildschirm/.test(t)?'home':/(display|bildschirm)[\s-]*einstellung|(navigations|status|task|android)[\s-]*leiste/.test(t)?'display':/(android|tablet|geräte|system)\S*[\s-]*einstellung|einstellung\S* (vom|von|des|am) (android|tablet|gerät|system)/.test(t)?'settings':'';
   return page&&{actions:[{type:'open_android',page}],reply:'Okay, ich öffne die Einstellungen des Tablets.'}}
 /* „Öffne NewPipe“, „Starte den AirPlay Server“: nur ausgewählte Apps; eigene Bereiche (Kalender, Timer …) gehen vor */
@@ -2409,7 +2454,7 @@ const findApp=n=>{const k=appKey(n||'');if(k.length<3)return null;const L=myApps
 function appParse(raw){if(!HAS_APPS)return null;const m=/^(?:bitte\s+)?(?:kannst du\s+)?(?:(?:öffne|starte?|wechsel[en]*|geh[en]*)\s+(?:mir\s+|bitte\s+|mal\s+)*(?:(?:zu[rm]?|in|auf)\s+)?)?(?:(?:die|den|das|der)\s+)?(?:app\s+)?(.+?)(\s+(?:bitte\s+)?(?:öffnen|starten|aufmachen))?[.!?]?$/i.exec(raw.trim());
   if(!m||!m[2]&&!/^\W*(?:bitte\s+|kannst du\s+)*(?:öffne|start|wechsel|geh)/i.test(raw)||/^(kalender|heute|aufgaben?|timer|wecker|familie|einstellung|ruhe|pinnwand|einkauf|ziele?|verlauf|infos?|essen|notiz)/i.test(m[1]))return null;
   const a=findApp(m[1].replace(/\s+app$/i,''));return a&&{actions:[{type:'open_app',name:a.name}],reply:'Okay, ich öffne '+a.name+'.'}}
-function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const ne=agNote?null:noteEditParse(raw);if(ne)return ne;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
+function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const up=agNote?null:updParse(raw.toLowerCase());if(up)return up;const sy=agNote?null:sysParse(raw.toLowerCase());if(sy)return sy;const bp=agNote?[]:boardParse(raw.toLowerCase().trim());if(bp.length)return{actions:bp,reply:'Okay, erledigt.'};const pi=agNote?null:pinParse(raw);if(pi)return pi;const ne=agNote?null:noteEditParse(raw);if(ne)return ne;const note=noteRun(raw);if(note)return note;const gl=goalParse(raw);if(gl)return gl;const t=raw.toLowerCase().replace(/(\d+)\s*[.,]\s*(\d{2})\s*uhr/,'$1:$2 uhr');const num=w=>w==null?null:isNaN(+w)?NUMW[w]:+w;const A=[];
   const forWho=()=>{const m=t.match(/für\s+([a-zäöüßé]+)/);return m?[m[1]]:[]};
   const dateOf=()=>{const n=new Date();let d=null;if(/übermorgen/.test(t))d=addD(n,2);else if(/morgen/.test(t))d=addD(n,1);else if(/heute/.test(t))d=n;else{const w=Object.entries({sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6}).find(([k])=>t.includes(k));if(w){d=new Date(n);d.setDate(d.getDate()+((w[1]-d.getDay()+7)%7||7))}}const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{4})?/);if(m)d=new Date(+(m[3]||n.getFullYear()),+m[2]-1,+m[1]);return d?ymd(d):null};
   const timeOf=()=>{const m=t.match(/um\s+(\d{1,2})(?::(\d{2}))?/);return m?pad(m[1])+':'+(m[2]||'00'):''};
@@ -2438,7 +2483,7 @@ function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const
 window.__pmfTest={ringPrayer:k=>{ringingSound=prAl(k).sound;ring('p','t'+Date.now(),pName(k)+' · 06:20','Test')},playing:()=>!!curAudio&&!curAudio.paused,sounds:()=>sounds.map(x=>x.id)};
 /* ====== Android-App: Zurück-Taste, Rückkehr, Start ====== */
 window.__pmfBack=()=>{if($('#cdlg').open)$('#cdlg').close();else if($('#fdlg').open)$('#fdlg').close();else if(dlg.open)dlg.close();else if(!ag.classList.contains('hide'))$('#agClose').click();else if(ambEditing){ambEditing=false;renderAmb()}else if(!ambOn)showAmb(true)};
-window.__pmfResume=()=>{appsResume();if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
+window.__pmfResume=()=>{appsResume();updResume();if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
 if(NATIVE){try{NATIVE.keepScreenOn(true)}catch{}setTimeout(()=>{nativeCalInit();window.__pmfResume()},2500)}
 
 /* ====== Start ====== */
