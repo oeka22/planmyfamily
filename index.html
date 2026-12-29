@@ -790,14 +790,14 @@ const Store={mode:'local',
     }
     const sb=LS.get('sb',null);
     if(!isArtifact&&sb?.url&&sb?.key){try{await this.initSB(sb);return}catch(e){setSync('err','Supabase: '+e.message)}}
-    this.mode='local';const d=LS.get('data',{});COLLS.forEach(c=>{S[c]=norm(d[c]);loaded.add(c)});
+    this.mode='local';this.take(this.read());
     setSync('','nur dieses Gerät');changed();
   },
   async initSB(sb){
     await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
     const cl=window.supabase.createClient(sb.url,sb.key);this.sb=cl;
     const {data:{session}}=await cl.auth.getSession();
-    if(!session){this.mode='local';const d=LS.get('data',{});COLLS.forEach(c=>{S[c]=norm(d[c]);loaded.add(c)});setSync('err','Supabase: bitte anmelden');changed();return}
+    if(!session){this.mode='local';this.take(this.read());setSync('err','Supabase: bitte anmelden');changed();return}
     this.mode='sb';
     const {data,error}=await cl.from('fh_items').select('coll,id,data');if(error)throw error;
     COLLS.forEach(c=>S[c]={});data.forEach(r=>{if(S[r.coll])S[r.coll][r.id]=Object.assign({},r.data,{id:r.id})});COLLS.forEach(c=>loaded.add(c));
@@ -810,14 +810,28 @@ const Store={mode:'local',
   async set(c,id,val){const v=Object.assign({},val);delete v.id;S[c][id]=Object.assign({},v,{id});changed();
     try{if(this.mode==='claude')await this.db.doc(c+'/'+id).set(v);
       else if(this.mode==='sb'){const {error}=await this.sb.from('fh_items').upsert({coll:c,id,data:v,updated_at:new Date().toISOString()},{onConflict:'owner,coll,id'});if(error)throw error}
-      else this.local()}catch(e){setSync('err','Speichern fehlgeschlagen');console.error(e)}},
+      else await this.local(c,id)}catch(e){setSync('err','Speichern fehlgeschlagen');console.error(e)}},
   async del(c,id){delete S[c][id];changed();
     try{if(this.mode==='claude')await this.db.doc(c+'/'+id).delete();
       else if(this.mode==='sb'){const {error}=await this.sb.from('fh_items').delete().match({coll:c,id});if(error)throw error}
-      else this.local()}catch(e){setSync('err','Löschen fehlgeschlagen')}},
-  local(){const d={};COLLS.forEach(c=>d[c]=S[c]);LS.set('data',d)}
+      else await this.local(c,id)}catch(e){setSync('err','Löschen fehlgeschlagen')}},
+  /* Lokaler Speicher. Die App kann doppelt offen sein (Startbildschirm + Symbol, zwei Browser-Fenster). Darum schreibt jedes Fenster nur
+     seine eigene Änderung in den aktuell gespeicherten Stand, nie seinen ganzen (womöglich alten) Stand. rev zählt die Änderungen, tag sagt, welche es war.
+     In der Android-App liegt der Stand zusätzlich als Datei (sofort auf der Platte); beim Lesen gilt der mit der höheren rev. */
+  rev:0,tag:'',ops:[],wait:null,
+  read(){const a=LS.get('data',null);let b=null;try{if(NATIVE?.dataLoad)b=JSON.parse(NATIVE.dataLoad()||'null')}catch{}return b&&(!a||(b.rev||0)>(a.rev||0))?b:a},
+  take(d){d=d||{};this.rev=d.rev||0;this.tag=d.tag||'';COLLS.forEach(c=>{S[c]=norm(d[c]);loaded.add(c)})},
+  local(c,id){this.ops.push([c,id]);return this.wait||(this.wait=Promise.resolve().then(()=>{this.wait=null;this.write()}))},
+  write(){const own={rev:this.rev};COLLS.forEach(c=>own[c]=S[c]);const d=this.read()||own,other=this.foreign(d);
+    this.ops.forEach(([c,id])=>{d[c]=d[c]||{};if(S[c][id])d[c][id]=S[c][id];else delete d[c][id]});d.rev=Math.max(d.rev||0,this.rev)+1;d.tag=uid();
+    const j=JSON.stringify(d);let ok=false;try{localStorage.setItem('fh.data',j);ok=true}catch{}try{if(NATIVE?.dataSave&&NATIVE.dataSave(j))ok=true}catch{}
+    if(!ok){notify('Nicht gespeichert','Der Speicher auf diesem Gerät ist voll oder gesperrt. Die letzte Änderung geht beim nächsten Start verloren.','warn');throw new Error('Speicher')}
+    this.ops=[];if(other){this.take(d);changed()}else{this.rev=d.rev;this.tag=d.tag}},
+  foreign(d){return(d.rev||0)!==this.rev||(d.tag||'')!==this.tag},
+  sync(){if(this.mode!=='local'||!loaded.size||this.ops.length)return;const d=this.read();if(d&&this.foreign(d)){this.take(d);changed()}}
 };
 const loaded=new Set();
+window.addEventListener('storage',e=>{if(e.key==='fh.data')Store.sync()});
 const norm=o=>{const r={};Object.entries(o||{}).forEach(([k,v])=>r[k]=Object.assign({},v,{id:k}));return r};
 function setSync(cls,t){const e=$('#sync');e.className='sync '+cls;e.lastChild.textContent=t}
 function loadScript(src){return new Promise((ok,no)=>{if([...document.scripts].some(s=>s.src===src))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Skript nicht ladbar'));document.head.appendChild(s)})}
@@ -1725,7 +1739,7 @@ function tick(){const n=new Date();
 }
 setInterval(tick,1000);
 let wl=null;async function wake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Store.sync();wake()}});
 
 /* ====== Dialoge ====== */
 const dlg=$('#dlg'),form=$('#dform');
@@ -2042,7 +2056,7 @@ function bindSB(){if(!$('#sbGo'))return;$('#sbGo').onclick=async()=>{const sb={u
   try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');const cl=window.supabase.createClient(sb.url,sb.key);
     if($('#sbE').value){const {error}=await cl.auth.signInWithPassword({email:$('#sbE').value.trim(),password:$('#sbP').value});if(error)throw error}
     location.reload()}catch(e){toast('Supabase: '+e.message)}};
-  $('#sbUp')&&($('#sbUp').onclick=()=>{const d=LS.get('data',{});let n=0;COLLS.forEach(c=>Object.entries(d[c]||{}).forEach(([k,v])=>{Store.set(c,k,v);n++}));toast(n+' Einträge hochgeladen')});
+  $('#sbUp')&&($('#sbUp').onclick=()=>{const d=Store.read()||{};let n=0;COLLS.forEach(c=>Object.entries(d[c]||{}).forEach(([k,v])=>{Store.set(c,k,v);n++}));toast(n+' Einträge hochgeladen')});
   $('#sbOut')&&($('#sbOut').onclick=async()=>{await Store.sb.auth.signOut();location.reload()})}
 
 /* ====== Google Kalender (eigenständige Version, Google Identity Services) ====== */
@@ -2483,7 +2497,7 @@ function ruleParse(raw){const ap=agNote?null:appParse(raw);if(ap)return ap;const
 window.__pmfTest={ringPrayer:k=>{ringingSound=prAl(k).sound;ring('p','t'+Date.now(),pName(k)+' · 06:20','Test')},playing:()=>!!curAudio&&!curAudio.paused,sounds:()=>sounds.map(x=>x.id)};
 /* ====== Android-App: Zurück-Taste, Rückkehr, Start ====== */
 window.__pmfBack=()=>{if($('#cdlg').open)$('#cdlg').close();else if($('#fdlg').open)$('#fdlg').close();else if(dlg.open)dlg.close();else if(!ag.classList.contains('hide'))$('#agClose').click();else if(ambEditing){ambEditing=false;renderAmb()}else if(!ambOn)showAmb(true)};
-window.__pmfResume=()=>{appsResume();updResume();if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
+window.__pmfResume=()=>{Store.sync();appsResume();updResume();if(NATIVE){try{JSON.parse(NATIVE.drainNotifications()).forEach(nativeNotif)}catch{}if(S.gToken==='native')gRefresh(true,true);if(view==='set')changed()}};
 if(NATIVE){try{NATIVE.keepScreenOn(true)}catch{}setTimeout(()=>{nativeCalInit();window.__pmfResume()},2500)}
 
 /* ====== Start ====== */

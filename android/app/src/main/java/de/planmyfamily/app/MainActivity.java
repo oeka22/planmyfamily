@@ -61,7 +61,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Als Startbildschirm und über das Symbol geöffnet, hält Android zwei Fenster der App offen, das ältere mit altem Stand. Nur das neue bleibt.
+        MainActivity old = instance;
         instance = this;
+        if (old != null && old != this) old.retire();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         createChannel();
 
@@ -229,7 +232,20 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
         if (bridge != null) bridge.shutdown();
         if (instance == this) instance = null;
+        closeWeb();
         super.onDestroy();
+    }
+
+    /** Dieses Fenster durch ein neueres ersetzen. */
+    private void retire() { closeWeb(); finish(); }
+
+    /** Web-Ansicht wirklich beenden: sonst läuft sie unsichtbar weiter (Hinweise doppelt, alter Stand). */
+    private void closeWeb() {
+        if (web == null) return;
+        WebView w = web;
+        web = null;
+        setContentView(new View(this));
+        w.destroy();
     }
 
     /** JavaScript im WebView ausführen (immer im UI-Thread). */

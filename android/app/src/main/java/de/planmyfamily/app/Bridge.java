@@ -295,6 +295,25 @@ public class Bridge {
         try (FileOutputStream o = new FileOutputStream(faceFile())) { o.write(json.getBytes(StandardCharsets.UTF_8)); return true; } catch (Exception e) { return false; }
     }
 
+    /* Familiendaten als Datei: Der Speicher der Web-Ansicht schreibt verzögert und verliert beim plötzlichen Beenden die letzten Änderungen.
+       AtomicFile schreibt sofort auf die Platte und behält beim Abbruch den vorherigen Stand. */
+    private static final Object DATA = new Object();
+    private android.util.AtomicFile dataFile() { return new android.util.AtomicFile(new File(act.getFilesDir(), "data.json")); }
+    /** Gespeicherte Daten als JSON; leer = noch keine. */
+    @JavascriptInterface public String dataLoad() {
+        synchronized (DATA) {
+            try { return new String(dataFile().readFully(), StandardCharsets.UTF_8); } catch (Exception e) { return ""; }
+        }
+    }
+    @JavascriptInterface public boolean dataSave(String json) {
+        synchronized (DATA) {
+            android.util.AtomicFile f = dataFile();
+            FileOutputStream o = null;
+            try { o = f.startWrite(); o.write(json.getBytes(StandardCharsets.UTF_8)); f.finishWrite(o); return true; }
+            catch (Exception e) { if (o != null) f.failWrite(o); return false; }
+        }
+    }
+
     @JavascriptInterface public boolean speechAvailable() { return SpeechRecognizer.isRecognitionAvailable(act); }
     @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
 
