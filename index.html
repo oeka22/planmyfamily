@@ -314,13 +314,18 @@ input.listening,textarea.listening{outline:3px solid var(--acc,#ff6b4a);outline-
 <div id="ring" class="hide" role="alertdialog" aria-live="assertive"><div class="big" id="rI">⏰</div><h2 id="rT">Timer</h2><p id="rS"></p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn s" id="rSnooze">Schlummern</button><button class="btn" id="rStop">Stopp</button></div></div>
 <div id="toast"></div>
 <style>
-#notes{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:95;display:flex;flex-direction:column;gap:10px;width:min(620px,94vw);pointer-events:none}
+#notes{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:95;display:flex;flex-direction:column;gap:10px;width:min(620px,94vw);pointer-events:none;will-change:transform}
 .note-c{pointer-events:auto;display:flex;gap:14px;align-items:center;background:var(--card);color:var(--ink);border-radius:20px;padding:14px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35);border-left:10px solid var(--k);animation:slin .35s ease-out;cursor:pointer}
 .note-c .ico{width:44px;height:44px;border-radius:50%;background:var(--k);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
 .note-c b{font-family:Fredoka;font-weight:600;font-size:20px;display:block}
 .note-c span{font-size:15px;color:var(--mute)}
 .note-c.small{padding:10px 14px}.note-c.small .ico{width:32px;height:32px;font-size:17px}.note-c.small b{font-size:16px}
-.note-c .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--k);border-radius:0 0 0 20px}
+.note-c .bar{position:absolute;left:0;bottom:0;width:100%;height:4px;background:var(--k);border-radius:0 0 0 20px;transform-origin:0 50%;will-change:transform}
+/* Ruhige Anzeige (Option calm): nichts wird laufend neu gezeichnet, sonst flimmern schwache Tablets */
+[data-calm] .note-c .bar{display:none}
+[data-calm] .note-c,[data-calm] .it.done .ck svg,[data-calm] input.listening,[data-calm] textarea.listening{animation:none}
+[data-calm] .note-c,[data-calm] .it,[data-calm] .sw,[data-calm] .sw::after{transition:none!important}
+[data-calm] #flash.on,[data-calm] #ring.flash{animation-timing-function:step-end}
 @keyframes slin{from{transform:translateY(-30px);opacity:0}}
 #flash{position:fixed;inset:0;z-index:94;pointer-events:none;box-shadow:inset 0 0 0 0 transparent}
 #flash.on{animation:flash 1s 4}
@@ -425,7 +430,7 @@ const NK={info:['#1c7ed6','i'],ok:['#2fb344','✓'],warn:['#f08c00','!'],alarm:[
 function notify(title,sub,kind='info',o={}){const [col,ic]=NK[kind]||NK.info;const box=$('#notes');if(!box)return;const el=document.createElement('div');el.className='note-c'+(o.small?' small':'');el.style.setProperty('--k',col);el.style.position='relative';
   el.innerHTML=`<div class="ico">${ic}</div><div style="flex:1"><b></b>${sub?'<span></span>':''}</div>`;el.querySelector('b').textContent=title;if(sub)el.querySelector('span').textContent=sub;
   box.prepend(el);while(box.children.length>4)box.lastChild.remove();const close=()=>{el.style.transition='.3s';el.style.opacity=0;setTimeout(()=>el.remove(),300)};el.onclick=close;
-  const ms=o.ms??(typeof O==='function'&&cfg?(+O('nStay'))*1000:20000);if(ms>0){const bar=document.createElement('div');bar.className='bar';bar.style.width='100%';bar.style.transition=`width ${ms}ms linear`;el.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='0%'));setTimeout(close,ms)}
+  const ms=o.ms??(typeof O==='function'&&cfg?(+O('nStay'))*1000:20000);if(ms>0){const bar=document.createElement('div');bar.className='bar';bar.style.transition=`transform ${ms}ms linear`;el.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.transform='scaleX(0)'));setTimeout(close,ms)}
   if(o.sound&&O('nSound')){unlockAudio();playTune(O('wSoundNote'),O('wVol')/250)}
   if((kind==='alarm'||kind==='warn')&&!o.small&&O('vFlash')){const f=$('#flash');f.style.setProperty('--k',col);f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
   /* Ist das Display nachts ganz aus, schalten es nur Wecker, Timer und Gebetsalarme ein, keine Hinweise */
@@ -459,6 +464,7 @@ const OPTS=[
   ['theme','Farbschema','sel','auto',{auto:'automatisch',light:'hell',dark:'dunkel'},'dev'],
   ['orient','Ausrichtung des Bildschirms','sel','auto',{auto:'automatisch erkennen',landscape:'Querformat',portrait:'Hochformat'},'dev','Wie das Tablet an der Wand hängt – Ansichten passen sich an'],
   ['scale','Schriftgröße','sel',100,{100:'normal',115:'groß',130:'sehr groß',150:'riesig'},'dev','Für das Ablesen aus der Entfernung'],
+  ['calm','Ruhige Anzeige (gegen Flimmern)','bool',!!NATIVE,null,'dev','Hinweise erscheinen ohne Bewegung und ohne ablaufenden Balken. Auf dem Tablet am besten eingeschaltet lassen'],
   ['accent','Akzentfarbe','color','#ff6b4a',null,'fam'],
   ['startView','Ansicht nach dem Aufwecken','sel','today',{today:'Heute',cal:'Kalender',tasks:'Aufgaben',time:'Timer'},'fam'],
   ['navCal','Bereich Kalender anzeigen','bool',true,null,'fam'],
@@ -775,7 +781,7 @@ const scrPortrait=()=>{const t=screen.orientation?.type||'';if(t)return t.starts
 const isPortrait=()=>{const o=O('orient');return o==='auto'?scrPortrait():o==='portrait'};
 const ambCols=()=>isPortrait()?+O('aColsP'):+O('aCols');
 let lastOri=null;
-function applyUI(){const r=document.documentElement;applyLang();if(NATIVE&&lastOri!==O('orient')){lastOri=O('orient');try{NATIVE.setOrientation(lastOri)}catch{}}r.dataset.orient=isPortrait()?'portrait':'landscape';$('#micFab').classList.toggle('hide',!O('vOn')||!Voice.avail()&&!SAMPLE);const t=O('theme');if(t==='auto'){if(r.dataset.fhTheme){delete r.dataset.theme;delete r.dataset.fhTheme}}else{r.dataset.theme=t;r.dataset.fhTheme=1}
+function applyUI(){const r=document.documentElement;applyLang();if(NATIVE&&lastOri!==O('orient')){lastOri=O('orient');try{NATIVE.setOrientation(lastOri)}catch{}}r.dataset.orient=isPortrait()?'portrait':'landscape';if(O('calm'))r.dataset.calm=1;else delete r.dataset.calm;$('#micFab').classList.toggle('hide',!O('vOn')||!Voice.avail()&&!SAMPLE);const t=O('theme');if(t==='auto'){if(r.dataset.fhTheme){delete r.dataset.theme;delete r.dataset.fhTheme}}else{r.dataset.theme=t;r.dataset.fhTheme=1}
   r.style.setProperty('--acc',O('accent'));document.body.style.zoom=O('scale')/100;
   $('#amb').style.background=BGS[O('aBg')]||BGS.plum;$('#amb').style.setProperty('--cs',{s:.55,m:.75,l:1}[O('aClockSize')]);
   $('#amb .hint').classList.toggle('hide',!O('aHint'));
