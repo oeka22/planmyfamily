@@ -1,0 +1,92 @@
+name: iOS-App bauen
+
+# Bei Änderungen: bauen und im Simulator testen (iPhone und iPad).
+# Zu Apple hochladen: Actions → „iOS-App bauen“ → „Run workflow“. Braucht einmalig die vier Secrets aus ios/README.md.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'index.html', 'ios/**', '.github/workflows/ios.yml' ]
+  pull_request:
+    paths: [ 'index.html', 'ios/**', '.github/workflows/ios.yml' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versionsnummer im App Store (nach jeder Veröffentlichung erhöhen, z. B. 1.1)'
+        default: '1.0'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Oberfläche bauen und im Browser testen
+        run: |
+          npm install --prefix ios --no-audit --no-fund --no-package-lock
+          node ios/build-web.mjs
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node ios/test/web.cjs
+
+  simulator:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: [ iphone, iphone-klein, ipad ]
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode-Projekt erzeugen
+        run: bash ios/projekt.sh
+      - name: App bauen und im Simulator testen
+        run: bash ios/test/simulator.sh ${{ matrix.geraet }}
+      - name: Bilder für den App Store
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilder-${{ matrix.geraet }}
+          path: ios/bilder/
+          if-no-files-found: ignore
+
+  appstore-probe:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ios/projekt.sh
+      - name: App-Store-Fassung ohne Unterschrift bauen (Probe)
+        run: bash ios/archiv.sh
+
+  hochladen:
+    if: github.event_name == 'workflow_dispatch'
+    needs: web
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      PMF_VERSION: ${{ inputs.version }}
+      PMF_BUILD: ${{ github.run_number }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.ASC_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Zugangsdaten vorhanden?
+        run: |
+          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY APPLE_TEAM_ID; do
+            [ -n "${!n}" ] || { echo "::error::Das Secret $n fehlt. GitHub → Settings → Secrets and variables → Actions → New repository secret"; fehlt=1; }
+          done
+          [ -z "$fehlt" ]
+      - uses: actions/checkout@v4
+      - run: bash ios/projekt.sh
+      - name: App-Store-Fassung bauen
+        run: bash ios/archiv.sh
+      - name: Unterschreiben und zu App Store Connect hochladen
+        run: bash ios/hochladen.sh

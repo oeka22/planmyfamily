@@ -1,0 +1,12 @@
+{
+  "name": "planmyfamily-ios-web",
+  "private": true,
+  "description": "Schriften (SIL Open Font License) und Supabase-Programm (MIT), die in die iOS-App kopiert werden",
+  "dependencies": {
+    "@fontsource-variable/nunito-sans": "6.0.2",
+    "@fontsource/caveat": "6.0.2",
+    "@fontsource/fredoka": "6.0.1",
+    "@fontsource/noto-naskh-arabic": "6.0.1",
+    "@supabase/supabase-js": "2.45.4"
+  }
+}
