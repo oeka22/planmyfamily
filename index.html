@@ -672,6 +672,11 @@ const OPTS=[
   ['mOn','Erinnerung an Aufgaben auch per E-Mail','bool',true,null,'fam','Nur für Aufgaben mit Uhrzeit, die noch offen sind, und nur an Personen mit eingetragener E-Mail-Adresse'],
   ['mWhen','E-Mail schicken','sel','first',{first:'nur einmal',each:'bei jedem Alarm'},'fam','„Nur einmal“ heißt: zum ersten Alarm. Die Alarme (1 Std., 30 oder 15 Min. vorher) wählst du in der Aufgabe. Ohne Alarm kommt auch keine E-Mail'],
  ]],
+ ['push','Push aufs Handy (ntfy)',[
+  ['pOn','Erinnerung an Aufgaben auch als Push aufs Handy','bool',true,null,'fam','Nur für Aufgaben mit Uhrzeit, die noch offen sind, und nur an Personen, deren Handy eingerichtet ist'],
+  ['pWhen','Push schicken','sel','first',{first:'nur einmal',each:'bei jedem Alarm'},'fam','„Nur einmal“ heißt: zum ersten Alarm. Die Alarme (1 Std., 30 oder 15 Min. vorher) wählst du in der Aufgabe. Ohne Alarm kommt auch kein Push'],
+  ['pPrio','Wie auffällig','sel',4,{3:'normal',4:'auffällig',5:'sehr auffällig'},'fam','Wie deutlich das Handy Ton und Vibration macht. Ist es lautlos gestellt, bleibt es meist trotzdem stumm'],
+ ]],
 ];
 const OMAP={};OPTS.forEach(([,,l])=>l.forEach(o=>OMAP[o[0]]={k:o[0],label:o[1],type:o[2],def:o[3],opts:o[4],scope:o[5],hint:o[6]}));
 function O(k){const o=OMAP[k];const v=o.scope==='dev'?dev[k]:(cfg().ui||{})[k];return v===undefined||v===null||(v===''&&o.type!=='text')?o.def:v}
@@ -688,8 +693,8 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
-const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','mail','pin','data']]];
-const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät',mail:'E-Mail-Konto einrichten'};
+const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','mail','push','pin','data']]];
+const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät',mail:'E-Mail-Konto einrichten',push:'Handys der Familie einrichten'};
 const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen'],...(NATIVE?.screenOff?[['off','„Display ganz aus“ testen']]:[])],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
 /* Weg aus der App in die Android-Einstellungen, auch wenn das Tablet keine Leisten zeigt. Mit Eltern-PIN erst nach der PIN. */
 const SYS_PAGES={settings:'Android-Einstellungen',display:'Display-Einstellungen',home:'Startbildschirm wählen'};
@@ -778,7 +783,7 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'board',info:'general'};
-const optVisible=id=>id==='prayer'?O('prOn'):id==='mail'?HAS_MAIL:id!=='apps'||HAS_APPS;
+const optVisible=id=>id==='prayer'?O('prOn'):id==='mail'?HAS_MAIL:id==='push'?HAS_PUSH||Store.mode==='sb':id!=='apps'||HAS_APPS;
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
   openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?updRow()+sysRow():''}${optSection(sec)}</div>${sec==='apps'?appExtra():''}${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
   ()=>{bindOpts(form);bindActs(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgMore')&&($('#cfgMore').onclick=()=>goSec(sec))})}
@@ -981,7 +986,7 @@ const HAS_MAIL=!!NATIVE?.mailSend,MAIL_BACK=60*60000,MAIL_RE=/^[A-Za-z0-9.!#$%&'
 Object.assign(I18N.de,{'mail.hi':'Hallo {n},','mail.one':'diese Aufgabe ist noch offen:','mail.many':'diese Aufgaben sind noch offen:','mail.end':'Wenn du fertig bist, hake sie bitte am Familienplaner ab.'});
 Object.assign(I18N.tr,{'mail.hi':'Merhaba {n},','mail.one':'bu görev henüz tamamlanmadı:','mail.many':'bu görevler henüz tamamlanmadı:','mail.end':'Bitirdiğinde lütfen aile planlayıcısında işaretle.'});
 Object.assign(I18N.en,{'mail.hi':'Hi {n},','mail.one':'this task is still open:','mail.many':'these tasks are still open:','mail.end':'Please tick it off on the family planner when you are done.'});
-let mailAcc=null,mailJob='',mailNext=0;
+let mailAcc=null;
 const mailBox=()=>{if(!mailAcc)try{mailAcc=JSON.parse(NATIVE.mailInfo())||{}}catch{mailAcc={}}return mailAcc};
 const mailReady=()=>HAS_MAIL&&O('mOn')&&O('tDue')&&!!mailBox().user;
 const mailSt=Object.assign({last:Date.now(),q:[],st:null},LS.get('mail',null)||{}),mailSave=()=>LS.set('mail',mailSt);
@@ -989,25 +994,30 @@ const mailWait={};window.__pmfMail=(id,state,detail)=>{const f=mailWait[id];dele
 const mailSend=(to,subject,text)=>new Promise(ok=>{const id='m'+uid();mailWait[id]=ok;setTimeout(()=>window.__pmfMail(id,'net',''),180000);try{NATIVE.mailSend(id,to,subject,text)}catch{window.__pmfMail(id,'net','')}});
 const mailWhy=(r,to)=>r.state==='auth'?'Das Postfach lehnt die Anmeldung ab. Bitte Adresse und App-Passwort prüfen.':r.state==='bad'?`Die E-Mail an ${to} wurde abgelehnt. Stimmt die Adresse?`:r.state==='unsure'?'Unklar, ob die E-Mail angekommen ist.':'Keine Verbindung zum Postfach. Ist das Internet an?';
 function mailNote(ok,msg){mailSt.st={ok,msg,at:Date.now()};mailSave();const e=$('#mailSt');if(e)e.textContent=mailText()}
-const mailText=()=>{const s=mailSt.st;return!mailBox().user?'Noch kein Postfach eingerichtet':s?`${s.ok?'✓':'⚠'} ${s.msg} (${new Date(s.at).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}, ${hm(new Date(s.at))} Uhr)`:'Eingerichtet, noch nichts verschickt'};
-function mailTick(n){if(!HAS_MAIL||!COLLS.every(c=>loaded.has(c)))return;const now=n.getTime(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),day=ymd(d);
-  const from=mailSt.last>now?now:Math.max(mailSt.last,now-MAIL_BACK),had=mailSt.q.length;mailSt.last=now;
-  if(!mailReady()){mailSt.q=[];if(had||n.getSeconds()===0)mailSave();return}
-  Object.values(S.tasks).forEach(t=>{if(!dueOf(t))return;const at=dueAt(t,d),rs=remOf(t);if(at<=now||!(O('mWhen')==='each'?rs:rs.slice(0,1)).some(r=>at-r*60000>from&&at-r*60000<=now))return;
-    dueWho(t,d).forEach(m=>{if(mem(m).mail&&!mailSt.q.some(x=>x.t===t.id&&x.m===m&&x.day===day))mailSt.q.push({m,t:t.id,day,until:at})})});
-  if(mailSt.q.length!==had||n.getSeconds()===0)mailSave();if(mailSt.q.length&&!mailJob&&now>=mailNext)mailPump(now)}
-/* Eine E-Mail je Person mit allem, was für sie jetzt noch offen ist. Ohne Internet jede Minute neu versuchen, bis die Uhrzeit der Aufgabe vorbei ist */
-async function mailPump(now){const open=x=>S.tasks[x.t]&&dueOf(S.tasks[x.t])&&mem(x.m)?.mail&&dueWho(S.tasks[x.t],parse(x.day)).includes(x.m);
-  const gone=mailSt.q.filter(x=>x.until<=now&&open(x));mailSt.q=mailSt.q.filter(x=>x.until>now&&open(x));
-  if(gone.length){const s='Nicht verschickt: '+gone.map(x=>`„${S.tasks[x.t].title}“ an ${mem(x.m).name}`).join(', ');mailNote(false,s);notify('E-Mail nicht verschickt',s,'warn')}
-  const m=mailSt.q[0]?.m;if(!m){mailSave();return}
-  const L2=(k,v={})=>String((I18N[mem(m).lang||O('uiLang')]||I18N.de)[k]??I18N.de[k]).replace(/\{(\w+)\}/g,(_,x)=>v[x]??''),
-    mine=mailSt.q.filter(x=>x.m===m).sort((a,b)=>a.until-b.until),l=mine.map(x=>{const t=S.tasks[x.t],n=Math.ceil((x.until-now)/60000);return{t:t.title,by:L2('due.by',{t:dueOf(t)}),left:n===60?L2('due.h'):n===1?L2('due.m1'):L2('due.m',{n})}}),one=l.length===1,to=mem(m).mail;
-  mailJob=m;const r=await mailSend(to,'⏰ '+(one?`${l[0].t} (${l[0].by})`:L2('due.n',{n:l.length})+': '+l.map(x=>x.t).join(', ')).replace(/\s+/g,' ').slice(0,120),
-    `${L2('mail.hi',{n:mem(m).name})}\n\n${L2(one?'mail.one':'mail.many')}\n\n${l.map(x=>`• ${x.t}: ${x.by} (${x.left})`).join('\n')}\n\n${L2('mail.end')}\n\nPlanMyFamily${cfg().family?' · '+cfg().family:''}`);
-  mailJob='';if(r.state==='net'){mailNext=Date.now()+60000;mailNote(false,mailWhy(r,to)+' Nächster Versuch in einer Minute.');return}
-  if(r.state==='auth')mailSt.q=[];else mailSt.q=mailSt.q.filter(x=>!mine.includes(x));
-  const ok=r.state==='ok';mailNote(ok,ok?'Zuletzt verschickt an '+(mem(m)?.name||to):mailWhy(r,to));if(r.state==='auth'||r.state==='bad')notify('E-Mail nicht verschickt',mailWhy(r,to),'warn')}
+const stText=s=>s?`${s.ok?'✓':'⚠'} ${s.msg} (${new Date(s.at).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}, ${hm(new Date(s.at))} Uhr)`:'Eingerichtet, noch nichts verschickt';
+const mailText=()=>!mailBox().user?'Noch kein Postfach eingerichtet':stText(mailSt.st);
+/* Gemeinsame Warteschlange für E-Mail und Push. Ein Weg c hat: st (last, q, st), save, ready(), each() = bei jedem Alarm, to(m) = Ziel der Person oder leer,
+   send(m,lines,L2) -> {state,…}, why(r,m), note(ok,msg), fail = Überschrift bei Fehlern */
+function remTick(c,n){if(!COLLS.every(x=>loaded.has(x)))return;const st=c.st,now=n.getTime(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),day=ymd(d);
+  const from=st.last>now?now:Math.max(st.last,now-MAIL_BACK),had=st.q.length;st.last=now;
+  if(!c.ready()){st.q=[];if(had||n.getSeconds()===0)c.save();return}
+  Object.values(S.tasks).forEach(t=>{if(!dueOf(t))return;const at=dueAt(t,d),rs=remOf(t);if(at<=now||!(c.each()?rs:rs.slice(0,1)).some(r=>at-r*60000>from&&at-r*60000<=now))return;
+    dueWho(t,d).forEach(m=>{if(c.to(m)&&!st.q.some(x=>x.t===t.id&&x.m===m&&x.day===day))st.q.push({m,t:t.id,day,until:at})})});
+  if(st.q.length!==had||n.getSeconds()===0)c.save();if(st.q.length&&!c.job&&now>=(c.next||0))remPump(c,now)}
+/* Eine Nachricht je Person mit allem, was für sie jetzt noch offen ist. Ohne Internet jede Minute neu versuchen, bis die Uhrzeit der Aufgabe vorbei ist */
+async function remPump(c,now){const st=c.st,open=x=>S.tasks[x.t]&&dueOf(S.tasks[x.t])&&c.to(x.m)&&dueWho(S.tasks[x.t],parse(x.day)).includes(x.m);
+  const gone=st.q.filter(x=>x.until<=now&&open(x));st.q=st.q.filter(x=>x.until>now&&open(x));
+  if(gone.length){const s='Nicht verschickt: '+gone.map(x=>`„${S.tasks[x.t].title}“ an ${mem(x.m).name}`).join(', ');c.note(false,s);notify(c.fail,s,'warn')}
+  const m=st.q[0]?.m;if(!m){c.save();return}
+  const L2=(k,v={})=>String((I18N[mem(m).lang||O('uiLang')]||I18N.de)[k]??I18N.de[k]).replace(/\{(\w+)\}/g,(_,x)=>v[x]??''),name=mem(m).name,
+    mine=st.q.filter(x=>x.m===m).sort((a,b)=>a.until-b.until),l=mine.map(x=>{const t=S.tasks[x.t],n=Math.ceil((x.until-now)/60000);return{t:t.title,by:L2('due.by',{t:dueOf(t)}),left:n===60?L2('due.h'):n===1?L2('due.m1'):L2('due.m',{n})}});
+  const subject='⏰ '+(l.length===1?`${l[0].t} (${l[0].by})`:L2('due.n',{n:l.length})+': '+l.map(x=>x.t).join(', ')).replace(/\s+/g,' ').slice(0,120);
+  c.job=m;const r=await c.send(m,l,subject,L2);c.job='';
+  if(r.state==='net'){const w=r.wait||1;c.next=Date.now()+w*60000;c.note(false,c.why(r,m)+` Nächster Versuch in ${w===1?'einer Minute':w+' Minuten'}.`);return}
+  if(r.state==='auth')st.q=[];else st.q=st.q.filter(x=>!mine.includes(x));
+  const ok=r.state==='ok';c.note(ok,ok?'Zuletzt verschickt an '+name:c.why(r,m));if(r.state==='auth'||r.state==='bad')notify(c.fail,c.why(r,m),'warn')}
+const MAIL={st:mailSt,save:mailSave,ready:mailReady,each:()=>O('mWhen')==='each',to:m=>mem(m)?.mail,note:mailNote,fail:'E-Mail nicht verschickt',why:(r,m)=>mailWhy(r,mem(m)?.mail||''),
+  send:(m,l,subject,L2)=>mailSend(mem(m).mail,subject,`${L2('mail.hi',{n:mem(m).name})}\n\n${L2(l.length===1?'mail.one':'mail.many')}\n\n${l.map(x=>`• ${x.t}: ${x.by} (${x.left})`).join('\n')}\n\n${L2('mail.end')}\n\nPlanMyFamily${cfg().family?' · '+cfg().family:''}`)};
 /* Postausgang der üblichen Anbieter; alle verschlüsselt über Port 465 */
 const mailHost=a=>{const d=String(a).split('@')[1]?.toLowerCase()||'';return!d||/^(gmail|googlemail)\.com$/.test(d)?'smtp.gmail.com':/^gmx\./.test(d)?'mail.gmx.net':d==='web.de'?'smtp.web.de':/^yahoo\./.test(d)?'smtp.mail.yahoo.com':d==='t-online.de'?'securesmtp.t-online.de':'smtp.'+d};
 /* Vorschlag: das Google-Konto, dessen Kalender hier benutzt wird */
@@ -1027,8 +1037,42 @@ function mailSetup(){const a=mailBox();openDlg(`<h2>Postfach einrichten</h2>
   <p class="note">Der Server passt sich der Adresse an. Das App-Passwort bleibt nur auf diesem Gerät, es kommt weder in die Sicherung noch in die Synchronisation. Du kannst es bei Google jederzeit löschen.</p>
   <div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern und testen</button></div>`,
   ()=>{const u=$('#maU').value.trim(),h=$('#maH').value.trim().toLowerCase();let p=$('#maP').value.trim();if(!MAIL_RE.test(u)){toast('Bitte eine gültige E-Mail-Adresse eintragen');return false}if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)){toast('Bitte den Postausgangs-Server prüfen, z. B. smtp.gmail.com');return false}
-    if(h==='smtp.gmail.com')p=p.replace(/\s/g,'');if(!NATIVE.mailSetup(u,p,h)){toast('Speichern hat nicht geklappt');return false}mailAcc=null;mailNext=0;changed();mailTry()},
+    if(h==='smtp.gmail.com')p=p.replace(/\s/g,'');if(!NATIVE.mailSetup(u,p,h)){toast('Speichern hat nicht geklappt');return false}mailAcc=null;MAIL.next=0;changed();mailTry()},
   ()=>{$('#maU').oninput=()=>{$('#maH').value=mailHost($('#maU').value.trim())};$('#maS').onchange=e=>{$('#maP').type=e.target.checked?'text':'password'}})}
+/* ====== Push aufs Handy über ntfy.sh ======
+   Jede Person hat einen zufälligen geheimen Namen (members.push = „Topic“), den sie in der App „ntfy“ abonniert. Wer ihn kennt, kann mitlesen: nie ins Repository, nie in Meldungen.
+   ntfy.sh nimmt Nachrichten aus Webseiten nicht an (403), darum verschickt nur die Android-App selbst (Bridge.pushSend).
+   Genau ein Gerät verschickt (config/main.pushDev = pushSt.id), sonst käme alles doppelt. fh.push (Gerät): wie fh.mail, dazu id */
+const HAS_PUSH=!!NATIVE?.pushSend;
+const pushSt=Object.assign({last:Date.now(),q:[],st:null,id:''},LS.get('push',null)||{}),pushSave=()=>LS.set('push',pushSt);
+const pushHere=()=>HAS_PUSH&&!!pushSt.id&&cfg().pushDev===pushSt.id,pushReady=()=>pushHere()&&O('pOn')&&O('tDue');
+function pushClaim(){if(!pushSt.id)pushSt.id=uid();pushSt.last=Date.now();pushSave();setCfg({pushDev:pushSt.id})}
+/* Ohne 0/o, 1/l/i, damit man ihn gut abtippen kann; 12 Zeichen aus 31 */
+function pushTopic(){const A='23456789abcdefghjkmnpqrstuvwxyz',b=new Uint8Array(1);let s='';while(s.length<12){crypto.getRandomValues(b);if(b[0]<248)s+=A[b[0]%31]}return'pmf-'+s.match(/.{4}/g).join('-')}
+const pushWait={};window.__pmfPush=(id,code)=>{const f=pushWait[id];delete pushWait[id];f?.(code>=200&&code<300?{state:'ok'}:code===429?{state:'net',code,wait:5}:!code||code>=500||code===408?{state:'net',code}:{state:'bad',code})};
+const pushSend=(topic,title,message)=>new Promise(ok=>{const id='p'+uid();pushWait[id]=ok;setTimeout(()=>window.__pmfPush(id,0),60000);try{NATIVE.pushSend(id,JSON.stringify({topic,title,message:message.slice(0,1000),priority:+O('pPrio')}))}catch{window.__pmfPush(id,0)}});
+const pushWhy=r=>r.state==='bad'?`ntfy hat die Nachricht abgelehnt (Fehler ${r.code}).`:r.code===429?'ntfy nimmt gerade keine weiteren Nachrichten an (zu viele in kurzer Zeit oder heute).':r.code?'ntfy ist gerade gestört.':'Keine Verbindung zu ntfy. Ist das Internet an?';
+function pushNote(ok,msg){pushSt.st={ok,msg,at:Date.now()};pushSave();const e=$('#pushSt');if(e)e.textContent=pushText()}
+const pushText=()=>!mems().some(m=>m.push)?'Noch kein Handy eingerichtet':pushHere()?stText(pushSt.st):cfg().pushDev?(HAS_PUSH?'⚠ ':'')+'Ein anderes Gerät verschickt die Push-Nachrichten':'⚠ Noch verschickt kein Gerät. Öffne diese Seite am Wandtablet';
+const PUSH={st:pushSt,save:pushSave,ready:pushReady,each:()=>O('pWhen')==='each',to:m=>mem(m)?.push,note:pushNote,fail:'Push nicht verschickt',why:pushWhy,
+  send:(m,l,subject)=>pushSend(mem(m).push,subject,l.length===1?l[0].left:l.map(x=>`• ${x.t}: ${x.by} (${x.left})`).join('\n'))};
+const pushBlock=()=>{const any=mems().some(m=>m.push);return`<p class="note">Die Erinnerung erscheint direkt auf dem Handy, über die kostenlose App „ntfy“. Ohne Anmeldung und ohne Telefonnummer.</p>
+  ${mems().map(m=>{const n=esc(m.name),i=esc(m.id);return`<div class="row" style="flex-wrap:wrap">${avatar(m)}<span class="tx" style="min-width:150px"><b>${n}</b><small>${m.push?'✓ Eingerichtet':'Kein Handy eingerichtet'}</small></span><div class="tb" style="margin:0"><button type="button" class="btn" style="background:var(--card)" data-pset="${i}" aria-label="${n}: ${m.push?'Push-Namen zeigen':'Handy einrichten'}">${m.push?'Name zeigen':'📲 Einrichten'}</button>${m.push&&pushHere()?`<button type="button" class="btn" style="background:var(--card)" data-ptest="${i}" aria-label="${n}: Test-Push schicken">Test</button>`:''}${m.push?`<button type="button" class="btn d" data-pdrop="${i}" data-confirm="Push für ${n}" aria-label="Push für ${n} entfernen">✕</button>`:''}</div></div>`}).join('')}
+  <div class="row" style="flex-wrap:wrap"><span class="tx" style="min-width:220px"><b>Versand</b><small id="pushSt" role="status">${esc(pushText())}</small></span>${any&&HAS_PUSH&&!pushHere()?'<button type="button" class="btn p" id="pushHere">Ab jetzt von hier verschicken</button>':''}</div>
+  <p class="note">Der Text der Aufgabe geht über die Server von ntfy, bei vielen Handys auch über Google oder Apple. Schreib also nichts Vertrauliches in den Titel. Die geheimen Namen stehen auch in der Datensicherung.</p>`};
+function bindPush(){if(!$('#pushSt'))return;$$('[data-pset]').forEach(b=>b.onclick=()=>pushSetup(b.dataset.pset));$$('[data-ptest]').forEach(b=>b.onclick=()=>pushTry(b.dataset.ptest));
+  $$('[data-pdrop]').forEach(b=>b.onclick=()=>{const m=S.members[b.dataset.pdrop];if(!m)return;Store.set('members',m.id,{...m,push:null});toast('Push für '+m.name+' entfernt')});
+  $('#pushHere')&&($('#pushHere').onclick=()=>{pushClaim();toast('Dieses Gerät verschickt jetzt')})}
+async function pushTry(id){const m=mem(id);if(!m?.push)return;toast('Test-Push wird verschickt …');const r=await pushSend(m.push,'Test von PlanMyFamily','Die Push-Erinnerung für '+m.name+' funktioniert.'),ok=r.state==='ok';
+  pushNote(ok,ok?'Test verschickt an '+m.name:pushWhy(r));notify(ok?'Test-Push verschickt':'Das hat nicht geklappt',ok?`Kommt er auf dem Handy von ${m.name} an? Wenn nicht: Name in der App „ntfy“ und die Mitteilungen dort prüfen.`:pushWhy(r),ok?'ok':'warn',{ms:12000})}
+function pushSetup(id){const m=mem(id),neu=!m.push,topic=m.push||pushTopic(),n=esc(m.name);openDlg(`<h2>Push für ${n}</h2>
+  <p class="note">Am Handy von ${n}:</p>
+  <ol class="note" style="margin:0;padding-left:22px"><li>Im App-Store des Handys die App <b>ntfy</b> installieren, öffnen und Mitteilungen erlauben.</li><li>In ntfy auf <b>+</b> tippen und diesen Namen genau so eintragen, alles klein geschrieben:</li></ol>
+  <div id="pTopic" style="font:700 clamp(20px,5.5vw,30px)/1.3 ui-monospace,monospace;text-align:center;padding:14px 8px;border-radius:14px;background:var(--soft);white-space:nowrap;user-select:all">${esc(topic)}</div>
+  <ol class="note" start="3" style="margin:0;padding-left:22px"><li>Auf <b>Abonnieren</b> (Subscribe) tippen. Alles andere bleibt, wie es ist.</li></ol>
+  <p class="note">Der Name ist wie ein Passwort: Wer ihn kennt, kann die Erinnerungen mitlesen. Gib ihn nur ${n}. Brauchst du einen neuen, entferne Push für ${n} und richte es neu ein.</p>
+  <div class="da"><button class="btn" value="cancel" formnovalidate>${neu?'Abbrechen':'Schließen'}</button>${neu||pushHere()?`<button class="btn p" value="ok">${HAS_PUSH&&(pushHere()||!cfg().pushDev)?(neu?'Speichern und testen':'Test schicken'):'Speichern'}</button>`:''}</div>`,
+  ()=>{const x=S.members[id];if(!x)return;if(neu)Store.set('members',id,{...x,push:topic});if(HAS_PUSH&&!cfg().pushDev)pushClaim();if(pushHere())pushTry(id)})}
 const isSubDone=(t,d,m,sid)=>!!t.done?.[dkey(t,d,m)+'#'+sid];
 function toggleSub(tid,sid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{}),sk=k+'#'+sid;
   if(done[sk])delete done[sk];else{done[sk]=Date.now();if(O('tSound'))beep([1046],.08)}
@@ -1588,7 +1632,7 @@ function nextWake(){const now=Date.now(),T=[],n=new Date();
     Object.values(S.alarms).forEach(a=>{if(a.on&&a.time&&(!a.days?.length||a.days.includes(d.getDay())))T.push(at(a.time))});
     if(O('prOn')){const pt=prayerTimes(d);PKEYS.forEach(p=>{const a=prAl(p);if(a.on)T.push(at(p==='dhuhr'&&d.getDay()===5&&O('prJumua')||pt[p],+a.before||0))})}}
   Object.values(S.timers).forEach(t=>{if(t.end)T.push(t.end)});
-  if(O('tRem')||mailReady())for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k);Object.values(S.tasks).forEach(t=>{if(dueOf(t)&&remOf(t).length&&dueWho(t,d).length)remOf(t).forEach(r=>T.push(dueAt(t,d)-r*60000))})}
+  if(O('tRem')||mailReady()||pushReady())for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k);Object.values(S.tasks).forEach(t=>{if(dueOf(t)&&remOf(t).length&&dueWho(t,d).length)remOf(t).forEach(r=>T.push(dueAt(t,d)-r*60000))})}
   const next=Math.min(...T.filter(t=>t>now));return next-now<60000?0:next-20000}
 /* Display ging an: zur eingestellten Zeit gilt gleich wieder der Nachtmodus bzw. das normale Bild; sonst (Ein/Aus-Taste, kurz vor einem Wecker)
    eine Minute hell lassen, dann entscheidet tick() neu */
@@ -1867,7 +1911,7 @@ function tick(){const n=new Date();
   if(ambOn&&O('aTimers')){const has=Object.values(S.timers).some(t=>t.end||t.left),shown=!!$('#ambGrid [data-w=timers] .tbig');if(has!==shown)renderAmb()}
   Object.values(S.timers).forEach(t=>{if(t.end&&t.end<=Date.now()&&Date.now()-t.end<6*3600e3)ring('t',t.id,t.label||'Timer abgelaufen',t.who?'für '+(mem(t.who)?.name||''):'Die Zeit ist um.')});
   const key=ymd(n)+' '+hm(n);Object.values(S.alarms).forEach(a=>{if(!a.on||a.time!==hm(n)||a.fired===key)return;if(a.days?.length&&!a.days.includes(n.getDay()))return;a.firedKey=key;acked.delete('a'+a.id);ring('a',a.id,a.label||'Wecker',(a.who?(mem(a.who)?.name||'')+' · ':'')+a.time)});
-  dueAlarm(n);mailTick(n);
+  dueAlarm(n);if(HAS_MAIL)remTick(MAIL,n);if(HAS_PUSH)remTick(PUSH,n);
   if(askOpen()&&(ringing||Date.now()-lastTouch>ASK_MS))dlg.close();
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
   if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
@@ -2071,6 +2115,7 @@ function secBody(id){const c=cfg();switch(id){
   case'prayer':return prayerBlock()+`<div class="sec">Berechnung und Anzeige</div>${optSection(id,['prMosque','prCity'])}`;
   case'notes':return optSection(id)+actRow(id)+(canNotify()?`<div class="sec">Benachrichtigungen aufs Gerät</div><div class="tb"><button class="btn" id="nPerm">${Notification.permission==='granted'?'✓ Erlaubt':'Benachrichtigungen erlauben'}</button><span class="note">Zeigt Hinweise als Systemmeldung, wenn PlanMyFamily im Hintergrund offen ist. Bei ganz geschlossener App braucht es die Server-Funktion (V3).</span></div>`:'');
   case'mail':return mailBlock()+optSection(id);
+  case'push':return pushBlock()+optSection(id);
   case'pin':return`<div class="r2"><label class="l">${c.pin?'Neue PIN (leer = PIN entfernen)':'PIN festlegen'}<input id="sPin" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="l">&nbsp;<button type="button" class="btn" id="sPinSave">PIN speichern</button></label></div>
   ${optSection(id)}`;
   case'data':return`<div class="note">${Store.mode==='claude'?'Läuft als Claude-Artifact: Alle Geräte, auf denen du (oder eingeladene Familienmitglieder) diese Seite bei claude.ai öffnest, sind automatisch live synchron.':Store.mode==='sb'?'Verbunden mit deiner Supabase-Datenbank – alle angemeldeten Geräte sind live synchron.':'Daten liegen nur auf diesem Gerät. Für Sync zwischen Tablet und Handys unten Supabase verbinden.'}</div>
@@ -2082,7 +2127,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   let h=`<div class="list">${appBar()}<div class="sec"${HAS_APPS&&O('apOn')?'':' style="margin-top:0"'}>Familie</div>
   <label class="l">Familienname<input id="sFam" value="${esc(c.family||'')}" placeholder="z. B. Kalkan"></label>
   <p class="note">Reihenfolge mit ▲ ▼ ändern – sie gilt überall: „Heute“, Ruhebild, Kalender, Auswahllisten.</p>
-  ${mems().map((m,i,a)=>`<div style="display:flex;gap:6px;align-items:stretch"><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn" data-mup="${esc(m.id)}" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach oben" style="min-height:28px;padding:2px 12px">▲</button><button type="button" class="btn" data-mdn="${esc(m.id)}" ${i===a.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach unten" style="min-height:28px;padding:2px 12px">▼</button></div><button class="row" data-em="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?' · '+ageLabel(m):''}${O('kStars')?' · ★ '+stars(m.id):''}${S.school[m.id]?.lessons?.length?' · Stundenplan ✓':''}${m.mail?' · 📧 ✓':''}${examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length?' · '+examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length+' Prüfungen':''}</small></span></button></div>`).join('')}
+  ${mems().map((m,i,a)=>`<div style="display:flex;gap:6px;align-items:stretch"><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn" data-mup="${esc(m.id)}" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach oben" style="min-height:28px;padding:2px 12px">▲</button><button type="button" class="btn" data-mdn="${esc(m.id)}" ${i===a.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach unten" style="min-height:28px;padding:2px 12px">▼</button></div><button class="row" data-em="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?' · '+ageLabel(m):''}${O('kStars')?' · ★ '+stars(m.id):''}${S.school[m.id]?.lessons?.length?' · Stundenplan ✓':''}${m.mail?' · 📧 ✓':''}${m.push?' · 📲 ✓':''}${examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length?' · '+examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length+' Prüfungen':''}</small></span></button></div>`).join('')}
   <div class="tb">${mems().filter(m=>m.role==='kind'&&age(m)>=5).map(m=>`<button class="btn" data-school="${esc(m.id)}" style="border-left:5px solid ${esc(m.color)}">🏫 Schule ${esc(m.name)}</button>`).join('')}</div>
   <button class="btn" id="mAdd" style="align-self:start">+ Person hinzufügen</button>
   <p class="note">Profilbild: Person antippen → „Foto aufnehmen“ oder „Bild wählen“. Das Bild wird klein und quadratisch gespeichert.</p>
@@ -2095,7 +2140,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   $$('[data-em]').forEach(b=>b.onclick=()=>editMember(b.dataset.em));$$('[data-mup]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mup,-1));$$('[data-mdn]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mdn,1));$$('[data-school]').forEach(b=>b.onclick=()=>editSchool(b.dataset.school));$('#mAdd').onclick=()=>editMember(null);
   $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));
   $$('[data-pone]').forEach(b=>b.onclick=()=>setO('aPhotoOne',O('aPhotoOne')===b.dataset.pone?'':b.dataset.pone));$$('[data-pdel]').forEach(b=>b.onclick=()=>delPhoto(b.dataset.pdel));
-  bindPrayer();bindLoc();bindFace();bindMail();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
+  bindPrayer();bindLoc();bindFace();bindMail();bindPush();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
   $$('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));
   bindOpts($('#view'));bindActs($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
   $('#sReset').onclick=()=>{Object.keys(OMAP).forEach(k=>{if(OMAP[k].scope==='dev')delete dev[k]});saveDev();setCfg({ui:{}});toast('Anzeige zurückgesetzt')};

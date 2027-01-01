@@ -715,6 +715,25 @@ public class Bridge {
         }).start();
     }
 
+    /* ================= Push aufs Handy über ntfy.sh ================= */
+    /** json = {topic, title, message, priority}; Antwort über __pmfPush(id, HTTP-Code), 0 = keine Verbindung. Geht immer nur an ntfy.sh. */
+    @JavascriptInterface public void pushSend(final String id, final String json) {
+        new Thread(() -> {
+            int code = 0;
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL("https://ntfy.sh/").openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                c.setRequestMethod("POST"); c.setDoOutput(true);
+                c.setRequestProperty("User-Agent", "PlanMyFamily (Android)");
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                try (java.io.OutputStream o = c.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+                code = Math.max(0, c.getResponseCode());
+            } catch (Exception ignored) { } finally { if (c != null) c.disconnect(); }
+            act.js("window.__pmfPush&&window.__pmfPush(" + q(id) + "," + code + ")");
+        }).start();
+    }
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("pmf", Context.MODE_PRIVATE); }
 
     /* ================= Abruf fremder Dienste ohne CORS-Sperre (nur freigegebene Adressen) ================= */
