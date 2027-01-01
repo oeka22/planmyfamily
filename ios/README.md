@@ -18,4 +18,4 @@ Dünne iOS-Hülle (Swift, WKWebView) um dieselbe `index.html` wie auf Android. A
 ## Unterschiede zu Android
 - Nicht möglich auf iOS: andere Apps starten, Display ganz ausschalten, Findmykids-Meldungen mitlesen, Update-Knopf (das macht der App Store), Lichtsensor (stattdessen Sonnenstand).
 - Die Kamera-Gesichtserkennung ist in der iOS-Fassung aus, weil Apple sie vor allem bei Kindern streng prüft. „Wer bist du?“ zum Antippen bleibt.
-- iOS hält Apps im Hintergrund an. Wecker, Timer, Termine und Gebetszeiten werden deshalb vorab als Meldungen geplant (bis 60 Stück, 8 Tage). Steht das Gerät auf lautlos, bleiben diese Meldungen stumm.
+- iOS hält Apps im Hintergrund an. Wecker, Timer, Aufgaben-Erinnerungen, Termine und Gebetszeiten werden deshalb vorab als Meldungen geplant (bis 60 Stück, 8 Tage). Steht das Gerät auf lautlos, bleiben diese Meldungen stumm.
