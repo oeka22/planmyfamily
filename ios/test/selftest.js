@@ -1,11 +1,13 @@
 // Läuft in der echten iOS-App (Testversion) und prüft die Brücke. Jeder Wert false = Fehler.
-const A = window.AndroidPMF, r = {}, wait = ms => new Promise(f => setTimeout(f, ms));
+const A = window.AndroidPMF, wait = ms => new Promise(f => setTimeout(f, ms)), bald = (p, ms) => Promise.race([p, wait(ms)]);
+// Jeder Schritt landet sofort in data.json: Hängt die Prüfung, zeigt simulator.sh, wie weit sie kam (Testdaten kommen bei jedem Start neu).
+const r = new Proxy({}, { set(o, k, v) { o[k] = v; if (k !== 'datei' && 'datei' in o) A.dataSave(JSON.stringify(o)); return true; } });
 r.bruecke = A?.platform === 'ios' && typeof A.isPad() === 'boolean';
 r.sicher = isSecureContext;
 r.speicher = localStorage.getItem('fh.data')?.includes('Sommer') === true;
 r.datei = JSON.parse(A.dataLoad()).members.an.name === 'Anna';
-await document.fonts.ready;
-await Promise.all(['600 20px Fredoka', '700 20px Caveat', '400 16px "Nunito Sans"'].map(f => document.fonts.load(f)));
+await bald(document.fonts.ready, 5000);
+await bald(Promise.all(['600 20px Fredoka', '700 20px Caveat', '400 16px "Nunito Sans"'].map(f => document.fonts.load(f))), 5000);
 r.schriften = [...document.fonts].filter(f => f.status === 'loaded').length >= 3;
 r.farben = CSS.supports('color', 'light-dark(red,blue)');
 r.keinAndroid = !/Android|Claude/.test(document.body.innerText);
@@ -31,4 +33,4 @@ const wx = await new Promise(ok => { const old = window.__pmfHttp; window.__pmfH
 r.wetterdienst = wx === 200;
 const AC = new AudioContext(); await wait(300);
 r.tonOhneTippen = AC.state === 'running';
-return r;
+return { ...r };

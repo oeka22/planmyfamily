@@ -14,10 +14,10 @@ enum SelfTest {
         c.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
-    static func start(_ page: WebViewController) {
+    static func start(_ page: WebViewController, _ tries: Int = 0) {
         guard let code = env["PMF_JS"] else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            if page.web.isLoading { return start(page) }
+            if page.web.isLoading, tries < 20 { return start(page, tries + 1) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { run(code, page) }
         }
     }
