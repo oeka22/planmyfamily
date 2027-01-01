@@ -64,8 +64,11 @@ rep("In der configuration.yaml muss deine Adresse erlaubt sein (siehe EINRICHTUN
 /* Beispiele, die ohne Internet-Assistent verstanden werden */
 html=html.replace(/<div class="ex">Beispiele: .*?<\/div>/,'<div class="ex">Beispiele: „Timer 10 Minuten Nudeln“ · „Wecker um 6:30 an Schultagen“ · „Notiz von Anna: Bin um 18 Uhr zurück“ · „Termin morgen um 15 Uhr Zahnarzt für Ben“ · „Neue Aufgabe für Max: Zimmer aufräumen“ · „Dunkelmodus an“ · „Schrift größer“ · „Zeig den Kalender“ · „Ruhemodus“</div>');
 rep(" oder „Plan uns Essen für nächste Woche“","");
-/* iPhone: eine Person unter der anderen statt schmaler Spalten, Kopfzeile ohne Überlappung */
-rep("</style>\n</head>",`@media(max-width:600px){.cols.fit{grid-template-columns:minmax(0,1fr)!important}header{gap:8px}header h1{font-size:20px;flex:1;hyphens:auto}#sync{flex:none}#sync>span,#hAmb{display:none}header .btn{flex:none;white-space:nowrap;padding-left:12px!important;padding-right:12px!important}.row .tx{overflow-wrap:break-word;hyphens:auto}}\n</style>\n</head>`);
+/* iPhone: eine Person unter der anderen, iPad: so viele Spalten, wie lesbar nebeneinander passen; Kopfzeile ohne Überlappung */
+rep("</style>\n</head>",`@media(max-width:600px){.cols.fit{grid-template-columns:minmax(0,1fr)!important}header{gap:6px}header h1{font-size:17px;flex:1;margin-right:-6px;hyphens:manual}.scroll table{table-layout:fixed}.scroll table th:first-child{width:46px}#sync{flex:none}#sync>span,#hAmb{display:none}header .btn{flex:none;white-space:nowrap;padding-left:10px!important;padding-right:10px!important}}@media(min-width:601px){.cols.fit{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}}.row .tx,.it .tx{overflow-wrap:break-word;hyphens:auto}\n</style>\n</head>`);
+rep("border-spacing:6px;min-width:520px","border-spacing:6px");
+/* iPadOS lässt Apps die Ausrichtung nicht mehr festhalten (TN3192) */
+rep("Wie das Tablet an der Wand hängt – Ansichten passen sich an","Das iPad dreht das Bild mit dem Gerät. Fest bleibt es mit der Ausrichtungssperre im Kontrollzentrum.");
 /* Datenschutz und Quellen: Apple verlangt die Erklärung auch in der App */
 rep("case'data':return`","case'data':return`<div class=\"tb\"><a class=\"btn\" href=\"https://oeka22.github.io/planmyfamily/datenschutz.html\" target=\"_blank\" rel=\"noopener\">Datenschutzerklärung</a><a class=\"btn\" href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Wetterdaten: Open-Meteo.com (CC BY 4.0)</a></div>");
 /* Neutrale Namen statt der eigenen Familie */

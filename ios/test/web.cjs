@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert'),www=path.join(__dirname,'../www');
 const BAD=/Android|Google Play|Play Store|Play Protect|\bAPK\b|Claude|Findmykids|GitHub|EINRICHTUNG|Google-(App|Fenster|Konto)|Gesichtserkennung|AdhanClock|Özkan|Kalkan|Elyas|Semá/;
 (async()=>{const {demo}=await import('./demo.mjs'),b=await chromium.launch(process.env.CI?{channel:'chrome'}:{}),shots=process.env.SHOTS;
-for(const [name,w,h,pad] of [['iphone',402,778,false],['ipad',1376,1032,true]]){
+for(const [name,w,h,pad] of [['iphone',402,778,false],['ipad',1376,1032,true],['ipad-hoch',1032,1376,true]]){
   const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,hasTouch:true,timezoneId:'Europe/Berlin'}),p=await c.newPage(),err=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>err.push(e.message));
   await c.route(/^https?:/,r=>{const u=new URL(r.request().url()),f=path.join(www,u.pathname==='/'?'index.html':u.pathname);if(u.host!=='pmf.test'||!fs.existsSync(f))return r.abort();r.fulfill({body:fs.readFileSync(f),contentType:{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2'}[f.split('.').pop()]})});
   const now=new Date();now.setHours(0,0,0,0);const utc=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
@@ -19,6 +19,7 @@ for(const [name,w,h,pad] of [['iphone',402,778,false],['ipad',1376,1032,true]]){
   await p.goto('https://pmf.test/');await wait(700);await clean('ruhebild');await pic('ruhebild');await p.click('#amb');await wait();
   for(const v of ['today','cal','tasks','shop','meals','board','time','info','set']){await p.evaluate(v=>document.querySelector(`[data-v=${v}]`).click(),v);await wait();
     if(v==='set'){await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));await ev("setO('prOn',true),setO('lOn',true),setO('fOn',false)");await wait();await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true))}
+    if(v==='today')assert(await p.evaluate(()=>{const t=[...document.querySelectorAll('.cols .it .tx')];return t.length>5&&t.every(x=>x.clientWidth>=70)}),name+': Aufgabentext zu schmal');
     await clean(v);await pic(v)}
   const secs=await ev("SEC_GROUPS.flatMap(g=>g[1]).filter(optVisible)");assert(!secs.includes('apps'),'Andere Apps');
   for(const s of secs.filter(s=>s!=='data')){await ev(`openCfg('${s}')`);await wait(80);await clean('anpassen-'+s);await ev('dlg.close()')}

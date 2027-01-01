@@ -13,8 +13,7 @@ xcrun simctl install "$id" build/sim/Build/Products/Debug-iphonesimulator/PlanMy
 xcrun simctl privacy "$id" grant calendar $app
 xcrun simctl ui "$id" appearance light
 xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-orient=auto; [ "$1" = ipad ] && orient=landscape
-seed=$(node --input-type=module -e "import {demo} from './test/demo.mjs';console.log(JSON.stringify(demo('$orient',{nSystem:false})))")
+seed=$(node --input-type=module -e "import {demo} from './test/demo.mjs';console.log(JSON.stringify(demo('auto',{nSystem:false})))")
 mkdir -p bilder
 out="$(xcrun simctl get_app_container "$id" $app data)/Documents/selftest.json"
 run(){ # $1 = Name, $2 = JavaScript; die Antwort steht danach in $res
