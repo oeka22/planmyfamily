@@ -670,6 +670,10 @@ const OPTS=[
   ['wVol','Lautstärke','sel',70,{30:'leise',50:'mittel',70:'laut',100:'sehr laut'},'dev'],
   ['wVibrate','Vibrieren (Handys)','bool',true,null,'dev'],
  ]],
+ ['mail','E-Mail-Erinnerung',[
+  ['mOn','Erinnerung an Aufgaben auch per E-Mail','bool',true,null,'fam','Nur für Aufgaben mit Uhrzeit, die noch offen sind, und nur an Personen mit eingetragener E-Mail-Adresse'],
+  ['mWhen','E-Mail schicken','sel','first',{first:'nur einmal',each:'bei jedem Alarm'},'fam','„Nur einmal“ heißt: zum ersten Alarm. Die Alarme (1 Std., 30 oder 15 Min. vorher) wählst du in der Aufgabe. Ohne Alarm kommt auch keine E-Mail'],
+ ]],
 ];
 const OMAP={};OPTS.forEach(([,,l])=>l.forEach(o=>OMAP[o[0]]={k:o[0],label:o[1],type:o[2],def:o[3],opts:o[4],scope:o[5],hint:o[6]}));
 function O(k){const o=OMAP[k];const v=o.scope==='dev'?dev[k]:(cfg().ui||{})[k];return v===undefined||v===null||(v===''&&o.type!=='text')?o.def:v}
@@ -686,8 +690,8 @@ function optRow(o){const v=O(o.k),id='o_'+o.k,sc=o.scope==='dev'?' · nur dieses
   if(o.type==='color')return`<div class="row">${lab}<div class="picks">${['#ff6b4a','#e64980','#7048e8','#1c7ed6','#0ca678','#f59f00'].map(c=>`<button type="button" data-ok="${o.k}" data-val="${c}" aria-pressed="${v===c}" style="background:${c};width:44px" aria-label="Farbe ${c}"></button>`).join('')}</div></div>`;
   return`<div class="row" style="flex-wrap:wrap">${lab}<input id="${id}" data-ok="${o.k}" value="${esc(v)}" style="max-width:320px"></div>`}
 /* Jedes Thema steht genau einmal unter „Familie“ (Gruppen SEC_GROUPS); „⚙ Anpassen“ zeigt dieselben Optionen und verweist mit SEC_MORE dorthin */
-const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','pin','data']]];
-const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät'};
+const SEC_GROUPS=[['Anzeige',['general','apps','amb','photos','weather']],['Bereiche',['today','cal','tasks','time','school','meals','board']],['Personen & Sprache',['face','loc','voice']],['Glaube & Religion',['faith','prayer']],['Hinweise, Schutz & Daten',['notes','mail','pin','data']]];
+const SEC_MORE={photos:'Fotos hinzufügen und auswählen',cal:'Google-Kalender auswählen',loc:'Orte und Personen verwalten',prayer:'Moschee, Gebetsalarme und Aufgaben',pin:'Eltern-PIN festlegen',notes:'Benachrichtigungen aufs Gerät',mail:'E-Mail-Konto einrichten'};
 const SEC_ACT={general:[['full','Vollbild']],amb:[['widgets','Widgets anordnen'],['night','Nachtansicht zeigen'],...(NATIVE?.screenOff?[['off','„Display ganz aus“ testen']]:[])],weather:[['wx','Wetter jetzt laden']],voice:[['voice','Stimme testen'],...(NATIVE?.micTest?[['mic','Mikrofon prüfen']]:[])],notes:[['note','Hinweis testen']],time:[['ring','Klingelton testen']]};
 /* Weg aus der App in die Android-Einstellungen, auch wenn das Tablet keine Leisten zeigt. Mit Eltern-PIN erst nach der PIN. */
 const SYS_PAGES={settings:'Android-Einstellungen',display:'Display-Einstellungen',home:'Startbildschirm wählen'};
@@ -776,7 +780,7 @@ function bindOpts(root){root.querySelectorAll('[data-ok]').forEach(e=>{const k=e
   else if(e.dataset.val)e.onclick=()=>{setO(k,e.dataset.val);root.querySelectorAll(`[data-ok="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b===e))};
   else e.onchange=()=>setO(k,e.value)});root.querySelectorAll('[data-tplay]').forEach(b=>b.onclick=()=>{unlockAudio();playTune(O(b.dataset.tplay),O('wVol')/200)});root.querySelectorAll('[data-vtest]').forEach(b=>b.onclick=()=>speak('Hallo Familie '+(cfg().family||'')+', so klinge ich.',true))}
 const SEC_OF={today:'today',cal:'cal',tasks:'tasks',time:'time',set:'general',meals:'meals',shop:'general',board:'board',info:'general'};
-const optVisible=id=>id==='prayer'?O('prOn'):id!=='apps'||HAS_APPS;
+const optVisible=id=>id==='prayer'?O('prOn'):id==='mail'?HAS_MAIL:id!=='apps'||HAS_APPS;
 function openCfg(sec){if(!optVisible(sec))sec='faith';const tabs=SEC_GROUPS.flatMap(g=>g[1]).filter(id=>id!=='data'&&optVisible(id)).map(id=>`<button type="button" data-cs="${id}" aria-pressed="${id===sec}">${esc(secTitle(id))}</button>`).join(''),more=secMore(sec);
   openDlg(`<h2>Anpassen</h2><div class="picks t">${tabs}</div><div class="list" id="cfgBody">${sec==='general'?updRow()+sysRow():''}${optSection(sec)}</div>${sec==='apps'?appExtra():''}${actRow(sec)}${sec==='voice'?'<div id="micOut" role="status"></div>':''}${sec==='amb'?`<p class="note" id="dayOut">${dayInfo()}</p>`:''}${more?`<button type="button" class="btn" id="cfgMore" style="align-self:start">${more}</button>`:''}<div class="da"><button class="btn p" value="cancel">Fertig</button></div>`,()=>{},
   ()=>{bindOpts(form);bindActs(form);form.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>openCfg(b.dataset.cs));$('#cfgMore')&&($('#cfgMore').onclick=()=>goSec(sec))})}
@@ -972,6 +976,61 @@ function dueAlarm(n){const now=n.getTime(),d=new Date(n.getFullYear(),n.getMonth
   const ti=t=>t.title,ws=x=>x.who.map(m=>mem(m).name).join(', '),lf=x=>x.left===60?L('due.h'):x.left===1?L('due.m1'):L('due.m',{n:x.left});hit.sort((a,b)=>a.left-b.left);
   const one=hit.length===1&&hit[0];ring('d',hit.map(x=>x.t.id+'|'+ymd(d)).join(' ')+'@'+now,one?ti(one.t):L('due.n',{n:hit.length}),one?`${lf(one)} · ${L('due.by',{t:dueOf(one.t)})} · ${ws(one)}`:hit.slice(0,5).map(x=>`${ti(x.t)}: ${L('due.by',{t:dueOf(x.t)})} (${ws(x)})`).join(' · ')+(hit.length>5?' …':''));
   ringing.tasks=hit.map(x=>x.t.id);ringing.day=d;ringing.until=now+REM_MS}
+/* ====== E-Mail-Erinnerung ======
+   Dieselben Zeitpunkte wie dueAlarm(), aber unabhängig davon, ob dieses Gerät klingelt. Es verschickt das Gerät, auf dem das Postfach eingerichtet ist (Mailer.java; das Passwort bleibt dort).
+   fh.mail (Gerät): last = bis hierhin geprüft, q = noch zu schicken [{m,t,day,until}], st = letztes Ergebnis */
+const HAS_MAIL=!!NATIVE?.mailSend,MAIL_BACK=60*60000,MAIL_RE=/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+Object.assign(I18N.de,{'mail.hi':'Hallo {n},','mail.one':'diese Aufgabe ist noch offen:','mail.many':'diese Aufgaben sind noch offen:','mail.end':'Wenn du fertig bist, hake sie bitte am Familienplaner ab.'});
+Object.assign(I18N.tr,{'mail.hi':'Merhaba {n},','mail.one':'bu görev henüz tamamlanmadı:','mail.many':'bu görevler henüz tamamlanmadı:','mail.end':'Bitirdiğinde lütfen aile planlayıcısında işaretle.'});
+Object.assign(I18N.en,{'mail.hi':'Hi {n},','mail.one':'this task is still open:','mail.many':'these tasks are still open:','mail.end':'Please tick it off on the family planner when you are done.'});
+let mailAcc=null,mailJob='',mailNext=0;
+const mailBox=()=>{if(!mailAcc)try{mailAcc=JSON.parse(NATIVE.mailInfo())||{}}catch{mailAcc={}}return mailAcc};
+const mailReady=()=>HAS_MAIL&&O('mOn')&&O('tDue')&&!!mailBox().user;
+const mailSt=Object.assign({last:Date.now(),q:[],st:null},LS.get('mail',null)||{}),mailSave=()=>LS.set('mail',mailSt);
+const mailWait={};window.__pmfMail=(id,state,detail)=>{const f=mailWait[id];delete mailWait[id];f?.({state,detail})};
+const mailSend=(to,subject,text)=>new Promise(ok=>{const id='m'+uid();mailWait[id]=ok;setTimeout(()=>window.__pmfMail(id,'net',''),180000);try{NATIVE.mailSend(id,to,subject,text)}catch{window.__pmfMail(id,'net','')}});
+const mailWhy=(r,to)=>r.state==='auth'?'Das Postfach lehnt die Anmeldung ab. Bitte Adresse und App-Passwort prüfen.':r.state==='bad'?`Die E-Mail an ${to} wurde abgelehnt. Stimmt die Adresse?`:r.state==='unsure'?'Unklar, ob die E-Mail angekommen ist.':'Keine Verbindung zum Postfach. Ist das Internet an?';
+function mailNote(ok,msg){mailSt.st={ok,msg,at:Date.now()};mailSave();const e=$('#mailSt');if(e)e.textContent=mailText()}
+const mailText=()=>{const s=mailSt.st;return!mailBox().user?'Noch kein Postfach eingerichtet':s?`${s.ok?'✓':'⚠'} ${s.msg} (${new Date(s.at).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}, ${hm(new Date(s.at))} Uhr)`:'Eingerichtet, noch nichts verschickt'};
+function mailTick(n){if(!HAS_MAIL||!COLLS.every(c=>loaded.has(c)))return;const now=n.getTime(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),day=ymd(d);
+  const from=mailSt.last>now?now:Math.max(mailSt.last,now-MAIL_BACK),had=mailSt.q.length;mailSt.last=now;
+  if(!mailReady()){mailSt.q=[];if(had||n.getSeconds()===0)mailSave();return}
+  Object.values(S.tasks).forEach(t=>{if(!dueOf(t))return;const at=dueAt(t,d),rs=remOf(t);if(at<=now||!(O('mWhen')==='each'?rs:rs.slice(0,1)).some(r=>at-r*60000>from&&at-r*60000<=now))return;
+    dueWho(t,d).forEach(m=>{if(mem(m).mail&&!mailSt.q.some(x=>x.t===t.id&&x.m===m&&x.day===day))mailSt.q.push({m,t:t.id,day,until:at})})});
+  if(mailSt.q.length!==had||n.getSeconds()===0)mailSave();if(mailSt.q.length&&!mailJob&&now>=mailNext)mailPump(now)}
+/* Eine E-Mail je Person mit allem, was für sie jetzt noch offen ist. Ohne Internet jede Minute neu versuchen, bis die Uhrzeit der Aufgabe vorbei ist */
+async function mailPump(now){const open=x=>S.tasks[x.t]&&dueOf(S.tasks[x.t])&&mem(x.m)?.mail&&dueWho(S.tasks[x.t],parse(x.day)).includes(x.m);
+  const gone=mailSt.q.filter(x=>x.until<=now&&open(x));mailSt.q=mailSt.q.filter(x=>x.until>now&&open(x));
+  if(gone.length){const s='Nicht verschickt: '+gone.map(x=>`„${S.tasks[x.t].title}“ an ${mem(x.m).name}`).join(', ');mailNote(false,s);notify('E-Mail nicht verschickt',s,'warn')}
+  const m=mailSt.q[0]?.m;if(!m){mailSave();return}
+  const L2=(k,v={})=>String((I18N[mem(m).lang||O('uiLang')]||I18N.de)[k]??I18N.de[k]).replace(/\{(\w+)\}/g,(_,x)=>v[x]??''),
+    mine=mailSt.q.filter(x=>x.m===m).sort((a,b)=>a.until-b.until),l=mine.map(x=>{const t=S.tasks[x.t],n=Math.ceil((x.until-now)/60000);return{t:t.title,by:L2('due.by',{t:dueOf(t)}),left:n===60?L2('due.h'):n===1?L2('due.m1'):L2('due.m',{n})}}),one=l.length===1,to=mem(m).mail;
+  mailJob=m;const r=await mailSend(to,'⏰ '+(one?`${l[0].t} (${l[0].by})`:L2('due.n',{n:l.length})+': '+l.map(x=>x.t).join(', ')).replace(/\s+/g,' ').slice(0,120),
+    `${L2('mail.hi',{n:mem(m).name})}\n\n${L2(one?'mail.one':'mail.many')}\n\n${l.map(x=>`• ${x.t}: ${x.by} (${x.left})`).join('\n')}\n\n${L2('mail.end')}\n\nPlanMyFamily${cfg().family?' · '+cfg().family:''}`);
+  mailJob='';if(r.state==='net'){mailNext=Date.now()+60000;mailNote(false,mailWhy(r,to)+' Nächster Versuch in einer Minute.');return}
+  if(r.state==='auth')mailSt.q=[];else mailSt.q=mailSt.q.filter(x=>!mine.includes(x));
+  const ok=r.state==='ok';mailNote(ok,ok?'Zuletzt verschickt an '+(mem(m)?.name||to):mailWhy(r,to));if(r.state==='auth'||r.state==='bad')notify('E-Mail nicht verschickt',mailWhy(r,to),'warn')}
+/* Postausgang der üblichen Anbieter; alle verschlüsselt über Port 465 */
+const mailHost=a=>{const d=String(a).split('@')[1]?.toLowerCase()||'';return!d||/^(gmail|googlemail)\.com$/.test(d)?'smtp.gmail.com':/^gmx\./.test(d)?'mail.gmx.net':d==='web.de'?'smtp.web.de':/^yahoo\./.test(d)?'smtp.mail.yahoo.com':d==='t-online.de'?'securesmtp.t-online.de':'smtp.'+d};
+/* Vorschlag: das Google-Konto, dessen Kalender hier benutzt wird */
+const mailGuess=()=>{const c=cfg(),k=S.gCals||[];return[k.find(x=>x.id===c.gTarget),...k.filter(x=>c.gCals?.[x.id]?.on)].map(x=>x?.account||'').find(a=>MAIL_RE.test(a))||''};
+const mailBlock=()=>`<div class="row" style="flex-wrap:wrap"><span class="tx" style="min-width:220px"><b>${esc(mailBox().user||'Absender-Postfach')}</b><small id="mailSt" role="status">${esc(mailText())}</small></span><div class="tb" style="margin:0"><button type="button" class="btn${mailBox().user?'" style="background:var(--card)':' p'}" id="mailSet">${mailBox().user?'Ändern':'Postfach einrichten'}</button>${mailBox().user?'<button type="button" class="btn" style="background:var(--card)" id="mailTest">Test-E-Mail</button><button type="button" class="btn d" id="mailDel" data-confirm="Postfach von diesem Gerät">Entfernen</button>':''}</div></div>
+  <p class="note">Von diesem Postfach gehen die Erinnerungen los. Richte es nur auf einem Gerät ein (am besten am Wandtablet), sonst kommen sie doppelt. Die Adressen der Familie trägst du oben bei jeder Person ein${mems().some(m=>m.mail)?': '+mems().filter(m=>m.mail).map(m=>esc(m.name)).join(', ')+' ✓':''}.</p>`;
+function bindMail(){if(!$('#mailSet'))return;$('#mailSet').onclick=mailSetup;$('#mailTest')&&($('#mailTest').onclick=mailTry);$('#mailDel')&&($('#mailDel').onclick=()=>{NATIVE.mailClear();mailAcc=null;mailSt.st=null;mailSt.q=[];mailSave();changed();toast('Postfach entfernt')})}
+async function mailTry(){const to=mailBox().user;if(mailSt.st)mailSt.st=null;toast('Test-E-Mail wird verschickt …');const r=await mailSend(to,'Test von PlanMyFamily','Hallo,\n\ndie E-Mail-Erinnerung funktioniert. Ab jetzt schickt PlanMyFamily Erinnerungen von diesem Postfach.\n\nPlanMyFamily');
+  const ok=r.state==='ok';mailNote(ok,ok?'Test-E-Mail verschickt an '+to:mailWhy(r,to));notify(ok?'Test-E-Mail verschickt':'Das hat nicht geklappt',ok?'Schau in den Posteingang von '+to:mailWhy(r,to),ok?'ok':'warn',{ms:12000})}
+function mailSetup(){const a=mailBox();openDlg(`<h2>Postfach einrichten</h2>
+  <p class="note">Google verlangt dafür ein eigenes „App-Passwort“. Das normale Google-Passwort funktioniert hier nicht. So bekommst du es, am besten am Handy oder PC:</p>
+  <ol class="note" style="margin:0;padding-left:22px"><li>Mit dem Familienkonto bei Google anmelden und die „Bestätigung in zwei Schritten“ einschalten.</li><li><b>myaccount.google.com/apppasswords</b> öffnen, als Namen „PlanMyFamily“ eintragen und auf „Erstellen“ tippen.</li><li>Die 16 Buchstaben hier eintragen.</li></ol>
+  <label class="l">E-Mail-Adresse des Familienkontos<input type="email" id="maU" required value="${esc(a.user||mailGuess())}" placeholder="name@gmail.com" autocomplete="off"></label>
+  <label class="l">App-Passwort<input type="password" id="maP" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="maS" style="width:22px;height:22px"> App-Passwort beim Eintippen anzeigen</label>
+  <label class="l">Postausgangs-Server<input id="maH" required value="${esc(a.host||mailHost(a.user||mailGuess()))}" autocapitalize="off" spellcheck="false"></label>
+  <p class="note">Der Server passt sich der Adresse an. Das App-Passwort bleibt nur auf diesem Gerät, es kommt weder in die Sicherung noch in die Synchronisation. Du kannst es bei Google jederzeit löschen.</p>
+  <div class="da"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern und testen</button></div>`,
+  ()=>{const u=$('#maU').value.trim(),h=$('#maH').value.trim().toLowerCase();let p=$('#maP').value.trim();if(!MAIL_RE.test(u)){toast('Bitte eine gültige E-Mail-Adresse eintragen');return false}if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)){toast('Bitte den Postausgangs-Server prüfen, z. B. smtp.gmail.com');return false}
+    if(h==='smtp.gmail.com')p=p.replace(/\s/g,'');if(!NATIVE.mailSetup(u,p,h)){toast('Speichern hat nicht geklappt');return false}mailAcc=null;mailNext=0;changed();mailTry()},
+  ()=>{$('#maU').oninput=()=>{$('#maH').value=mailHost($('#maU').value.trim())};$('#maS').onchange=e=>{$('#maP').type=e.target.checked?'text':'password'}})}
 const isSubDone=(t,d,m,sid)=>!!t.done?.[dkey(t,d,m)+'#'+sid];
 function toggleSub(tid,sid,m,d){const t=S.tasks[tid];if(!t)return;const k=dkey(t,d,m),done=Object.assign({},t.done||{}),sk=k+'#'+sid;
   if(done[sk])delete done[sk];else{done[sk]=Date.now();if(O('tSound'))beep([1046],.08)}
@@ -1531,7 +1590,7 @@ function nextWake(){const now=Date.now(),T=[],n=new Date();
     Object.values(S.alarms).forEach(a=>{if(a.on&&a.time&&(!a.days?.length||a.days.includes(d.getDay())))T.push(at(a.time))});
     if(O('prOn')){const pt=prayerTimes(d);PKEYS.forEach(p=>{const a=prAl(p);if(a.on)T.push(at(p==='dhuhr'&&d.getDay()===5&&O('prJumua')||pt[p],+a.before||0))})}}
   Object.values(S.timers).forEach(t=>{if(t.end)T.push(t.end)});
-  if(O('tRem'))for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k);Object.values(S.tasks).forEach(t=>{if(dueOf(t)&&remOf(t).length&&dueWho(t,d).length)remOf(t).forEach(r=>T.push(dueAt(t,d)-r*60000))})}
+  if(O('tRem')||mailReady())for(const k of[0,1]){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k);Object.values(S.tasks).forEach(t=>{if(dueOf(t)&&remOf(t).length&&dueWho(t,d).length)remOf(t).forEach(r=>T.push(dueAt(t,d)-r*60000))})}
   const next=Math.min(...T.filter(t=>t>now));return next-now<60000?0:next-20000}
 /* Display ging an: zur eingestellten Zeit gilt gleich wieder der Nachtmodus bzw. das normale Bild; sonst (Ein/Aus-Taste, kurz vor einem Wecker)
    eine Minute hell lassen, dann entscheidet tick() neu */
@@ -1815,7 +1874,7 @@ function tick(){const n=new Date();
   if(ambOn&&O('aTimers')){const has=Object.values(S.timers).some(t=>t.end||t.left),shown=!!$('#ambGrid [data-w=timers] .tbig');if(has!==shown)renderAmb()}
   Object.values(S.timers).forEach(t=>{if(t.end&&t.end<=Date.now()&&Date.now()-t.end<6*3600e3)ring('t',t.id,t.label||'Timer abgelaufen',t.who?'für '+(mem(t.who)?.name||''):'Die Zeit ist um.')});
   const key=ymd(n)+' '+hm(n);Object.values(S.alarms).forEach(a=>{if(!a.on||a.time!==hm(n)||a.fired===key)return;if(a.days?.length&&!a.days.includes(n.getDay()))return;a.firedKey=key;acked.delete('a'+a.id);ring('a',a.id,a.label||'Wecker',(a.who?(mem(a.who)?.name||'')+' · ':'')+a.time)});
-  dueAlarm(n);
+  dueAlarm(n);mailTick(n);
   if(askOpen()&&(ringing||Date.now()-lastTouch>ASK_MS))dlg.close();
   if(!ambOn&&!ringing&&!$('#dlg').open&&!$('#cdlg').open&&O('idle')>0&&Date.now()-lastTouch>O('idle')*1000)showAmb(true);
   if(faceWho&&!$('#dlg').open&&Date.now()-lastTouch>+O('fHold')*60000)faceClear();
@@ -1903,9 +1962,10 @@ function editMember(id){const m=id?S.members[id]:{name:'',color:COLORS[mems().le
   <label class="l">Profilbild</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span id="mPv">${avatar(m).replace('class="av"','class="av xl"')}</span><label class="btn p" style="cursor:pointer">📷 Foto aufnehmen<input type="file" id="mPh" accept="image/*" capture="user" class="hide"></label><label class="btn" style="cursor:pointer">Bild wählen<input type="file" id="mPh2" accept="image/*" class="hide"></label><button type="button" class="btn d" id="mPx" ${m.photo?'':'hidden'}>Bild entfernen</button></div>
   <label class="l">Farbe</label><div class="picks" data-pick="col">${COLORS.map(c=>`<button type="button" data-id="${c}" aria-pressed="${m.color===c}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
   <label class="l">Sprache der Oberfläche<select id="mL"><option value="">wie Familie</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+  ${HAS_MAIL||Store.mode!=='local'?`<label class="l">E-Mail für Erinnerungen an Aufgaben (leer = keine)<input type="email" id="mMail" value="${esc(m.mail||'')}" placeholder="name@beispiel.de" autocomplete="off"></label>`:''}
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mT" ${m.today!==false?'checked':''} style="width:22px;height:22px"> Eigene Spalte in „Heute“ zeigen</label>
   <div class="da">${id?'<button type="button" class="btn d" id="mDel">Entfernen</button>':''}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn p" value="ok">Speichern</button></div>`,
-  ()=>{Store.set('members',nid,{...m,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
+  ()=>{const ml=$('#mMail')?$('#mMail').value.trim():m.mail||'';if(ml&&!MAIL_RE.test(ml)){toast('Bitte eine gültige E-Mail-Adresse eintragen');return false}Store.set('members',nid,{...m,mail:ml||null,name:$('#mN').value.trim(),birth:$('#mB').value||null,role:$('#mR').value,emoji:$('#mE').value.trim(),color:getPick('col')[0]||m.color,today:$('#mT').checked,lang:$('#mL').value||null,photo:mPhoto||null})},
   ()=>{$('#mR').value=m.role||'kind';$('#mL').value=m.lang||'';
     const pv=()=>{$('#mPv').innerHTML=avatar({...m,photo:mPhoto,color:getPick('col')[0]||m.color}).replace('class="av"','class="av xl"');$('#mPx').hidden=!mPhoto};
     const take=async f=>{if(!f)return;try{mPhoto=await squarePhoto(f,192);pv()}catch{notify('Bild nicht lesbar','Bitte JPG oder PNG verwenden (HEIC geht im Browser oft nicht)','warn')}};
@@ -2018,6 +2078,7 @@ function secBody(id){const c=cfg();switch(id){
   case'faith':return optSection(id);
   case'prayer':return prayerBlock()+`<div class="sec">Berechnung und Anzeige</div>${optSection(id,['prMosque','prCity'])}`;
   case'notes':return optSection(id)+actRow(id)+(canNotify()?`<div class="sec">Benachrichtigungen aufs Gerät</div><div class="tb"><button class="btn" id="nPerm">${Notification.permission==='granted'?'✓ Erlaubt':'Benachrichtigungen erlauben'}</button><span class="note">Zeigt Hinweise als Systemmeldung, wenn PlanMyFamily im Hintergrund offen ist. Bei ganz geschlossener App braucht es die Server-Funktion (V3).</span></div>`:'');
+  case'mail':return mailBlock()+optSection(id);
   case'pin':return`<div class="r2"><label class="l">${c.pin?'Neue PIN (leer = PIN entfernen)':'PIN festlegen'}<input id="sPin" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="l">&nbsp;<button type="button" class="btn" id="sPinSave">PIN speichern</button></label></div>
   ${optSection(id)}`;
   case'data':return`<div class="note">${Store.mode==='claude'?'Läuft als Claude-Artifact: Alle Geräte, auf denen du (oder eingeladene Familienmitglieder) diese Seite bei claude.ai öffnest, sind automatisch live synchron.':Store.mode==='sb'?'Verbunden mit deiner Supabase-Datenbank – alle angemeldeten Geräte sind live synchron.':'Daten liegen nur auf diesem Gerät. Für Sync zwischen Tablet und Handys unten Supabase verbinden.'}</div>
@@ -2029,7 +2090,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   let h=`<div class="list">${appBar()}<div class="sec"${HAS_APPS&&O('apOn')?'':' style="margin-top:0"'}>Familie</div>
   <label class="l">Familienname<input id="sFam" value="${esc(c.family||'')}" placeholder="z. B. Kalkan"></label>
   <p class="note">Reihenfolge mit ▲ ▼ ändern – sie gilt überall: „Heute“, Ruhebild, Kalender, Auswahllisten.</p>
-  ${mems().map((m,i,a)=>`<div style="display:flex;gap:6px;align-items:stretch"><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn" data-mup="${esc(m.id)}" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach oben" style="min-height:28px;padding:2px 12px">▲</button><button type="button" class="btn" data-mdn="${esc(m.id)}" ${i===a.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach unten" style="min-height:28px;padding:2px 12px">▼</button></div><button class="row" data-em="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?' · '+ageLabel(m):''}${O('kStars')?' · ★ '+stars(m.id):''}${S.school[m.id]?.lessons?.length?' · Stundenplan ✓':''}${examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length?' · '+examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length+' Prüfungen':''}</small></span></button></div>`).join('')}
+  ${mems().map((m,i,a)=>`<div style="display:flex;gap:6px;align-items:stretch"><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn" data-mup="${esc(m.id)}" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach oben" style="min-height:28px;padding:2px 12px">▲</button><button type="button" class="btn" data-mdn="${esc(m.id)}" ${i===a.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(m.name)} nach unten" style="min-height:28px;padding:2px 12px">▼</button></div><button class="row" data-em="${esc(m.id)}">${avatar(m)}<span class="tx"><b>${esc(m.name)}</b><small>${m.role==='eltern'?'Elternteil':'Kind'}${m.birth?' · '+ageLabel(m):''}${O('kStars')?' · ★ '+stars(m.id):''}${S.school[m.id]?.lessons?.length?' · Stundenplan ✓':''}${m.mail?' · 📧 ✓':''}${examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length?' · '+examsFor(m.id).filter(e=>e.date>=ymd(new Date())).length+' Prüfungen':''}</small></span></button></div>`).join('')}
   <div class="tb">${mems().filter(m=>m.role==='kind'&&age(m)>=5).map(m=>`<button class="btn" data-school="${esc(m.id)}" style="border-left:5px solid ${esc(m.color)}">🏫 Schule ${esc(m.name)}</button>`).join('')}</div>
   <button class="btn" id="mAdd" style="align-self:start">+ Person hinzufügen</button>
   <p class="note">Profilbild: Person antippen → „Foto aufnehmen“ oder „Bild wählen“. Das Bild wird klein und quadratisch gespeichert.</p>
@@ -2042,7 +2103,7 @@ function vSet(){const c=cfg();if(c.pin&&Date.now()-pinOk>5*60000){$('#view').inn
   $$('[data-em]').forEach(b=>b.onclick=()=>editMember(b.dataset.em));$$('[data-mup]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mup,-1));$$('[data-mdn]').forEach(b=>b.onclick=()=>moveMember(b.dataset.mdn,1));$$('[data-school]').forEach(b=>b.onclick=()=>editSchool(b.dataset.school));$('#mAdd').onclick=()=>editMember(null);
   $('#phIn').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};$('#phAll')&&($('#phAll').onclick=()=>setO('aPhotoOne',''));
   $$('[data-pone]').forEach(b=>b.onclick=()=>setO('aPhotoOne',O('aPhotoOne')===b.dataset.pone?'':b.dataset.pone));$$('[data-pdel]').forEach(b=>b.onclick=()=>delPhoto(b.dataset.pdel));
-  bindPrayer();bindLoc();bindFace();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
+  bindPrayer();bindLoc();bindFace();bindMail();$('#nPerm')&&($('#nPerm').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){setO('nSystem',true);toast('Benachrichtigungen erlaubt')}}catch{}});
   $$('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));
   bindOpts($('#view'));bindActs($('#view'));$$('.cfgd').forEach(d=>d.ontoggle=()=>d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec));
   $('#sReset').onclick=()=>{Object.keys(OMAP).forEach(k=>{if(OMAP[k].scope==='dev')delete dev[k]});saveDev();setCfg({ui:{}});toast('Anzeige zurückgesetzt')};

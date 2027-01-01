@@ -677,6 +677,44 @@ public class Bridge {
         p.edit().putString("queue", "[]").apply();
         return s;
     }
+    /* ================= E-Mail-Erinnerung ================= */
+    /* Zugang zum Postfach: nur auf diesem Gerät, im Ordner no_backup (nie in der Google-Sicherung). Das Passwort geht nie an die Web-App zurück. */
+    private static final Object MAIL = new Object();
+    private android.util.AtomicFile mailFile() { return new android.util.AtomicFile(new File(act.getNoBackupFilesDir(), "mail.json")); }
+    private JSONObject mailLoad() {
+        synchronized (MAIL) {
+            try { return new JSONObject(new String(mailFile().readFully(), StandardCharsets.UTF_8)); } catch (Exception e) { return new JSONObject(); }
+        }
+    }
+    /** {user, host}; leer = noch kein Postfach eingerichtet. */
+    @JavascriptInterface public String mailInfo() {
+        JSONObject a = mailLoad(), o = new JSONObject();
+        try { if (a.has("user")) o.put("user", a.getString("user")).put("host", a.getString("host")); } catch (Exception ignored) { }
+        return o.toString();
+    }
+    @JavascriptInterface public boolean mailSetup(String user, String pass, String host) {
+        synchronized (MAIL) {
+            android.util.AtomicFile f = mailFile();
+            FileOutputStream o = null;
+            try {
+                byte[] b = new JSONObject().put("user", user).put("pass", pass).put("host", host).toString().getBytes(StandardCharsets.UTF_8);
+                o = f.startWrite(); o.write(b); f.finishWrite(o); return true;
+            } catch (Exception e) { if (o != null) f.failWrite(o); return false; }
+        }
+    }
+    @JavascriptInterface public void mailClear() { synchronized (MAIL) { mailFile().delete(); } }
+    /** Antwort über __pmfMail(id, Ergebnis, Text des Servers), siehe Mailer. */
+    @JavascriptInterface public void mailSend(final String id, final String to, final String subject, final String text) {
+        new Thread(() -> {
+            Mailer.Result r;
+            try {
+                JSONObject a = mailLoad();
+                r = Mailer.send((javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault(), a.getString("host"), 465, a.getString("user"), a.getString("pass"), to, subject, text);
+            } catch (Exception e) { r = new Mailer.Result("auth", "Kein Postfach eingerichtet"); }
+            act.js("window.__pmfMail&&window.__pmfMail(" + q(id) + "," + q(r.state) + "," + q(r.detail) + ")");
+        }).start();
+    }
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("pmf", Context.MODE_PRIVATE); }
 
     /* ================= Abruf fremder Dienste ohne CORS-Sperre (nur freigegebene Adressen) ================= */
