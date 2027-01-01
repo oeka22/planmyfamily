@@ -58,9 +58,6 @@ jobs:
           name: bilder-${{ matrix.geraet }}
           path: ios/bilder/
           if-no-files-found: ignore
-      - name: Bilder ins Protokoll (vorübergehend)
-        if: always()
-        run: for f in ios/bilder/*.png; do sips -s format jpeg -s formatOptions 85 "$f" --out /tmp/b.jpg >/dev/null; echo "BILD $(basename "$f" .png)"; base64 -b 4000 -i /tmp/b.jpg; echo ENDE; done
 
   appstore-probe:
     if: github.event_name != 'workflow_dispatch'
