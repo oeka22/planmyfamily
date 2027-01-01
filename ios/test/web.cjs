@@ -2,7 +2,7 @@
    Prüft: kein sichtbarer Text über Android, Claude & Co., Kalender, Spracheingabe, vorgeplante Meldungen, Platz auf iPhone und iPad. */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert'),www=path.join(__dirname,'../www');
 const BAD=/Android|Google Play|Play Store|Play Protect|\bAPK\b|Claude|Findmykids|GitHub|EINRICHTUNG|Google-(App|Fenster|Konto)|Gesichtserkennung|AdhanClock|Özkan|Kalkan|Elyas|Semá/;
-(async()=>{const {demo}=await import('./demo.mjs'),b=await chromium.launch(),shots=process.env.SHOTS;
+(async()=>{const {demo}=await import('./demo.mjs'),b=await chromium.launch(process.env.CI?{channel:'chrome'}:{}),shots=process.env.SHOTS;
 for(const [name,w,h,pad] of [['iphone',402,778,false],['ipad',1376,1032,true]]){
   const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,hasTouch:true,timezoneId:'Europe/Berlin'}),p=await c.newPage(),err=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>err.push(e.message));
   await c.route(/^https?:/,r=>{const u=new URL(r.request().url()),f=path.join(www,u.pathname==='/'?'index.html':u.pathname);if(u.host!=='pmf.test'||!fs.existsSync(f))return r.abort();r.fulfill({body:fs.readFileSync(f),contentType:{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2'}[f.split('.').pop()]})});

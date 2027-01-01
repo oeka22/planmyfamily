@@ -2,9 +2,8 @@
 # App im Simulator starten, Brücke zu iOS prüfen und Bilder für den App Store aufnehmen: simulator.sh iphone|iphone-klein|ipad
 set -euo pipefail
 cd "$(dirname "$0")/.."
-case "$1" in iphone) typ='iPhone 1[0-9] Pro Max';; iphone-klein) typ='iPhone 1[0-9] Pro \(';; ipad) typ='iPad Pro 13-inch';; *) exit 2;; esac
-rt=$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | sort -V | tail -1)
-dt=$(xcrun simctl list devicetypes | grep -E "$typ" | grep -o 'com.apple[^)]*' | tail -1)
+case "$1" in iphone) typ='iPhone \d+ Pro Max$';; iphone-klein) typ='iPhone \d+ Pro$';; ipad) typ='iPad Pro 13-inch';; *) exit 2;; esac
+read -r dt rt < <(xcrun simctl list -j | node test/geraet.mjs "$typ")
 echo "Gerät: $dt, System: $rt"
 id=$(xcrun simctl create PMF "$dt" "$rt"); trap 'xcrun simctl delete "$id"' EXIT
 xcrun simctl boot "$id" &
