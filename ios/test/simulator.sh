@@ -21,7 +21,8 @@ run(){ # $1 = Name, $2 = JavaScript; die Antwort steht danach in $res
   for _ in $(seq 120); do [ -s "$out" ] && break; sleep 1; done
   res=$(cat "$out" 2>/dev/null || echo '{"error":"keine Antwort"}'); sleep 2
   xcrun simctl io "$id" screenshot --type=png "bilder/$1.png" 2>/dev/null; echo "$1: $res"
-  case "$res" in *'"error"'*) echo "Bis dahin: $(head -c 900 "${out%/Documents/*}/Library/Application Support/data.json")"; xcrun simctl spawn "$id" launchctl list | grep -i planmyfamily || echo "App läuft nicht mehr"; ls -t ~/Library/Logs/DiagnosticReports/PlanMyFamily* 2>/dev/null | head -1 | xargs -I{} head -c 3000 {} || true;; esac; }
+  case "$res" in *'"error"'*) fehler=1; echo "Bis dahin: $(head -c 900 "${out%/Documents/*}/Library/Application Support/data.json")"; xcrun simctl spawn "$id" launchctl list | grep -i planmyfamily || echo "App läuft nicht mehr"; ls -t ~/Library/Logs/DiagnosticReports/PlanMyFamily* 2>/dev/null | head -1 | xargs -I{} head -c 3000 {} || true;; esac; }
+fehler=0
 run pruefung "$(cat test/selftest.js)"
 node -e 'const r=JSON.parse(process.argv[1]),bad=Object.entries(r).filter(([k,v])=>v===false||k==="error");if(bad.length||Object.keys(r).length<10){console.log("::error::Prüfung im Simulator: "+JSON.stringify(bad));process.exit(1)}' "$res"
 go='document.querySelector("#amb").click();await new Promise(r=>setTimeout(r,500));document.querySelector("[data-v=VIEW]").click();await new Promise(r=>setTimeout(r,500));return true'
@@ -29,3 +30,4 @@ run 1-ruhebild 'return true'
 n=2; for v in today cal board tasks shop meals; do run "$n-$v" "${go/VIEW/$v}"; n=$((n+1)); done
 rm bilder/pruefung.png
 for f in bilder/*.png; do sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' '; echo "$f"; done
+[ "$fehler" = 0 ] || { echo "::error::Mindestens eine Ansicht kam nicht, siehe oben"; exit 1; }

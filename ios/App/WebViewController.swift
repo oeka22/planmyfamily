@@ -8,6 +8,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var bridge: Bridge!
     private let plum = UIColor(named: "Plum") ?? .black
     private var fullscreen = true
+    private var shown = false, loads = 0
     private var mask: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
 
     override var prefersStatusBarHidden: Bool { fullscreen && UIDevice.current.userInterfaceIdiom == .pad }
@@ -60,7 +61,19 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         #endif
     }
 
-    private func load() { web.load(URLRequest(url: URL(string: "\(Self.scheme)://app/index.html")!)) }
+    /// Kommt die Seite nicht (die Anzeige von iOS startet selten nicht richtig), neu laden statt leer zu bleiben.
+    private func load(_ patience: Double = 15) {
+        shown = false
+        web.load(URLRequest(url: URL(string: "\(Self.scheme)://app/index.html")!))
+        loads += 1
+        let n = loads
+        DispatchQueue.main.asyncAfter(deadline: .now() + patience) { [weak self] in
+            guard let self, !self.shown, n == self.loads else { return }
+            self.web.stopLoading()
+            self.load(min(patience * 2, 120))
+        }
+    }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { shown = true }
 
     /// JavaScript in der Web-App ausführen.
     func js(_ code: String) {
