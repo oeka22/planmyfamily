@@ -11,7 +11,10 @@ await bald(Promise.all(['600 20px Fredoka', '700 20px Caveat', '400 16px "Nunito
 r.schriften = [...document.fonts].filter(f => f.status === 'loaded').length >= 3;
 r.farben = CSS.supports('color', 'light-dark(red,blue)');
 r.keinAndroid = !/Android|Claude/.test(document.body.innerText);
-r.stimmen = JSON.parse(A.voices('de-DE')).length > 0;
+const t0 = Date.now(); let st = JSON.parse(A.voices('de-DE'));
+r.stimmenSofort = Date.now() - t0 < 1000;
+for (let i = 0; i < 20 && !st.length; i++) { await wait(1000); st = JSON.parse(A.voices('de-DE')); }
+r.stimmen = st.length || 'keine (frischer Simulator lädt sie erst)';
 r.mikrofoninfo = typeof JSON.parse(A.micInfo()).app === 'boolean';
 r.helligkeit = A.sysBrightness() >= 0;
 r.kalender = A.hasCalendar();

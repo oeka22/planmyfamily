@@ -12,11 +12,22 @@ final class Bridge: NSObject, AVSpeechSynthesizerDelegate {
     private let tts = AVSpeechSynthesizer()
     private lazy var voice = VoiceInput { [weak self] in self?.page.js($0) }
     private var spoken: AVSpeechUtterance?
+    private var allVoices: [AVSpeechSynthesisVoice] = []
 
     init(_ p: WebViewController) {
         page = p
         super.init()
         tts.delegate = self
+        loadVoices()
+        NotificationCenter.default.addObserver(forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.loadVoices() }
+    }
+
+    /// Die Stimmenliste kann iOS minutenlang aufhalten (erster Start): im Hintergrund laden, damit die App nie hängt.
+    private func loadVoices() {
+        DispatchQueue.global(qos: .utility).async {
+            let v = AVSpeechSynthesisVoice.speechVoices()
+            DispatchQueue.main.async { [weak self] in self?.allVoices = v }
+        }
     }
 
     static func json(_ v: Any?) -> String {
@@ -135,7 +146,7 @@ final class Bridge: NSObject, AVSpeechSynthesizerDelegate {
 
     private func voices(_ lang: String) -> [AVSpeechSynthesisVoice] {
         let l = String((lang.isEmpty ? "de" : lang).prefix(2))
-        return AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(l) && !$0.voiceTraits.contains(.isNoveltyVoice) }.sorted { $0.quality.rawValue > $1.quality.rawValue }
+        return allVoices.filter { $0.language.hasPrefix(l) && !$0.voiceTraits.contains(.isNoveltyVoice) }.sorted { $0.quality.rawValue > $1.quality.rawValue }
     }
     private static func label(_ v: AVSpeechSynthesisVoice) -> String {
         v.quality == .premium ? v.name + " · Premium" : v.quality == .enhanced ? v.name + " · Enhanced" : v.name
