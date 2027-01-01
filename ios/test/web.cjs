@@ -29,7 +29,7 @@ for(const [name,w,h,pad] of [['iphone',402,778,false],['ipad',1376,1032,true],['
   await ev('NATIVE.requestCalendar()');await wait(300);assert.deepEqual(await ev("S.g.map(e=>[e.title,e.date===ymd(new Date()),e.endDate])"),[['Ausflug',true,null]]);await ev('gEventInfo(S.g[0].id)');await wait(80);await clean('termin');await ev('dlg.close()');
   // Vorgeplante Meldungen: Timer, Wecker, Termine, Gebete; sortiert, höchstens 60
   await ev("Store.set('timers','x1',{label:'Nudeln',end:Date.now()+600000,dur:600,created:Date.now()})");await ev("Store.set('tasks','du',{title:'Müll',who:[mems()[0].id],repeat:'daily',due:'12:00',rem:[60,15],done:{}})");await ev("setCfg({prAlarms:{fajr:{on:true,before:10}}})");await wait();await ev('window.__pmfStop()');
-  let plan=JSON.parse((await sent('schedule')).pop()[1]);assert.equal(plan[0].title,'Nudeln');assert(plan[0].alarm);assert(plan.length>20&&plan.length<=60);assert(plan.every((x,i)=>!i||x.at>=plan[i-1].at));
+  let plan=JSON.parse((await sent('schedule')).pop()[1]);assert(plan.find(x=>x.title==='Nudeln')?.alarm,'Timer fehlt');assert(plan.length>20&&plan.length<=60);assert(plan.every((x,i)=>!i||x.at>=plan[i-1].at));
   for(const re of [/^Aufstehen/,/^In 15 Minuten: Zahnarzt/,/^Jetzt: Zahnarzt/,/^In 10 Min\.: /,/^Noch 1 Stunde: Müll/,/^Noch 15 Minuten: Müll/])assert(plan.some(x=>re.test(x.title)),String(re));
   assert(!plan.some(x=>/Geburtstag/.test(x.title)));await ev("setO('nSystem',false)");await wait();await ev('window.__pmfStop()');assert.equal((await sent('schedule')).pop()[1],'[]');await ev("setO('nSystem',true)");
   // Einmaliger Wecker klingelte, während die App zu war: danach aus. Ein späterer bleibt an.

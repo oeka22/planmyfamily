@@ -17,7 +17,8 @@ enum SelfTest {
     static func start(_ page: WebViewController, _ tries: Int = 0) {
         guard let code = env["PMF_JS"] else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            if page.web.isLoading, tries < 20 { return start(page, tries + 1) }
+            // Auf einem langsamen Simulator dauert der Start. Vorher liefe das Skript auf einer leeren Seite ohne localStorage.
+            if page.web.isLoading || page.web.url?.scheme != "pmf", tries < 150 { return start(page, tries + 1) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { run(code, page) }
         }
     }

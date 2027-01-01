@@ -18,7 +18,7 @@ mkdir -p bilder
 out="$(xcrun simctl get_app_container "$id" $app data)/Documents/selftest.json"
 run(){ # $1 = Name, $2 = JavaScript; die Antwort steht danach in $res
   rm -f "$out"; SIMCTL_CHILD_PMF_SEED="$seed" SIMCTL_CHILD_PMF_JS="$2" xcrun simctl launch --terminate-running-process "$id" $app >/dev/null
-  for _ in $(seq 120); do [ -s "$out" ] && break; sleep 1; done
+  for _ in $(seq 240); do [ -s "$out" ] && break; sleep 1; done
   res=$(cat "$out" 2>/dev/null || echo '{"error":"keine Antwort"}'); sleep 2
   xcrun simctl io "$id" screenshot --type=png "bilder/$1.png" 2>/dev/null; echo "$1: $res"
   case "$res" in *'"error"'*) fehler=1; echo "Bis dahin: $(head -c 900 "${out%/Documents/*}/Library/Application Support/data.json")"; xcrun simctl spawn "$id" launchctl list | grep -i planmyfamily || echo "App läuft nicht mehr"; ls -t ~/Library/Logs/DiagnosticReports/PlanMyFamily* 2>/dev/null | head -1 | xargs -I{} head -c 3000 {} || true;; esac; }
