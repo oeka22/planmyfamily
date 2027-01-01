@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# Kommt eine neuere Änderung, ist die Prüfung der älteren überflüssig. Ein Hochladen wird nie abgebrochen.
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   web:
     runs-on: ubuntu-latest

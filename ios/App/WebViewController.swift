@@ -29,6 +29,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             c.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
 
+        #if DEBUG
+        SelfTest.prepare(c.userContentController)
+        #endif
+
         web = WKWebView(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self

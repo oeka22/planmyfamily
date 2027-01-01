@@ -6,9 +6,8 @@ case "$1" in iphone) typ='iPhone \d+ Pro Max';; iphone-klein) typ='iPhone \d+ Pr
 read -r dt rt < <(xcrun simctl list -j | node test/geraet.mjs "$typ")
 echo "Gerät: $dt, System: $rt"
 id=$(xcrun simctl create PMF "$dt" "$rt"); trap 'xcrun simctl delete "$id"' EXIT
-xcrun simctl boot "$id" &
 xcodebuild build -quiet -project PlanMyFamily.xcodeproj -scheme PlanMyFamily -configuration Debug -destination "generic/platform=iOS Simulator" -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO
-wait; xcrun simctl bootstatus "$id" -b >/dev/null
+xcrun simctl bootstatus "$id" -b >/dev/null
 app=de.planmyfamily.app
 xcrun simctl install "$id" build/sim/Build/Products/Debug-iphonesimulator/PlanMyFamily.app
 xcrun simctl privacy "$id" grant calendar $app
