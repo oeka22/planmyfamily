@@ -39,6 +39,7 @@ Bei jeder neuen Version reicht es, `index.html` (bzw. geänderte Dateien) hochzu
 - **Andere Apps öffnen (z. B. NewPipe, AirPlay-Empfänger):** Familie → ganz oben „Andere Apps“. Beim ersten Mal „Über anderen Apps einblenden“ erlauben, dann bringt dich ein schwebender Knopf zurück.
 - **Nachts ganz dunkel:** ⚙ Anpassen → Ruhebild. „Stärke der Abdunkelung“ gilt im Nachtmodus, Antippen weckt (manche Tablets schalten die Beleuchtung dabei nicht ganz ab). „Display ganz aus“ hat eigene Uhrzeiten und geht zur Uhrzeit und vor Weckern wieder an, nicht durch Antippen; dafür einmal „Geräteadministrator“ erlauben. Vor dem Löschen der App diese Erlaubnis in Android unter „Sicherheit“ ausschalten.
 - **Mikrofon hört nichts:** In PlanMyFamily unter Anpassen → Sprache auf „Mikrofon prüfen“ tippen. Dort steht, ob das Mikrofon, die Berechtigung oder die Spracherkennung von Google das Problem ist. Hilft das nicht, „Spracheingabe in der App“ auf „Google-Fenster“ stellen.
+- **E-Mail-Erinnerung:** Familie → „E-Mail-Erinnerung“ → „Postfach einrichten“ (Gmail braucht ein App-Passwort, die Schritte stehen dort). Dann bei jeder Person die E-Mail-Adresse eintragen. Verschickt wird an offene Aufgaben mit Uhrzeit und Alarm.
 - **Stimme:** Android-Einstellungen → Bedienungshilfen bzw. System → Sprachausgabe → „Google Sprachausgabe“ → Stimmdaten installieren; in PlanMyFamily unter Anpassen → Sprache die Gerätestimme wählen.
 
 ## Grenzen dieser Version
