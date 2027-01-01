@@ -1,2 +1,5 @@
 node_modules/
 android/app/src/alt/assets/
+ios/www/
+ios/App/wecker.wav
+ios/*.xcodeproj/
